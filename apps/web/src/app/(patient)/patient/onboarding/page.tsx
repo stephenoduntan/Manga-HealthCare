@@ -17,6 +17,7 @@ import {
   HeartPulse,
   Info,
 } from 'lucide-react';
+import { authorizedApiFetch, saveAuthSession } from '../../../../lib/api-client';
 
 export default function PatientOnboardingPage() {
   const router = useRouter();
@@ -29,7 +30,9 @@ export default function PatientOnboardingPage() {
   const [identifier, setIdentifier] = useState('+234 803 123 4567');
   const [otpCode, setOtpCode] = useState('482910');
   const [isOtpSent, setIsOtpSent] = useState(false);
-  const [patientId] = useState('PAT-48291');
+  const [patientId, setPatientId] = useState('PAT-48291');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   // Profile & Language
   const [fullName, setFullName] = useState('Amaka Adeleke');
@@ -73,12 +76,90 @@ export default function PatientOnboardingPage() {
     );
   };
 
-  const handleComplete = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!telemedicineConsent || !ndprConsent || !termsAccepted) {
-      alert('You must provide mandatory NDPR Consent, Telemedicine Consent, and accept the Terms of Service & Disclaimer to proceed.');
+  const handleSendOtp = async () => {
+    setErrorBanner(null);
+    if (!identifier.trim()) {
+      setErrorBanner('Please enter your phone number, email, or Patient ID.');
       return;
     }
+    const res = await authorizedApiFetch('/api/v1/auth/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: identifier.trim(),
+        channel: loginMode === 'EMAIL' ? 'EMAIL' : loginMode === 'PATIENT_ID' ? 'ID_LOOKUP' : 'SMS',
+        role: 'PATIENT',
+        name: fullName.trim() || undefined,
+      }),
+    });
+    if (res.data?.dev_otp) {
+      setOtpCode(String(res.data.dev_otp));
+    }
+    setIsOtpSent(true);
+  };
+
+  const handleStep1Continue = async () => {
+    setErrorBanner(null);
+    if (isOtpSent && otpCode.trim().length === 6) {
+      const verifyRes = await authorizedApiFetch('/api/v1/auth/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({
+          identifier: identifier.trim(),
+          otp_code: otpCode.trim(),
+          role: 'PATIENT',
+          name: fullName.trim() || undefined,
+        }),
+      });
+      if (verifyRes.ok && verifyRes.data?.access_token && verifyRes.data?.user) {
+        saveAuthSession({
+          access_token: verifyRes.data.access_token,
+          refresh_token: verifyRes.data.refresh_token,
+          user: verifyRes.data.user,
+        });
+        if (verifyRes.data.user.public_id) {
+          setPatientId(verifyRes.data.user.public_id);
+        }
+      }
+    }
+    setActiveStep(2);
+  };
+
+  const handleComplete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorBanner(null);
+    if (!telemedicineConsent || !ndprConsent || !termsAccepted) {
+      setErrorBanner('You must provide mandatory NDPR Consent, Telemedicine Consent, and accept the Terms of Service & Disclaimer to proceed.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    await authorizedApiFetch('/api/v1/patients/me/intake', {
+      method: 'PUT',
+      body: JSON.stringify({
+        preferred_languages: [selectedLanguage],
+        allergies: allergies.filter((a) => a !== 'No Known Drug Allergies'),
+        existing_conditions: chronicConditions.filter((c) => c !== 'None'),
+        current_medications: currentMedications
+          .split(',')
+          .map((m) => m.trim())
+          .filter(Boolean),
+      }),
+    });
+
+    const consentRes = await authorizedApiFetch('/api/v1/auth/consent', {
+      method: 'POST',
+      body: JSON.stringify({
+        telemedicine_consent: true,
+        ndpr_consent: true,
+        accepted_terms: true,
+      }),
+    });
+    setIsSubmitting(false);
+
+    if (!consentRes.ok && !consentRes.networkError && consentRes.status !== 401) {
+      setErrorBanner(consentRes.errorMessage || 'Unable to record consent.');
+      return;
+    }
+
     router.push('/patient/book');
   };
 
@@ -240,7 +321,7 @@ export default function PatientOnboardingPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setIsOtpSent(true)}
+                  onClick={handleSendOtp}
                   className="bg-[#0f3e17] text-white px-5 py-3 rounded-xl text-xs font-semibold tracking-wide hover:bg-[#0a3922] transition"
                 >
                   {isOtpSent ? 'Resend OTP' : 'Send OTP'}
@@ -295,7 +376,7 @@ export default function PatientOnboardingPage() {
           <div className="pt-4 flex justify-end">
             <button
               type="button"
-              onClick={() => setActiveStep(2)}
+              onClick={handleStep1Continue}
               className="bg-[#0a3922] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider flex items-center gap-2 hover:bg-[#0f3e17] transition shadow-xs"
             >
               <span>Continue to Medical Intake</span>
@@ -519,6 +600,13 @@ export default function PatientOnboardingPage() {
             <span className="text-xs text-[#747679]">Amaka Adeleke • +234 803 123 4567</span>
           </div>
 
+          {errorBanner && (
+            <div className="p-3 rounded-xl bg-[#ffede8] border border-[#ff643b]/30 text-xs text-[#ff643b] flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorBanner}</span>
+            </div>
+          )}
+
           <div className="pt-4 flex justify-between items-center">
             <button
               type="button"
@@ -529,14 +617,14 @@ export default function PatientOnboardingPage() {
             </button>
             <button
               type="submit"
-              disabled={!telemedicineConsent || !ndprConsent || !termsAccepted}
+              disabled={isSubmitting || !telemedicineConsent || !ndprConsent || !termsAccepted}
               className={`px-8 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider flex items-center gap-2 transition shadow-sm ${
-                telemedicineConsent && ndprConsent && termsAccepted
+                telemedicineConsent && ndprConsent && termsAccepted && !isSubmitting
                   ? 'bg-[#ff643b] text-white hover:brightness-105 active:scale-95'
                   : 'bg-neutral-300 text-neutral-500 cursor-not-allowed'
               }`}
             >
-              <span>Save & Proceed to Booking Flow</span>
+              <span>{isSubmitting ? 'Saving Onboarding...' : 'Save & Proceed to Booking Flow'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

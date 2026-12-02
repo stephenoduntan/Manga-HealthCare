@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Headers,
@@ -7,17 +8,20 @@ import {
   Logger,
   Module,
   Post,
+  Req,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { PaymentsModule } from '../payments/payments.module';
 import { PaymentsService } from '../payments/payments.service';
 import { PaystackAdapter } from '../integrations/paystack.adapter';
 import { FlutterwaveAdapter } from '../integrations/flutterwave.adapter';
+import { ResendAdapter } from '../integrations/resend.adapter';
 import { Public } from '../common/decorators/public.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 
 /**
- * Inbound third-party webhook controller (Paystack, Flutterwave, Daily.co).
+ * Inbound third-party webhook controller (Paystack, Flutterwave, Daily.co, Resend).
  */
 @Controller('api/v1/webhooks')
 export class WebhooksController {
@@ -27,6 +31,7 @@ export class WebhooksController {
     private readonly paymentsService: PaymentsService,
     private readonly paystack: PaystackAdapter,
     private readonly flutterwave: FlutterwaveAdapter,
+    private readonly resend: ResendAdapter,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -88,6 +93,48 @@ export class WebhooksController {
     }
 
     return { received: true, event: eventType, room_name: roomName || null };
+  }
+
+  @Public()
+  @Post('resend')
+  @HttpCode(HttpStatus.OK)
+  async handleResendWebhook(
+    @Req() req: Request & { rawBody?: Buffer },
+    @Body() body: any,
+    @Headers('svix-id') svixId?: string,
+    @Headers('svix-timestamp') svixTimestamp?: string,
+    @Headers('svix-signature') svixSignature?: string,
+  ) {
+    const rawPayload = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(body ?? {});
+    const verified = this.resend.verifyWebhook({
+      rawPayload,
+      svixId,
+      svixTimestamp,
+      svixSignature,
+    });
+
+    if (!verified.valid) {
+      throw new BadRequestException('Invalid Resend webhook signature');
+    }
+
+    const event = verified.event || body;
+    const eventType = event?.type || 'unknown';
+    const recipientEmails: string[] = Array.isArray(event?.data?.to)
+      ? event.data.to
+      : event?.data?.email
+      ? [event.data.email]
+      : [];
+
+    if (eventType === 'email.bounced' || eventType === 'email.complained') {
+      this.logger.warn(`[RESEND WEBHOOK] ${eventType} for [${recipientEmails.join(', ')}]; suppressing contact.`);
+      for (const email of recipientEmails) {
+        await this.resend.markContactUnsubscribed(email);
+      }
+    } else {
+      this.logger.log(`[RESEND WEBHOOK] ${eventType} (email_id=${event?.data?.email_id || 'N/A'})`);
+    }
+
+    return { received: true, type: eventType };
   }
 }
 

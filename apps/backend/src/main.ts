@@ -27,7 +27,7 @@ function isAllowedOrigin(origin: string | undefined, configuredOrigins: string[]
 
 async function bootstrap() {
   const logger = new Logger('MangaHealthcareAPI');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   // Security headers (Helmet-equivalent baseline)
   app.use((_req: express.Request, res: express.Response, next: express.NextFunction) => {

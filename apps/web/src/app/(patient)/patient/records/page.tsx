@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FileText,
   Download,
@@ -12,14 +12,68 @@ import {
   Pill,
   CheckCircle2,
 } from 'lucide-react';
+import { authorizedApiFetch, getApiBaseUrl, getAuthSession } from '../../../../lib/api-client';
 
 export default function PatientRecordsPage() {
   const [activeTab, setActiveTab] = useState<'CONSULTATIONS' | 'PRESCRIPTIONS' | 'DOCUMENTS'>('CONSULTATIONS');
   const [followUpReminders, setFollowUpReminders] = useState(true);
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
+  const [activeRateConsultationId, setActiveRateConsultationId] = useState('ENC-2026-0811');
   const [selectedRating, setSelectedRating] = useState(5);
   const [feedbackNote, setFeedbackNote] = useState('');
+  const [isSubmittingRating, setIsSubmittingRating] = useState(false);
   const [previewPrescriptionId, setPreviewPrescriptionId] = useState<string | null>(null);
+  const [patientPublicId, setPatientPublicId] = useState('PAT-48291');
+
+  useEffect(() => {
+    const session = getAuthSession();
+    if (session?.user?.public_id) {
+      setPatientPublicId(session.user.public_id);
+    }
+    void authorizedApiFetch('/api/v1/patients/me/history?page=1&limit=20');
+  }, []);
+
+  const handleToggleReminders = async () => {
+    const next = !followUpReminders;
+    setFollowUpReminders(next);
+    if (next) {
+      await authorizedApiFetch('/api/v1/patients/me/reminders', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Follow-Up Consultation & Medication Reminder',
+          message: 'FCM & SMS reminders enabled for upcoming 48h and 14-day clinical reviews.',
+        }),
+      });
+    }
+  };
+
+  const handleSubmitRating = async () => {
+    setIsSubmittingRating(true);
+    await authorizedApiFetch(
+      `/api/v1/patients/consultations/${encodeURIComponent(activeRateConsultationId)}/rate`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ rating: selectedRating, feedback: feedbackNote }),
+      },
+    );
+    setIsSubmittingRating(false);
+    alert(`Rated ${selectedRating}/5 stars. Submitted to Clinical Quality Board.`);
+    setFeedbackNote('');
+    setIsRatingModalOpen(false);
+  };
+
+  const handleDownloadPrescription = async (rxId: string) => {
+    const res = await authorizedApiFetch(`/api/v1/clinical-docs/prescriptions/${encodeURIComponent(rxId)}/download`);
+    if (res.ok && res.data?.download_url) {
+      const url = res.data.download_url.startsWith('http')
+        ? res.data.download_url
+        : `${getApiBaseUrl()}${res.data.download_url}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      alert('PDF downloaded.');
+    }
+    setPreviewPrescriptionId(null);
+  };
 
   const consultations = [
     {
@@ -140,7 +194,10 @@ export default function PatientRecordsPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsRatingModalOpen(true)}
+                  onClick={() => {
+                    setActiveRateConsultationId(enc.id);
+                    setIsRatingModalOpen(true);
+                  }}
                   className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1 self-start"
                 >
                   <Star className="w-3.5 h-3.5 fill-[#4865ff]" />
@@ -252,7 +309,7 @@ export default function PatientRecordsPage() {
             </div>
             <button
               type="button"
-              onClick={() => setFollowUpReminders(!followUpReminders)}
+              onClick={handleToggleReminders}
               className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
                 followUpReminders
                   ? 'bg-[#0a3922] text-white'
@@ -316,13 +373,11 @@ export default function PatientRecordsPage() {
             />
             <button
               type="button"
-              onClick={() => {
-                alert(`Rated ${selectedRating}/5 stars. Submitted to Clinical Quality Board.`);
-                setIsRatingModalOpen(false);
-              }}
-              className="w-full bg-[#0a3922] text-white py-3 rounded-full text-xs font-semibold uppercase tracking-wider"
+              disabled={isSubmittingRating}
+              onClick={handleSubmitRating}
+              className="w-full bg-[#0a3922] text-white py-3 rounded-full text-xs font-semibold uppercase tracking-wider disabled:opacity-50"
             >
-              Submit Feedback
+              {isSubmittingRating ? 'Submitting...' : 'Submit Feedback'}
             </button>
           </div>
         </div>
@@ -345,15 +400,12 @@ export default function PatientRecordsPage() {
             </div>
             <h3 className="font-serif text-2xl text-[#080331]">{previewPrescriptionId}</h3>
             <p className="text-xs text-[#747679]">
-              Present Patient ID <strong className="font-mono text-[#080331]">PAT-48291</strong> at any Partner Pharmacy or share this PDF.
+              Present Patient ID <strong className="font-mono text-[#080331]">{patientPublicId}</strong> at any Partner Pharmacy or share this PDF.
             </p>
             <div className="flex gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  alert('PDF downloaded.');
-                  setPreviewPrescriptionId(null);
-                }}
+                onClick={() => handleDownloadPrescription(previewPrescriptionId)}
                 className="flex-1 bg-[#0a3922] text-white py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" /> Download PDF

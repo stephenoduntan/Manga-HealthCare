@@ -332,6 +332,9 @@ export class ConsultationsService {
         to: patientEmail,
         subject: `Your Manga Healthcare E-Prescription (${prescriptionId.slice(0, 8)})`,
         html: `<p>Your E-Prescription from <strong>${doctorName}</strong> is attached.</p>`,
+        idempotencyKey: `prescription/${prescriptionId}`,
+        tags: [{ name: 'category', value: 'e_prescription' }],
+        purpose: 'app',
         attachments: [{ filename: pdfFileName, content: pdfBuffer }],
       });
     }

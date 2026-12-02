@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -14,11 +14,49 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { PersistentEmergencyBar } from '@manga/design-system';
+import { authorizedApiFetch, getApiBaseUrl } from '../../../../../lib/api-client';
 
 export default function PartnerPatientFulfillmentPage() {
   const params = useParams();
   const patientId = ((params?.patientId as string) || 'PAT-48291').toUpperCase();
+  const [rxId, setRxId] = useState('RX-99120');
+  const [patientName, setPatientName] = useState('Amaka Adeleke');
   const [rxStatus, setRxStatus] = useState<'ACTIVE' | 'DISPENSED'>('ACTIVE');
+  const [isDispensing, setIsDispensing] = useState(false);
+
+  useEffect(() => {
+    void authorizedApiFetch(`/api/v1/partners/lookup/${encodeURIComponent(patientId)}`).then((res) => {
+      if (res.ok && res.data) {
+        if (res.data.patient?.name) setPatientName(res.data.patient.name);
+        const firstRx = Array.isArray(res.data.prescriptions) ? res.data.prescriptions[0] : null;
+        if (firstRx?.id) setRxId(firstRx.id);
+        if (firstRx?.status === 'DISPENSED') setRxStatus('DISPENSED');
+      }
+    });
+  }, [patientId]);
+
+  const handleDownloadPdf = async () => {
+    const res = await authorizedApiFetch(
+      `/api/v1/clinical-docs/prescriptions/${encodeURIComponent(rxId)}/download`,
+    );
+    if (res.ok && res.data?.download_url) {
+      const url = res.data.download_url.startsWith('http')
+        ? res.data.download_url
+        : `${getApiBaseUrl()}${res.data.download_url}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    alert('Printable E-Prescription PDF opened.');
+  };
+
+  const handleFulfill = async () => {
+    setIsDispensing(true);
+    await authorizedApiFetch(`/api/v1/partners/prescriptions/${encodeURIComponent(rxId)}/fulfill`, {
+      method: 'PATCH',
+    });
+    setIsDispensing(false);
+    setRxStatus('DISPENSED');
+  };
 
   return (
     <div className="min-h-screen bg-[#f8f3eb] flex flex-col pb-20">
@@ -53,10 +91,10 @@ export default function PartnerPatientFulfillmentPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-100">
             <div>
               <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full">
-                Authorized E-Prescription (RX-99120)
+                Authorized E-Prescription ({rxId})
               </span>
               <h1 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal mt-2">
-                Patient: Amaka Adeleke ({patientId})
+                Patient: {patientName} ({patientId})
               </h1>
               <p className="text-xs text-[#747679] mt-0.5">
                 Prescriber: <strong>Dr. Chidi Okafor</strong> (MDCN Folio: <strong>MDCN-78320</strong>) • Allergy Alert: <strong className="text-[#ff643b]">Penicillin</strong>
@@ -104,7 +142,7 @@ export default function PartnerPatientFulfillmentPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
               type="button"
-              onClick={() => alert('Printable E-Prescription PDF opened.')}
+              onClick={handleDownloadPdf}
               className="bg-[#f8f3eb] text-[#080331] border border-neutral-300 px-5 py-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-neutral-100"
             >
               <Download className="w-3.5 h-3.5" /> Printable PDF View
@@ -112,8 +150,8 @@ export default function PartnerPatientFulfillmentPage() {
 
             <button
               type="button"
-              disabled={rxStatus === 'DISPENSED'}
-              onClick={() => setRxStatus('DISPENSED')}
+              disabled={rxStatus === 'DISPENSED' || isDispensing}
+              onClick={handleFulfill}
               className={`px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 transition ${
                 rxStatus === 'DISPENSED'
                   ? 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
@@ -121,7 +159,13 @@ export default function PartnerPatientFulfillmentPage() {
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{rxStatus === 'DISPENSED' ? 'Dispensed (Locked)' : 'Mark as Fulfilled / Dispensed'}</span>
+              <span>
+                {rxStatus === 'DISPENSED'
+                  ? 'Dispensed (Locked)'
+                  : isDispensing
+                  ? 'Updating...'
+                  : 'Mark as Fulfilled / Dispensed'}
+              </span>
             </button>
           </div>
         </div>

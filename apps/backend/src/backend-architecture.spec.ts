@@ -1,7 +1,7 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { Role, VerificationStatus } from '@prisma/client';
 import { AuthService } from './auth/auth.service';
@@ -12,6 +12,11 @@ import { MdcnVerifiedGuard } from './common/guards/mdcn-verified.guard';
 import { PaystackAdapter } from './integrations/paystack.adapter';
 import { FlutterwaveAdapter } from './integrations/flutterwave.adapter';
 import { ObservabilityAdapter } from './integrations/observability.adapter';
+import { ResendAdapter } from './integrations/resend.adapter';
+import { MarketingService } from './marketing/marketing.module';
+import { NotificationsService } from './notifications/notifications.module';
+import { TermiiAdapter } from './integrations/termii.adapter';
+import { FcmAdapter } from './integrations/fcm.adapter';
 import { PartnersService } from './partners/partners.service';
 import { AdminService } from './admin/admin.service';
 import { TriageService } from './triage/triage.service';
@@ -23,14 +28,17 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
   let adminService: AdminService;
   let paystackAdapter: PaystackAdapter;
   let observability: ObservabilityAdapter;
+  let resendAdapter: ResendAdapter;
+  let marketingService: MarketingService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
+        ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => ({})] }),
         JwtModule.register({ secret: 'arch-test-secret', signOptions: { expiresIn: '15m' } }),
       ],
       providers: [
+        { provide: ConfigService, useValue: { get: () => undefined } },
         AuthService,
         PartnersService,
         AdminService,
@@ -40,6 +48,11 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
         PaystackAdapter,
         FlutterwaveAdapter,
         ObservabilityAdapter,
+        ResendAdapter,
+        TermiiAdapter,
+        FcmAdapter,
+        NotificationsService,
+        MarketingService,
         { provide: PrismaService, useValue: { isConnected: false } },
       ],
     }).compile();
@@ -49,6 +62,8 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
     adminService = module.get(AdminService);
     paystackAdapter = module.get(PaystackAdapter);
     observability = module.get(ObservabilityAdapter);
+    resendAdapter = module.get(ResendAdapter);
+    marketingService = module.get(MarketingService);
     await module.get(RedisService).onModuleInit();
   });
 
@@ -189,5 +204,20 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
     await expect(
       authService.updateConsent('user-1', { telemedicine_consent: true, ndpr_consent: false }),
     ).rejects.toThrow();
+  });
+
+  it('ResendAdapter & MarketingService should enforce onboarding@resend.dev before DNS verification and require opt-in', async () => {
+    expect(resendAdapter.resolveFromAddress('app')).toContain('resend.dev');
+    await expect(
+      marketingService.subscribeContact({ email: 'patient@example.com', opted_in: false }),
+    ).rejects.toThrow();
+
+    const subRes = await marketingService.subscribeContact({
+      email: 'delivered+subscribe@resend.dev',
+      first_name: 'Amaka',
+      opted_in: true,
+    });
+    expect(subRes.success).toBe(true);
+    expect(subRes.contact_id).toBeDefined();
   });
 });

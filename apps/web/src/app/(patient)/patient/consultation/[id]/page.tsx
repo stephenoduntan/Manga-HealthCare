@@ -21,6 +21,7 @@ import {
   FileText,
   PhoneCall,
 } from 'lucide-react';
+import { authorizedApiFetch } from '../../../../../lib/api-client';
 
 interface ChatMessage {
   id: string;
@@ -80,6 +81,13 @@ export default function PatientConsultationRoomPage() {
   const [photoCaption, setPhotoCaption] = useState('');
   const [isUploading, setIsUploading] = useState(false);
 
+  useEffect(() => {
+    void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(String(encounterId))}/start`, {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'VIDEO' }),
+    });
+  }, [encounterId]);
+
   // Timer counter
   useEffect(() => {
     if (!isCallActive) return;
@@ -108,22 +116,33 @@ export default function PatientConsultationRoomPage() {
     setNewInputText('');
   };
 
-  const handleSimulatedPhotoUpload = (e: React.FormEvent) => {
+  const handleSimulatedPhotoUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsUploading(true);
-    setTimeout(() => {
-      setUploadedPhotos((prev) => [
-        ...prev,
-        {
-          id: Math.random().toString(),
-          url: 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=400&q=80',
-          caption: photoCaption || 'Skin rash / clinical observation upload',
-          uploadedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-      setPhotoCaption('');
-      setIsUploading(false);
-    }, 800);
+    const res = await authorizedApiFetch(
+      `/api/v1/consultations/${encodeURIComponent(String(encounterId))}/attachments`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          filename: `symptom-${Date.now()}.jpg`,
+          content_type: 'image/jpeg',
+        }),
+      },
+    );
+    setUploadedPhotos((prev) => [
+      ...prev,
+      {
+        id: Math.random().toString(),
+        url:
+          res.data?.public_url && res.data.public_url.startsWith('http')
+            ? res.data.public_url
+            : 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=400&q=80',
+        caption: photoCaption || 'Skin rash / clinical observation upload',
+        uploadedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
+    setPhotoCaption('');
+    setIsUploading(false);
   };
 
   const handleEndCall = () => {

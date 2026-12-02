@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -10,13 +10,14 @@ import {
   Search,
   ExternalLink,
 } from 'lucide-react';
+import { adminApiFetch } from '@/lib/api-client';
 
 export default function AdminRedirectsLogPage() {
   const [activeTab, setActiveTab] = useState<'REDIRECTS' | 'NDPR_AUDIT'>('REDIRECTS');
   const [filterQuery, setFilterQuery] = useState('');
 
   // Emergency Redirect Audit Log
-  const redirectLogs = [
+  const [redirectLogs, setRedirectLogs] = useState([
     {
       id: 'ERL-2026-0041',
       timestamp: '2026-11-16 23:15:10 WAT',
@@ -44,10 +45,10 @@ export default function AdminRedirectsLogPage() {
       complianceStatus: 'VERIFIED_HALTED',
       notes: 'Post-traumatic laceration bleeding continuously after pressure.',
     },
-  ];
+  ]);
 
   // NDPR Audit Logs
-  const ndprLogs = [
+  const [ndprLogs, setNdprLogs] = useState([
     {
       id: 'AUD-99120',
       timestamp: '2026-11-16 23:42:01 WAT',
@@ -80,7 +81,48 @@ export default function AdminRedirectsLogPage() {
       targetRecord: 'PAT-48291 (Consent Audit Ledger)',
       ipAddress: '105.112.98.44 (Abuja, NG)',
     },
-  ];
+  ]);
+
+  useEffect(() => {
+    void adminApiFetch('/api/v1/admin/compliance/emergency-redirects').then((res) => {
+      const items = Array.isArray(res.data) ? res.data : res.data?.logs;
+      if (res.ok && Array.isArray(items) && items.length > 0) {
+        setRedirectLogs(
+          items.map((item: any) => ({
+            id: item.id || 'ERL-LIVE',
+            timestamp: item.created_at || item.timestamp || new Date().toISOString(),
+            patientId: item.patient_id || item.patientId || 'PAT-UNKNOWN',
+            symptomsFlagged: Array.isArray(item.red_flags_triggered)
+              ? item.red_flags_triggered
+              : Array.isArray(item.symptomsFlagged)
+              ? item.symptomsFlagged
+              : ['EMERGENCY_RED_FLAG'],
+            actionTaken: item.action_taken || 'HALTED & REDIRECTED TO AMBULANCE 112 / 767',
+            complianceStatus: 'VERIFIED_HALTED',
+            notes: item.notes || 'Emergency triage safety gate enforced.',
+          })),
+        );
+      }
+    });
+
+    void adminApiFetch('/api/v1/admin/compliance/audit-trail?limit=50').then((res) => {
+      const items = Array.isArray(res.data) ? res.data : res.data?.entries;
+      if (res.ok && Array.isArray(items) && items.length > 0) {
+        setNdprLogs(
+          items.map((item: any) => ({
+            id: item.id || 'AUD-LIVE',
+            timestamp: item.created_at || item.timestamp || new Date().toISOString(),
+            userId: item.actor_id || item.user_id || 'SYSTEM',
+            action: item.action || 'READ_EHR_RECORD',
+            targetRecord: item.target_table
+              ? `${item.target_table}${item.target_id ? ` (${item.target_id})` : ''}`
+              : 'Clinical Record',
+            ipAddress: item.ip_address || '127.0.0.1',
+          })),
+        );
+      }
+    });
+  }, []);
 
   return (
     <div className="w-full space-y-8">

@@ -1,20 +1,82 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ShieldCheck, Lock, User, CheckCircle2, Languages, Pill } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ShieldCheck, Lock, User, CheckCircle2, Languages, Pill, AlertCircle } from 'lucide-react';
+import { authorizedApiFetch, getAuthSession } from '../../../../lib/api-client';
 
 export default function PatientProfilePage() {
-  const [patientId] = useState('PAT-48291');
-  const [fullName] = useState('Amaka Adeleke');
+  const [patientId, setPatientId] = useState('PAT-48291');
+  const [fullName, setFullName] = useState('Amaka Adeleke');
   const [languages, setLanguages] = useState('English, Nigerian Pidgin');
   const [allergies, setAllergies] = useState('Penicillin (Hives / Rash)');
   const [medications, setMedications] = useState('Salbutamol inhaler PRN');
+  const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    const session = getAuthSession();
+    if (session?.user) {
+      if (session.user.public_id) setPatientId(session.user.public_id);
+      if (session.user.name) setFullName(session.user.name);
+    }
+
+    void authorizedApiFetch('/api/v1/patients/me/profile').then((res) => {
+      if (res.ok && res.data) {
+        if (res.data.public_id) setPatientId(res.data.public_id);
+        if (res.data.name) setFullName(res.data.name);
+        const profile = res.data.profile || res.data;
+        if (Array.isArray(profile?.preferred_languages) && profile.preferred_languages.length > 0) {
+          setLanguages(profile.preferred_languages.join(', '));
+        }
+        if (Array.isArray(profile?.allergies) && profile.allergies.length > 0) {
+          setAllergies(profile.allergies.join(', '));
+        }
+        if (Array.isArray(profile?.current_medications) && profile.current_medications.length > 0) {
+          setMedications(profile.current_medications.join(', '));
+        }
+      }
+    });
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
+    setSavedNotice(false);
+
+    const parsedLanguages = languages
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parsedLanguages.length === 0) {
+      setErrorMessage('At least one preferred language is required.');
+      return;
+    }
+
+    setIsSaving(true);
+    const res = await authorizedApiFetch('/api/v1/patients/me/intake', {
+      method: 'PUT',
+      body: JSON.stringify({
+        preferred_languages: parsedLanguages,
+        allergies: allergies
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        current_medications: medications
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      }),
+    });
+    setIsSaving(false);
+
+    if (!res.ok && !res.networkError) {
+      setErrorMessage(res.errorMessage || 'Failed to save medical intake profile.');
+      return;
+    }
+
     setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 2500);
+    setTimeout(() => setSavedNotice(false), 3000);
   };
 
   return (
@@ -91,6 +153,13 @@ export default function PatientProfilePage() {
           />
         </div>
 
+        {errorMessage && (
+          <div className="p-3 rounded-xl bg-[#ffede8] border border-[#ff643b]/30 text-xs text-[#ff643b] flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
         <div className="flex items-center justify-between pt-2">
           {savedNotice ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f3e17]">
@@ -101,9 +170,10 @@ export default function PatientProfilePage() {
           )}
           <button
             type="submit"
-            className="bg-[#0a3922] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17]"
+            disabled={isSaving}
+            className="bg-[#0a3922] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] disabled:opacity-50"
           >
-            Save Medical Profile
+            {isSaving ? 'Saving...' : 'Save Medical Profile'}
           </button>
         </div>
       </form>

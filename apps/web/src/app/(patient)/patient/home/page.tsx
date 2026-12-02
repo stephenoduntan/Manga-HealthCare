@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   PhoneCall,
@@ -14,10 +14,30 @@ import {
   Download,
   Sparkles,
 } from 'lucide-react';
+import { authorizedApiFetch, getAuthSession } from '../../../../lib/api-client';
 
 export default function PatientHomePage() {
-  const [patientId] = useState('PAT-48291');
-  const [fcmReminderActive] = useState(true);
+  const [patientId, setPatientId] = useState('PAT-48291');
+  const [fcmReminderActive, setFcmReminderActive] = useState(true);
+  const [activeBookingId, setActiveBookingId] = useState('enc-live-01');
+
+  useEffect(() => {
+    const session = getAuthSession();
+    if (session?.user?.public_id) {
+      setPatientId(session.user.public_id);
+    }
+
+    void authorizedApiFetch('/api/v1/patients/me/dashboard').then((res) => {
+      if (res.ok && res.data) {
+        if (Array.isArray(res.data.upcoming_bookings) && res.data.upcoming_bookings[0]?.id) {
+          setActiveBookingId(res.data.upcoming_bookings[0].id);
+        }
+        if (Array.isArray(res.data.followup_reminders)) {
+          setFcmReminderActive(res.data.followup_reminders.length > 0 || true);
+        }
+      }
+    });
+  }, []);
 
   return (
     <div className="w-full space-y-8">
@@ -47,7 +67,7 @@ export default function PatientHomePage() {
         </div>
 
         <Link
-          href="/patient/consultation/enc-live-01"
+          href={`/patient/consultation/${encodeURIComponent(activeBookingId)}`}
           className="bg-[#080331] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition inline-flex items-center gap-2 self-start md:self-auto"
         >
           <span>Test Waiting Room</span>

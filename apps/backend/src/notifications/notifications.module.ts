@@ -1,5 +1,6 @@
 import { Global, Injectable, Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import * as crypto from 'crypto';
 import { TermiiAdapter } from '../integrations/termii.adapter';
 import { ResendAdapter } from '../integrations/resend.adapter';
 import { FcmAdapter } from '../integrations/fcm.adapter';
@@ -9,11 +10,13 @@ export interface OtpDeliveryReport {
   provider: 'termii' | 'resend' | 'sandbox';
   provider_configured: boolean;
   live_delivered: boolean;
+  email_id?: string;
+  from_address?: string;
   missing_provider_note?: string;
 }
 
 /**
- * Centralized notification dispatcher coordinating Termii SMS, Resend Email, and Firebase FCM.
+ * Centralized notification dispatcher coordinating Termii SMS, Resend SDK (App & Marketing), and Firebase FCM.
  */
 @Injectable()
 export class NotificationsService {
@@ -28,7 +31,7 @@ export class NotificationsService {
 
   getOtpProviderReadiness() {
     const termiiConfigured = Boolean(this.configService.get<string>('TERMII_API_KEY')?.trim());
-    const resendConfigured = Boolean(this.configService.get<string>('RESEND_API_KEY')?.trim());
+    const resendConfigured = this.resend.isConfigured();
     return {
       sms_otp: {
         provider: 'termii',
@@ -38,6 +41,8 @@ export class NotificationsService {
       email_otp: {
         provider: 'resend',
         configured: resendConfigured,
+        domain_verified: this.resend.isDomainVerified(),
+        active_from: this.resend.resolveFromAddress('app'),
         required_env: ['RESEND_API_KEY', 'RESEND_FROM_EMAIL'],
       },
     };
@@ -58,21 +63,31 @@ export class NotificationsService {
         : null;
 
     if (isEmailIdentifier && targetEmail) {
+      const otpTemplateId = this.configService.get<string>('RESEND_OTP_TEMPLATE_ID')?.trim();
+      const attemptHash = crypto.createHash('sha256').update(`${targetEmail}:${otp}`).digest('hex').slice(0, 16);
       const res = await this.resend.sendEmail({
         to: targetEmail,
         subject: 'Your Manga Healthcare OTP Verification Code',
-        html: `<p>Your 6-digit verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>`,
+        ...(otpTemplateId
+          ? { template: { id: otpTemplateId, variables: { otp, expires_minutes: 10 } } }
+          : {
+              html: `<p>Your 6-digit Manga Healthcare verification code is <strong>${otp}</strong>.</p><p>It expires in 10 minutes.</p>`,
+            }),
+        idempotencyKey: `otp-email/${attemptHash}`,
+        tags: [{ name: 'category', value: 'otp_verification' }],
+        purpose: 'app',
       });
       return {
-        channel: res.live ? 'EMAIL' : 'SANDBOX',
+        channel: res.live && res.delivered ? 'EMAIL' : 'SANDBOX',
         provider: res.live ? 'resend' : 'sandbox',
         provider_configured: res.live,
         live_delivered: res.live && res.delivered,
+        email_id: res.emailId,
+        from_address: res.fromUsed,
         ...(!res.live
-          ? {
-              missing_provider_note:
-                'RESEND_API_KEY is not configured; using sandbox OTP delivery.',
-            }
+          ? { missing_provider_note: 'RESEND_API_KEY is not configured; using sandbox OTP delivery.' }
+          : !res.delivered && res.errorMessage
+          ? { missing_provider_note: res.errorMessage }
           : {}),
       };
     }
@@ -85,25 +100,28 @@ export class NotificationsService {
         provider_configured: res.live,
         live_delivered: res.live && res.delivered,
         ...(!res.live
-          ? {
-              missing_provider_note:
-                'TERMII_API_KEY is not configured; using sandbox OTP delivery.',
-            }
+          ? { missing_provider_note: 'TERMII_API_KEY is not configured; using sandbox OTP delivery.' }
           : {}),
       };
     }
 
     if (targetEmail) {
+      const attemptHash = crypto.createHash('sha256').update(`${targetEmail}:${otp}`).digest('hex').slice(0, 16);
       const res = await this.resend.sendEmail({
         to: targetEmail,
         subject: 'Your Manga Healthcare OTP Verification Code',
         html: `<p>Your 6-digit verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>`,
+        idempotencyKey: `otp-email/${attemptHash}`,
+        tags: [{ name: 'category', value: 'otp_verification' }],
+        purpose: 'app',
       });
       return {
-        channel: res.live ? 'EMAIL' : 'SANDBOX',
+        channel: res.live && res.delivered ? 'EMAIL' : 'SANDBOX',
         provider: res.live ? 'resend' : 'sandbox',
         provider_configured: res.live,
         live_delivered: res.live && res.delivered,
+        email_id: res.emailId,
+        from_address: res.fromUsed,
       };
     }
 
@@ -115,6 +133,28 @@ export class NotificationsService {
       missing_provider_note:
         'No external Termii SMS or Resend Email destination/API key configured; using sandbox OTP.',
     };
+  }
+
+  async sendWelcomeEmail(params: { userId: string; email?: string | null; name: string; publicId: string }) {
+    if (!params.email) return;
+    const welcomeTemplateId = this.configService.get<string>('RESEND_WELCOME_TEMPLATE_ID')?.trim();
+    await this.resend.sendEmail({
+      to: params.email,
+      subject: 'Welcome to Manga Healthcare',
+      ...(welcomeTemplateId
+        ? {
+            template: {
+              id: welcomeTemplateId,
+              variables: { name: params.name, public_id: params.publicId },
+            },
+          }
+        : {
+            html: `<p>Welcome to Manga Healthcare, <strong>${params.name}</strong>.</p><p>Your Patient/Clinician ID is <strong>${params.publicId}</strong>.</p>`,
+          }),
+      idempotencyKey: `welcome-user/${params.userId}`,
+      tags: [{ name: 'category', value: 'welcome' }],
+      purpose: 'app',
+    });
   }
 
   async notifyBookingConfirmed(params: {
@@ -133,6 +173,9 @@ export class NotificationsService {
         to: params.email,
         subject: 'Manga Healthcare Booking Confirmation',
         html: `<p>${msg}</p>`,
+        idempotencyKey: `booking-confirm/${params.bookingId}`,
+        tags: [{ name: 'category', value: 'booking_receipt' }],
+        purpose: 'app',
       });
     }
     await this.fcm.sendPush({
@@ -167,6 +210,9 @@ export class NotificationsService {
         to: params.email,
         subject: `Manga Healthcare Urgent Locum Credentials (${params.locumId})`,
         html: `<p>${msg}</p>`,
+        idempotencyKey: `locum-creds/${params.locumId}`,
+        tags: [{ name: 'category', value: 'locum_dispatch' }],
+        purpose: 'app',
       });
     }
   }

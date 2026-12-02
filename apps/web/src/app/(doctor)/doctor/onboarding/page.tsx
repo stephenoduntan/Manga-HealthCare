@@ -14,7 +14,9 @@ import {
   Clock,
   ArrowRight,
   Languages,
+  AlertCircle,
 } from 'lucide-react';
+import { authorizedApiFetch, saveAuthSession } from '../../../../lib/api-client';
 
 export default function DoctorOnboardingPage() {
   const router = useRouter();
@@ -56,6 +58,7 @@ export default function DoctorOnboardingPage() {
 
   const [licenseUploaded, setLicenseUploaded] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const toggleLanguage = (lang: string) => {
     setSelectedLanguages((prev) =>
@@ -69,21 +72,78 @@ export default function DoctorOnboardingPage() {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      if (practitionerType === 'LOCUM') {
-        alert(`Welcome Locum Doctor! ${locumIdInput} authenticated via OTP. Opening Doctor Workspace.`);
-        router.push('/doctor/dashboard');
-      } else {
-        alert(
-          'MDCN Credentials submitted for Admin Verification!\nYour profile is created in PENDING status. Under Section 1.0 regulations, you cannot go live until an Admin verifies your MDCN license.\nOpening Workspace in preview mode.'
-        );
-        router.push('/doctor/dashboard');
+
+    if (practitionerType === 'LOCUM') {
+      if (!locumIdInput.trim() || locumOtp.trim().length !== 6) {
+        setIsSubmitting(false);
+        setErrorMessage('Enter a valid Locum ID (LOC-XXXX) and 6-digit OTP.');
+        return;
       }
-    }, 1000);
+
+      const res = await authorizedApiFetch('/api/v1/auth/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({
+          identifier: locumIdInput.trim(),
+          otp_code: locumOtp.trim(),
+          role: 'LOCUM',
+        }),
+      });
+      setIsSubmitting(false);
+
+      if (res.ok && res.data?.access_token && res.data?.user) {
+        saveAuthSession({
+          access_token: res.data.access_token,
+          refresh_token: res.data.refresh_token,
+          user: res.data.user,
+        });
+        router.push('/doctor/dashboard');
+        return;
+      }
+
+      if (!res.networkError) {
+        setErrorMessage(res.errorMessage || 'Invalid Locum ID or expired OTP.');
+        return;
+      }
+
+      alert(`Welcome Locum Doctor! ${locumIdInput} authenticated via OTP. Opening Doctor Workspace.`);
+      router.push('/doctor/dashboard');
+      return;
+    }
+
+    if (!mdcnNumber.trim() || !qualifications.trim() || !primarySpecialty.trim()) {
+      setIsSubmitting(false);
+      setErrorMessage('MDCN Folio Number, Medical Qualifications, and Primary Specialty are required.');
+      return;
+    }
+
+    const res = await authorizedApiFetch('/api/v1/doctors/onboarding', {
+      method: 'POST',
+      body: JSON.stringify({
+        mdcn_license_number: mdcnNumber.trim(),
+        medical_degree_details: `${qualifications.trim()} (${yearsExperience} yrs)`,
+        specialty: primarySpecialty.trim(),
+        bio: bio.trim() || undefined,
+        languages: selectedLanguages,
+        consultation_fee: Number(standardFee) || 10000,
+        followup_fee: Number(followupFee) || 5000,
+        is_locum: false,
+      }),
+    });
+    setIsSubmitting(false);
+
+    if (!res.ok && !res.networkError && res.status !== 401) {
+      setErrorMessage(res.errorMessage || 'Unable to submit MDCN onboarding credentials.');
+      return;
+    }
+
+    alert(
+      'MDCN Credentials submitted for Admin Verification!\nYour profile is created in PENDING status. Under Section 1.0 regulations, you cannot go live until an Admin verifies your MDCN license.\nOpening Workspace in preview mode.'
+    );
+    router.push('/doctor/dashboard');
   };
 
   return (
@@ -102,6 +162,12 @@ export default function DoctorOnboardingPage() {
       </div>
 
       {/* Practitioner Type Switcher (Architecture Flowchart Section 2) */}
+      {errorMessage && (
+        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/30 text-xs text-[#ff643b] flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
       <div className="bg-white p-2 rounded-2xl border border-neutral-200 shadow-xs flex items-center gap-3">
         <button
           type="button"

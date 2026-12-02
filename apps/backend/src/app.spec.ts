@@ -5,6 +5,7 @@ import { PatientsController } from './patients/patients.module';
 import { DoctorsController } from './doctors/doctors.module';
 import { ClinicalDocsController } from './clinical-docs/clinical-docs.module';
 import { WebhooksController } from './webhooks/webhooks.module';
+import { MarketingController } from './marketing/marketing.module';
 import { ConsultationChatGateway } from './consultations/chat.gateway';
 
 describe('AppModule DI & Bootstrap Verification', () => {
@@ -18,6 +19,7 @@ describe('AppModule DI & Bootstrap Verification', () => {
     expect(moduleRef.get(DoctorsController)).toBeDefined();
     expect(moduleRef.get(ClinicalDocsController)).toBeDefined();
     expect(moduleRef.get(WebhooksController)).toBeDefined();
+    expect(moduleRef.get(MarketingController)).toBeDefined();
     expect(moduleRef.get(ConsultationChatGateway)).toBeDefined();
 
     const root = moduleRef.get(HealthController).getRootInfo();

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { DoctorPayoutBento } from '@manga/design-system';
+import { authorizedApiFetch, getAuthSession } from '../../../../lib/api-client';
 
 function formatNgn(val: number): string {
   return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -10,6 +11,29 @@ function formatNgn(val: number): string {
 
 export default function DoctorLedgerPage() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACCRUED' | 'PAID_BIWEEKLY'>('ALL');
+  const [doctorName, setDoctorName] = useState('Dr. Chidi Okafor');
+  const [providerId, setProviderId] = useState('LOC-9941');
+  const [accruedFeesNgn, setAccruedFeesNgn] = useState(210000);
+  const [totalPatientsSeen, setTotalPatientsSeen] = useState(28);
+
+  useEffect(() => {
+    const session = getAuthSession();
+    if (session?.user) {
+      if (session.user.name) setDoctorName(session.user.name);
+      if (session.user.public_id) setProviderId(session.user.public_id);
+    }
+
+    void authorizedApiFetch('/api/v1/payments/doctor/ledger').then((res) => {
+      if (res.ok && res.data) {
+        if (typeof res.data.total_accrued_ngn === 'number' && res.data.total_accrued_ngn > 0) {
+          setAccruedFeesNgn(res.data.total_accrued_ngn);
+        }
+        if (typeof res.data.completed_consultations === 'number' && res.data.completed_consultations > 0) {
+          setTotalPatientsSeen(res.data.completed_consultations);
+        }
+      }
+    });
+  }, []);
 
   const ledgerEntries = [
     {
@@ -77,10 +101,10 @@ export default function DoctorLedgerPage() {
       </div>
 
       <DoctorPayoutBento
-        doctorName="Dr. Chidi Okafor"
-        providerId="LOC-9941"
-        totalPatientsSeen={28}
-        accruedFeesNgn={210000}
+        doctorName={doctorName}
+        providerId={providerId}
+        totalPatientsSeen={totalPatientsSeen}
+        accruedFeesNgn={accruedFeesNgn}
         daysUntilBiweeklyPayout={3}
         verificationStatus="VERIFIED"
       />

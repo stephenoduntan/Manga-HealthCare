@@ -30,6 +30,7 @@ import { PartnersModule } from './partners/partners.module';
 import { AdminModule } from './admin/admin.module';
 import { RecordsModule } from './records/records.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
+import { MarketingModule } from './marketing/marketing.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { WebhooksModule } from './webhooks/webhooks.module';
     AdminModule,
     RecordsModule,
     WebhooksModule,
+    MarketingModule,
   ],
   controllers: [HealthController],
   providers: [

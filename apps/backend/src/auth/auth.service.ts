@@ -255,7 +255,9 @@ export class AuthService {
     }
 
     // If user does not exist, create new user
+    let isNewlyRegistered = false;
     if (!user) {
+      isNewlyRegistered = true;
       const isEmail = rawIdentifier.includes('@');
       const phone = dto.phone || (isEmail ? `+234${Math.floor(1000000000 + Math.random() * 9000000000)}` : rawIdentifier);
       const email = dto.email || (isEmail ? normalized : undefined);
@@ -364,6 +366,14 @@ export class AuthService {
     };
 
     const token = this.jwtService.sign(payload);
+    if (isNewlyRegistered && user.email) {
+      void this.notifications?.sendWelcomeEmail({
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        publicId: user.public_id,
+      });
+    }
     const refreshToken = `rt_${crypto.randomBytes(32).toString('hex')}`;
     await this.redis.set(
       `refresh:${refreshToken}`,

@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Clock } from 'lucide-react';
+import { ArrowRight, Clock, Mail, CheckCircle2, AlertCircle } from 'lucide-react';
 import { MarketingPageShell } from '../../../components/ecosystem/EcosystemChrome';
 import { BLOG_POSTS } from '../../../components/ecosystem/ecosystemData';
 import { getPortalUrl } from '../../../lib/domains';
+import { authorizedApiFetch } from '../../../lib/api-client';
 
 export default function BlogHomePage() {
   const categories = [
@@ -17,6 +18,49 @@ export default function BlogHomePage() {
   ] as const;
 
   const [selectedCat, setSelectedCat] = useState<string>('All Articles');
+  const [subEmail, setSubEmail] = useState('');
+  const [subFirstName, setSubFirstName] = useState('');
+  const [optedIn, setOptedIn] = useState(false);
+  const [isSubscribing, setIsSubscribing] = useState(false);
+  const [subError, setSubError] = useState<string | null>(null);
+  const [subSuccess, setSubSuccess] = useState<string | null>(null);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubError(null);
+    setSubSuccess(null);
+
+    const trimmedEmail = subEmail.trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setSubError('Please enter a valid email address.');
+      return;
+    }
+    if (!optedIn) {
+      setSubError('Please check the consent box to opt in to clinical journal updates.');
+      return;
+    }
+
+    setIsSubscribing(true);
+    const res = await authorizedApiFetch('/api/v1/marketing/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: trimmedEmail,
+        first_name: subFirstName.trim() || undefined,
+        opted_in: true,
+      }),
+    });
+    setIsSubscribing(false);
+
+    if (!res.ok) {
+      setSubError(res.errorMessage || 'Unable to complete subscription right now.');
+      return;
+    }
+
+    setSubSuccess(res.data?.message || 'Subscribed to Manga Healthcare clinical updates.');
+    setSubEmail('');
+    setSubFirstName('');
+    setOptedIn(false);
+  };
 
   const featured = BLOG_POSTS[0]!;
   const filtered = BLOG_POSTS.filter(
@@ -129,6 +173,75 @@ export default function BlogHomePage() {
             );
           })}
         </div>
+
+        {/* Resend Marketing Newsletter Opt-In Card */}
+        <form
+          onSubmit={handleSubscribe}
+          className="bg-[#0a3922] text-white rounded-[32px] p-8 md:p-10 border border-[#0f3e17] space-y-5"
+        >
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bg-white/15 text-[#e1f4df] px-3 py-1 rounded-full">
+              <Mail className="w-3.5 h-3.5" /> Resend Clinical Dispatch • Opt-In Updates
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-normal">
+              Subscribe to Nigeria Health &amp; Safety Briefings
+            </h2>
+            <p className="text-xs sm:text-sm text-[#cfe7d3] leading-relaxed">
+              Monthly preventative care guides, mental health resources, and MDCN-reviewed telemedicine updates. Unsubscribe anytime in one click.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <input
+              type="text"
+              value={subFirstName}
+              onChange={(e) => setSubFirstName(e.target.value)}
+              placeholder="First name (optional)"
+              className="sm:col-span-4 rounded-xl px-4 py-3 text-sm bg-white text-[#080331] placeholder:text-[#747679] focus:outline-none"
+            />
+            <input
+              type="email"
+              value={subEmail}
+              onChange={(e) => setSubEmail(e.target.value)}
+              placeholder="you@example.com *"
+              required
+              className="sm:col-span-5 rounded-xl px-4 py-3 text-sm bg-white text-[#080331] placeholder:text-[#747679] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={isSubscribing}
+              className="sm:col-span-3 bg-[#ff643b] text-white rounded-xl px-5 py-3 text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition disabled:opacity-50"
+            >
+              {isSubscribing ? 'Subscribing...' : 'Subscribe'}
+            </button>
+          </div>
+
+          <label className="flex items-start gap-2.5 text-xs text-[#cfe7d3] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={optedIn}
+              onChange={(e) => setOptedIn(e.target.checked)}
+              className="mt-0.5 w-4 h-4 rounded accent-[#31ce01]"
+            />
+            <span>
+              I explicitly consent to receive Manga Healthcare educational &amp; product updates by email in line with NDPR guidelines.
+            </span>
+          </label>
+
+          {subError && (
+            <div className="p-3 rounded-xl bg-[#ffede8] text-[#ff643b] text-xs font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{subError}</span>
+            </div>
+          )}
+
+          {subSuccess && (
+            <div className="p-3 rounded-xl bg-[#e1f4df] text-[#0f3e17] text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
+              <span>{subSuccess}</span>
+            </div>
+          )}
+        </form>
       </div>
     </MarketingPageShell>
   );

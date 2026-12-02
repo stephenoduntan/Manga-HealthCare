@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
   Search,
@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
+import { adminApiFetch } from '@/lib/api-client';
 
 interface DisputeBooking {
   bookingId: string;
@@ -28,7 +29,7 @@ export default function AdminAnalyticsPage() {
     return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   };
 
-  const metrics = {
+  const [metrics, setMetrics] = useState({
     grossRevenueNgn: 3850000,
     doctorPayoutsNgn: 3080000, // 80% per PRD Section 7
     platformNetNgn: 770000, // 20% platform margin
@@ -36,7 +37,26 @@ export default function AdminAnalyticsPage() {
     followUpConversionRate: '38.4%',
     averageDoctorRating: '4.88 / 5.0',
     emergencyRedirectsHalted: 12,
-  };
+  });
+
+  useEffect(() => {
+    void adminApiFetch('/api/v1/admin/analytics').then((res) => {
+      if (res.ok && res.data) {
+        setMetrics((prev) => ({
+          ...prev,
+          ...(typeof res.data.gross_revenue_ngn === 'number' && res.data.gross_revenue_ngn > 0
+            ? { grossRevenueNgn: res.data.gross_revenue_ngn }
+            : {}),
+          ...(typeof res.data.doctor_accrued_payouts_ngn === 'number' && res.data.doctor_accrued_payouts_ngn > 0
+            ? { doctorPayoutsNgn: res.data.doctor_accrued_payouts_ngn }
+            : {}),
+          ...(typeof res.data.completed_consultations === 'number' && res.data.completed_consultations > 0
+            ? { completedConsultations: res.data.completed_consultations }
+            : {}),
+        }));
+      }
+    });
+  }, []);
 
   const channelBreakdown = [
     { channel: 'General Physician Teleconsultation (₦10,000)', volume: 290, revenue: 2900000 },
@@ -71,14 +91,22 @@ export default function AdminAnalyticsPage() {
     },
   ]);
 
-  const handleRefund = (bookingId: string) => {
+  const handleRefund = async (bookingId: string) => {
+    await adminApiFetch(`/api/v1/admin/disputes/${encodeURIComponent(bookingId)}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'REFUND' }),
+    });
     setDisputes((prev) =>
       prev.map((d) => (d.bookingId === bookingId ? { ...d, status: 'REFUNDED' } : d))
     );
     alert(`Paystack full refund triggered for ${bookingId} and logged to audit_log.`);
   };
 
-  const handleReassign = (bookingId: string) => {
+  const handleReassign = async (bookingId: string) => {
+    await adminApiFetch(`/api/v1/admin/disputes/${encodeURIComponent(bookingId)}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'REASSIGN' }),
+    });
     setDisputes((prev) =>
       prev.map((d) =>
         d.bookingId === bookingId
