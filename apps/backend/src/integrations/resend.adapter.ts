@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 
@@ -14,21 +14,103 @@ export interface ResendSendResult {
  * Official Resend Node SDK adapter for Transactional App Email, Templates, Contacts, Broadcasts & Webhooks.
  */
 @Injectable()
-export class ResendAdapter {
+export class ResendAdapter implements OnModuleInit {
   private readonly logger = new Logger(ResendAdapter.name);
   private readonly client: Resend | null;
+  private verifiedDomains = new Set<string>();
+  private domainsCheckedAt = 0;
 
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('RESEND_API_KEY')?.trim();
     this.client = apiKey ? new Resend(apiKey) : null;
   }
 
+  async onModuleInit() {
+    await this.syncVerifiedDomains();
+  }
+
   isConfigured(): boolean {
     return Boolean(this.client);
   }
 
-  isDomainVerified(): boolean {
-    return this.configService.get<string>('RESEND_DOMAIN_VERIFIED') === 'true';
+  async syncVerifiedDomains(force = false): Promise<void> {
+    if (!this.client) return;
+    if (!force && this.domainsCheckedAt > 0 && Date.now() - this.domainsCheckedAt < 10 * 60 * 1000) {
+      return;
+    }
+
+    try {
+      const { data, error } = await this.client.domains.list();
+      this.domainsCheckedAt = Date.now();
+      if (error) {
+        this.logger.warn(`Unable to query Resend domains: ${error.message}`);
+        return;
+      }
+      const list: Array<{ name?: string; status?: string }> = Array.isArray((data as any)?.data)
+        ? (data as any).data
+        : Array.isArray(data)
+        ? (data as any)
+        : [];
+      const nextSet = new Set<string>();
+      for (const item of list) {
+        if (item?.status === 'verified' && item?.name) {
+          nextSet.add(item.name.trim().toLowerCase());
+        }
+      }
+      this.verifiedDomains = nextSet;
+      if (nextSet.size > 0) {
+        this.logger.log(`[RESEND DOMAINS VERIFIED] ${Array.from(nextSet).join(', ')}`);
+      }
+    } catch (err: any) {
+      this.domainsCheckedAt = Date.now();
+      this.logger.warn(`Resend domain lookup skipped: ${err?.message}`);
+    }
+  }
+
+  getVerifiedDomains(): string[] {
+    return Array.from(this.verifiedDomains);
+  }
+
+  private extractSenderDomain(address: string): string | null {
+    const bracketMatch = address.match(/<[^<>]*@([^<>\s]+)>/);
+    const emailDomain = bracketMatch
+      ? bracketMatch[1]
+      : address.includes('@')
+      ? address.split('@').pop()?.trim()
+      : null;
+    return emailDomain ? emailDomain.toLowerCase() : null;
+  }
+
+  private pickBestVerifiedFrom(purpose: 'app' | 'marketing' = 'app'): string {
+    const preferredOrder =
+      purpose === 'marketing'
+        ? ['updates.mangahealthcare.com', 'mail.mangahealthcare.com', 'mangahealthcare.com']
+        : ['mail.mangahealthcare.com', 'mangahealthcare.com', 'updates.mangahealthcare.com'];
+
+    const chosen =
+      preferredOrder.find((d) => this.verifiedDomains.has(d)) ||
+      Array.from(this.verifiedDomains)[0];
+
+    if (!chosen) {
+      return purpose === 'marketing'
+        ? 'Manga Healthcare Updates <onboarding@resend.dev>'
+        : 'Manga Healthcare <onboarding@resend.dev>';
+    }
+
+    return purpose === 'marketing'
+      ? `Manga Healthcare Updates <no-reply@${chosen}>`
+      : `Manga Healthcare <no-reply@${chosen}>`;
+  }
+
+  isDomainVerified(fromAddress?: string): boolean {
+    if (this.verifiedDomains.size > 0) {
+      if (fromAddress) {
+        const domain = this.extractSenderDomain(fromAddress);
+        return Boolean(domain && this.verifiedDomains.has(domain));
+      }
+      return true;
+    }
+    return this.configService.get<string>('RESEND_DOMAIN_VERIFIED')?.trim().toLowerCase() === 'true';
   }
 
   resolveFromAddress(purpose: 'app' | 'marketing' = 'app'): string {
@@ -39,15 +121,26 @@ export class ResendAdapter {
         : this.configService.get<string>('RESEND_FROM_EMAIL');
 
     if (configured?.trim()) {
-      if (!this.isDomainVerified() && !configured.includes('resend.dev')) {
-        this.logger.warn(
-          `RESEND_DOMAIN_VERIFIED is not "true"; falling back from "${configured}" to "Manga Healthcare <onboarding@resend.dev>" until DNS verification completes.`,
-        );
-        return purpose === 'marketing'
-          ? 'Manga Healthcare Updates <onboarding@resend.dev>'
-          : 'Manga Healthcare <onboarding@resend.dev>';
+      const trimmed = configured.trim();
+      if (trimmed.includes('resend.dev')) {
+        return this.verifiedDomains.size > 0 ? this.pickBestVerifiedFrom(purpose) : trimmed;
       }
-      return configured.trim();
+      if (this.isDomainVerified(trimmed)) {
+        return trimmed;
+      }
+      if (this.verifiedDomains.size > 0) {
+        return this.pickBestVerifiedFrom(purpose);
+      }
+      this.logger.warn(
+        `RESEND_DOMAIN_VERIFIED is not "true"; falling back from "${trimmed}" to "Manga Healthcare <onboarding@resend.dev>" until DNS verification completes.`,
+      );
+      return purpose === 'marketing'
+        ? 'Manga Healthcare Updates <onboarding@resend.dev>'
+        : 'Manga Healthcare <onboarding@resend.dev>';
+    }
+
+    if (this.verifiedDomains.size > 0) {
+      return this.pickBestVerifiedFrom(purpose);
     }
 
     return purpose === 'marketing'
@@ -69,7 +162,10 @@ export class ResendAdapter {
     attachments?: Array<{ filename: string; content: Buffer }>;
     purpose?: 'app' | 'marketing';
   }): Promise<ResendSendResult> {
-    const from = params.from || this.resolveFromAddress(params.purpose || 'app');
+    if (this.client && this.domainsCheckedAt === 0 && !params.from) {
+      await this.syncVerifiedDomains();
+    }
+    let from = params.from || this.resolveFromAddress(params.purpose || 'app');
 
     if (!this.client) {
       this.logger.log(
@@ -106,6 +202,7 @@ export class ResendAdapter {
       if (params.text) basePayload.text = params.text;
     }
 
+    let recoveredDomainOnce = false;
     const maxAttempts = 3;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -121,6 +218,22 @@ export class ResendAdapter {
 
         const statusCode = (error as any)?.statusCode as number | undefined;
         const message = error?.message || 'Resend email send failed';
+
+        if (
+          !recoveredDomainOnce &&
+          !params.from &&
+          (message.includes('verify a domain') || message.includes('onboarding@resend.dev'))
+        ) {
+          recoveredDomainOnce = true;
+          await this.syncVerifiedDomains(true);
+          const refreshedFrom = this.resolveFromAddress(params.purpose || 'app');
+          if (refreshedFrom !== from) {
+            from = refreshedFrom;
+            basePayload.from = refreshedFrom;
+            continue;
+          }
+        }
+
         const isRetryable = statusCode === 429 || (typeof statusCode === 'number' && statusCode >= 500);
 
         if (!isRetryable || attempt === maxAttempts) {

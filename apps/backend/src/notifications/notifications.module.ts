@@ -42,6 +42,7 @@ export class NotificationsService {
         provider: 'resend',
         configured: resendConfigured,
         domain_verified: this.resend.isDomainVerified(),
+        verified_domains: this.resend.getVerifiedDomains?.() ?? [],
         active_from: this.resend.resolveFromAddress('app'),
         required_env: ['RESEND_API_KEY', 'RESEND_FROM_EMAIL'],
       },
@@ -164,6 +165,11 @@ export class NotificationsService {
         live_delivered: res.live && res.delivered,
         email_id: res.emailId,
         from_address: res.fromUsed,
+        ...(!res.live
+          ? { missing_provider_note: 'RESEND_API_KEY is not configured; using sandbox OTP delivery.' }
+          : !res.delivered && res.errorMessage
+          ? { missing_provider_note: res.errorMessage }
+          : {}),
       };
     }
 

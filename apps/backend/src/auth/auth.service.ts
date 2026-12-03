@@ -10,6 +10,7 @@ import {
   NotFoundException,
   OnModuleInit,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Role, User, VerificationStatus } from '@prisma/client';
@@ -54,6 +55,11 @@ export class AuthService implements OnModuleInit {
 
   private getSuperAdminEmail(): string {
     return (process.env.SUPER_ADMIN_EMAIL || 'admin@mangahealthcare.com').trim().toLowerCase();
+  }
+
+  private isAllowedAdminEmail(email: string): boolean {
+    const normalized = email.trim().toLowerCase();
+    return normalized.endsWith('@mangahealthcare.com') || normalized === this.getSuperAdminEmail();
   }
 
   private ensureMemorySuperAdmin() {
@@ -121,15 +127,27 @@ export class AuthService implements OnModuleInit {
           include: { admin_profile: true },
         });
         this.logger.log(`Bootstrapped first Super Admin account: ${created.email} (${created.public_id})`);
-      } else if (!existing.admin_profile) {
-        await this.prisma.adminProfile.create({
-          data: {
-            user_id: existing.id,
-            rbac_role: 'SUPER_ADMIN',
-            permissions: [...SUPER_ADMIN_PERMISSIONS],
-            is_active: true,
-          },
-        });
+      } else {
+        if (existing.email !== superEmail && existing.public_id === 'ADM-0001') {
+          const emailTaken = await this.prisma.user.findFirst({ where: { email: superEmail } });
+          if (!emailTaken) {
+            await this.prisma.user.update({
+              where: { id: existing.id },
+              data: { email: superEmail },
+            });
+            this.logger.log(`Updated Super Admin ADM-0001 email to ${superEmail}`);
+          }
+        }
+        if (!existing.admin_profile) {
+          await this.prisma.adminProfile.create({
+            data: {
+              user_id: existing.id,
+              rbac_role: 'SUPER_ADMIN',
+              permissions: [...SUPER_ADMIN_PERMISSIONS],
+              is_active: true,
+            },
+          });
+        }
       }
     } catch (err: any) {
       this.logger.warn(`Super Admin bootstrap skipped/deferred: ${err?.message}`);
@@ -352,7 +370,7 @@ export class AuthService implements OnModuleInit {
     if (dto.role === Role.ADMIN && dto.flow === 'SIGNUP') {
       throw new ForbiddenException('Admin self-registration is disabled. Admin accounts require an invitation.');
     }
-    if (dto.role === Role.ADMIN && rawIdentifier.includes('@') && !normalized.endsWith('@mangahealthcare.com')) {
+    if (dto.role === Role.ADMIN && rawIdentifier.includes('@') && !this.isAllowedAdminEmail(normalized)) {
       throw new UnauthorizedException(
         'Admin access restricted to whitelisted @mangahealthcare.com staff accounts.',
       );
@@ -413,17 +431,36 @@ export class AuthService implements OnModuleInit {
     );
 
     const liveDelivered = Boolean(delivery?.live_delivered);
+    const providerConfigured = Boolean(delivery?.provider_configured);
+
     this.logger.log(
       `[OTP Generated] Flow: ${effectiveFlow} | Identifier: ${rawIdentifier} | Channel: ${delivery?.channel || 'SANDBOX'} | Live: ${liveDelivered}`,
     );
+
+    if (
+      providerConfigured &&
+      !liveDelivered &&
+      process.env.NODE_ENV === 'production' &&
+      process.env.ALLOW_SANDBOX_OTP_FALLBACK !== 'true'
+    ) {
+      throw new ServiceUnavailableException(
+        `Email OTP delivery failed via Resend: ${delivery?.missing_provider_note || 'Check Resend domain verification and sender address.'}`,
+      );
+    }
+
+    const message = liveDelivered
+      ? `6-digit ${effectiveFlow === 'SIGNUP' ? 'Welcome aboard' : 'Welcome back'} OTP sent to ${
+          delivery?.channel === 'EMAIL' ? 'your email via Resend' : 'your phone'
+        }.`
+      : providerConfigured
+      ? `Resend delivery failed: ${delivery?.missing_provider_note || 'Check Resend sender/domain configuration.'}`
+      : 'OTP generated in sandbox mode (configure RESEND_API_KEY / TERMII_API_KEY for live delivery).';
 
     return {
       success: true,
       flow: effectiveFlow,
       account_exists: Boolean(existingUser),
-      message: liveDelivered
-        ? `6-digit ${effectiveFlow === 'SIGNUP' ? 'Welcome aboard' : 'Welcome back'} OTP sent to your email via Resend.`
-        : 'OTP generated in sandbox mode (configure RESEND_API_KEY / TERMII_API_KEY for live delivery).',
+      message,
       identifier: rawIdentifier,
       expires_in_seconds: 600,
       delivery: delivery || {
@@ -432,7 +469,9 @@ export class AuthService implements OnModuleInit {
         provider_configured: false,
         live_delivered: false,
       },
-      ...(!liveDelivered || process.env.NODE_ENV !== 'production' ? { dev_otp: generatedOtp } : {}),
+      ...(!liveDelivered && !(process.env.NODE_ENV === 'production' && providerConfigured)
+        ? { dev_otp: generatedOtp }
+        : {}),
     };
   }
 
@@ -500,7 +539,7 @@ export class AuthService implements OnModuleInit {
       if (dto.flow === 'SIGNUP') {
         throw new ForbiddenException('Admin accounts are invite-only.');
       }
-      if (rawIdentifier.includes('@') && !normalized.endsWith('@mangahealthcare.com')) {
+      if (rawIdentifier.includes('@') && !this.isAllowedAdminEmail(normalized)) {
         throw new UnauthorizedException(
           'Admin access restricted to whitelisted @mangahealthcare.com staff accounts.',
         );

@@ -36,6 +36,12 @@ export default function AdminAuthPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+  const [deliveryInfo, setDeliveryInfo] = useState<{
+    provider?: string;
+    live_delivered?: boolean;
+    from_address?: string;
+    email_id?: string;
+  } | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [verifiedStaff, setVerifiedStaff] = useState<{
@@ -72,11 +78,7 @@ export default function AdminAuthPage() {
 
     const trimmedEmail = staffEmail.trim().toLowerCase();
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setErrorMessage('Please enter a valid @mangahealthcare.com staff email address.');
-      return;
-    }
-    if (!trimmedEmail.endsWith('@mangahealthcare.com')) {
-      setErrorMessage('Admin access is restricted to invited @mangahealthcare.com staff emails.');
+      setErrorMessage('Please enter a valid authorized admin email address.');
       return;
     }
 
@@ -113,18 +115,24 @@ export default function AdminAuthPage() {
     }
 
     // 2. Request OTP email
-    const res = await adminApiFetch<{ message?: string; dev_otp?: string }>(
-      '/api/v1/auth/otp/request',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          identifier: trimmedEmail,
-          role: 'ADMIN',
-          flow: 'LOGIN',
-          login_mode: 'ADMIN_EMAIL',
-        }),
-      },
-    );
+    const res = await adminApiFetch<{
+      message?: string;
+      dev_otp?: string;
+      delivery?: {
+        provider?: string;
+        live_delivered?: boolean;
+        from_address?: string;
+        email_id?: string;
+      };
+    }>('/api/v1/auth/otp/request', {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: trimmedEmail,
+        role: 'ADMIN',
+        flow: 'LOGIN',
+        login_mode: 'ADMIN_EMAIL',
+      }),
+    });
     setIsSubmitting(false);
 
     if (!res.ok) {
@@ -132,9 +140,15 @@ export default function AdminAuthPage() {
       return;
     }
 
+    const liveDelivered = Boolean(res.data?.delivery?.live_delivered);
     setOtpSent(true);
-    setDevOtpHint(res.data?.dev_otp || null);
-    if (res.data?.dev_otp) setOtpCode(res.data.dev_otp);
+    setDeliveryInfo(res.data?.delivery || null);
+    setDevOtpHint(!liveDelivered && res.data?.dev_otp ? res.data.dev_otp : null);
+    if (!liveDelivered && res.data?.dev_otp) {
+      setOtpCode(res.data.dev_otp);
+    } else {
+      setOtpCode('');
+    }
     setStatusMessage(
       res.data?.message || `Welcome back! 6-digit verification code sent to ${trimmedEmail}.`,
     );
@@ -259,7 +273,12 @@ export default function AdminAuthPage() {
             <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-1.5 text-xs text-[#0f3e17]">
               <div className="font-semibold">Welcome back!</div>
               <p>{statusMessage}</p>
-              {devOtpHint && (
+              {deliveryInfo?.live_delivered && (
+                <div className="text-[11px] font-mono bg-white/80 px-2.5 py-1 rounded border border-[#b1dbb8]">
+                  Delivered via Resend ({deliveryInfo.from_address || 'verified domain'})
+                </div>
+              )}
+              {devOtpHint && !deliveryInfo?.live_delivered && (
                 <span className="inline-block font-mono font-bold bg-white px-2 py-0.5 rounded">
                   Sandbox OTP: {devOtpHint}
                 </span>

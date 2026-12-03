@@ -458,4 +458,129 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
       }),
     ).toBe('/admin/verifications');
   });
+
+  it('ResendAdapter should auto-detect verified custom domains even when RESEND_DOMAIN_VERIFIED is false', async () => {
+    const adapter = new ResendAdapter({
+      get: (key: string) => {
+        const env: Record<string, string> = {
+          RESEND_API_KEY: 're_test_key_123',
+          RESEND_DOMAIN_VERIFIED: 'false',
+          RESEND_FROM_EMAIL: 'Manga Healthcare <no-reply@mail.mangahealthcare.com>',
+          RESEND_FROM_MARKETING_EMAIL: 'Manga Healthcare Updates <no-reply@updates.mangahealthcare.com>',
+        };
+        return env[key];
+      },
+    } as unknown as ConfigService);
+
+    (adapter as any).client = {
+      domains: {
+        list: jest.fn().mockResolvedValue({
+          data: {
+            data: [
+              { name: 'mail.mangahealthcare.com', status: 'verified' },
+              { name: 'updates.mangahealthcare.com', status: 'verified' },
+            ],
+          },
+          error: null,
+        }),
+      },
+      emails: {
+        send: jest.fn().mockResolvedValue({ data: { id: 'email_verified_01' }, error: null }),
+      },
+    };
+
+    await adapter.syncVerifiedDomains(true);
+    expect(adapter.isDomainVerified()).toBe(true);
+    expect(adapter.resolveFromAddress('app')).toBe(
+      'Manga Healthcare <no-reply@mail.mangahealthcare.com>',
+    );
+    expect(adapter.resolveFromAddress('marketing')).toBe(
+      'Manga Healthcare Updates <no-reply@updates.mangahealthcare.com>',
+    );
+
+    const sent = await adapter.sendEmail({
+      to: 'admin@mangahealthcare.com',
+      subject: 'Admin OTP',
+      html: '<p>Code</p>',
+    });
+    expect(sent.live).toBe(true);
+    expect(sent.delivered).toBe(true);
+    expect(sent.fromUsed).toBe('Manga Healthcare <no-reply@mail.mangahealthcare.com>');
+  });
+
+  it('AuthService.requestOtp should omit dev_otp on live delivery and throw in production if configured Resend fails', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const liveNotifications = {
+        getOtpProviderReadiness: () => ({
+          sms_otp: { provider: 'termii', configured: false, required_env: [] },
+          email_otp: {
+            provider: 'resend',
+            configured: true,
+            domain_verified: true,
+            active_from: 'Manga Healthcare <no-reply@mail.mangahealthcare.com>',
+            required_env: [],
+          },
+        }),
+        dispatchOtp: jest.fn().mockResolvedValue({
+          channel: 'EMAIL',
+          provider: 'resend',
+          provider_configured: true,
+          live_delivered: true,
+          email_id: 'em_live_123',
+          from_address: 'Manga Healthcare <no-reply@mail.mangahealthcare.com>',
+        }),
+      } as unknown as NotificationsService;
+
+      const liveAuth = new AuthService(
+        { isConnected: false } as PrismaService,
+        redisServiceFromTest(),
+        authService['jwtService'],
+        liveNotifications,
+      );
+      await (liveAuth as any).redis.onModuleInit();
+
+      const okRes = await liveAuth.requestOtp({
+        identifier: 'admin@mangahealthcare.com',
+        role: Role.ADMIN,
+        flow: 'LOGIN',
+      });
+      expect(okRes.delivery.live_delivered).toBe(true);
+      expect((okRes as any).dev_otp).toBeUndefined();
+
+      const failingNotifications = {
+        ...liveNotifications,
+        dispatchOtp: jest.fn().mockResolvedValue({
+          channel: 'SANDBOX',
+          provider: 'resend',
+          provider_configured: true,
+          live_delivered: false,
+          missing_provider_note: 'Resend rejected sender domain',
+        }),
+      } as unknown as NotificationsService;
+
+      const strictAuth = new AuthService(
+        { isConnected: false } as PrismaService,
+        redisServiceFromTest(),
+        authService['jwtService'],
+        failingNotifications,
+      );
+      await (strictAuth as any).redis.onModuleInit();
+
+      await expect(
+        strictAuth.requestOtp({
+          identifier: 'admin@mangahealthcare.com',
+          role: Role.ADMIN,
+          flow: 'LOGIN',
+        }),
+      ).rejects.toThrow('Email OTP delivery failed via Resend');
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+
+    function redisServiceFromTest() {
+      return new RedisService({ get: () => undefined } as unknown as ConfigService);
+    }
+  });
 });
