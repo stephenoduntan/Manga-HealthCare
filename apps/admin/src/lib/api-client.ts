@@ -3,6 +3,7 @@
 export interface AdminAuthSession {
   access_token: string;
   refresh_token?: string;
+  next_route?: string;
   user: {
     id: string;
     public_id: string;
@@ -10,6 +11,12 @@ export interface AdminAuthSession {
     name: string;
     email?: string;
     rbac_role?: string;
+    permissions?: string[];
+    admin_profile?: {
+      rbac_role: string;
+      permissions: string[];
+      is_active: boolean;
+    } | null;
   };
 }
 
@@ -37,6 +44,17 @@ export function saveAdminSession(session: AdminAuthSession): void {
 export function clearAdminSession(): void {
   if (typeof window === 'undefined') return;
   window.localStorage.removeItem(ADMIN_SESSION_KEY);
+}
+
+export async function logoutAdminSession(): Promise<void> {
+  const session = getAdminSession();
+  if (session) {
+    await adminApiFetch('/api/v1/auth/logout', {
+      method: 'POST',
+      body: JSON.stringify({ refresh_token: session.refresh_token }),
+    });
+  }
+  clearAdminSession();
 }
 
 export interface AdminApiResponse<T = any> {

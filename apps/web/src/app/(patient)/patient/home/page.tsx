@@ -15,16 +15,26 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { authorizedApiFetch, getAuthSession } from '../../../../lib/api-client';
+import { OnboardingTourModal } from '../../../../components/OnboardingTourModal';
 
 export default function PatientHomePage() {
   const [patientId, setPatientId] = useState('PAT-48291');
+  const [patientName, setPatientName] = useState('Patient');
   const [fcmReminderActive, setFcmReminderActive] = useState(true);
   const [activeBookingId, setActiveBookingId] = useState('enc-live-01');
+  const [isTourOpen, setIsTourOpen] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
     const session = getAuthSession();
     if (session?.user?.public_id) {
       setPatientId(session.user.public_id);
+    }
+    if (session?.user?.name) {
+      setPatientName(session.user.name);
+    }
+    if (params.get('tour') === '1' || (session?.user && session.user.onboarding_tour_completed === false)) {
+      setIsTourOpen(true);
     }
 
     void authorizedApiFetch('/api/v1/patients/me/dashboard').then((res) => {
@@ -41,6 +51,28 @@ export default function PatientHomePage() {
 
   return (
     <div className="w-full space-y-8">
+      <OnboardingTourModal
+        role="PATIENT"
+        publicId={patientId}
+        isOpen={isTourOpen}
+        onClose={() => setIsTourOpen(false)}
+      />
+
+      <div className="flex items-center justify-between">
+        <div>
+          <span className="text-xs font-semibold text-[#0f3e17]">
+            Welcome, {patientName} ({patientId})
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsTourOpen(true)}
+          className="text-xs font-semibold text-[#4865ff] hover:underline"
+        >
+          View Onboarding Guide
+        </button>
+      </div>
+
       {/* Upcoming Appointment Banner (Section 3.2.1) */}
       <div className="bg-[#ebf0f8] rounded-3xl p-5 sm:p-6 border border-[#4865ff]/25 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
         <div className="flex items-start gap-4">

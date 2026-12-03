@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DoctorPayoutBento } from '@manga/design-system';
-import { authorizedApiFetch } from '@/lib/api-client';
+import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
+import { OnboardingTourModal } from '@/components/OnboardingTourModal';
 import {
   CheckCircle2,
   AlertCircle,
@@ -14,7 +15,44 @@ import {
 
 export default function DoctorWorkspacePage() {
   const router = useRouter();
-  const [verificationStatus, setVerificationStatus] = useState<'VERIFIED' | 'PENDING'>('VERIFIED');
+  const [doctorName, setDoctorName] = useState('Dr. Chidi Okafor');
+  const [providerId, setProviderId] = useState('LOC-9941');
+  const [mdcnNumber, setMdcnNumber] = useState('MDCN-78320');
+  const [verificationStatus, setVerificationStatus] = useState<'VERIFIED' | 'PENDING' | 'REJECTED'>('VERIFIED');
+  const [isTourOpen, setIsTourOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const session = getAuthSession();
+    if (session?.user) {
+      if (session.user.name) setDoctorName(session.user.name);
+      if (session.user.public_id) setProviderId(session.user.public_id);
+      if (session.user.doctor_profile?.mdcn_license_number) {
+        setMdcnNumber(session.user.doctor_profile.mdcn_license_number);
+      }
+      const sessStatus =
+        session.user.doctor_profile?.verification_status || session.user.verification_status;
+      if (sessStatus) setVerificationStatus(sessStatus);
+      if (params.get('tour') === '1' || session.user.onboarding_tour_completed === false) {
+        setIsTourOpen(true);
+      }
+    } else if (params.get('tour') === '1') {
+      setIsTourOpen(true);
+    }
+
+    void authorizedApiFetch('/api/v1/doctors/me/profile').then((res) => {
+      if (res.ok && res.data) {
+        if (res.data.name) setDoctorName(res.data.name);
+        if (res.data.public_id) setProviderId(res.data.public_id);
+        if (res.data.doctor_profile?.mdcn_license_number) {
+          setMdcnNumber(res.data.doctor_profile.mdcn_license_number);
+        }
+        if (res.data.verification_status) {
+          setVerificationStatus(res.data.verification_status);
+        }
+      }
+    });
+  }, []);
 
   const formatNgn = (val: number) => {
     return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -77,6 +115,14 @@ export default function DoctorWorkspacePage() {
 
   return (
     <div className="w-full space-y-10">
+      <OnboardingTourModal
+        role="DOCTOR"
+        publicId={providerId}
+        verificationStatus={verificationStatus}
+        isOpen={isTourOpen}
+        onClose={() => setIsTourOpen(false)}
+      />
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
@@ -86,21 +132,28 @@ export default function DoctorWorkspacePage() {
             Physician &amp; Locum Workspace
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
-            Dr. Chidi Okafor (LOC-9941 • MDCN-78320) • Duty: Instant Lobby Telemedicine &amp; Follow-ups
+            {doctorName} ({providerId} • {mdcnNumber}) • Duty: Instant Lobby Telemedicine &amp; Follow-ups
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setVerificationStatus(verificationStatus === 'VERIFIED' ? 'PENDING' : 'VERIFIED')}
-            className={`px-4 py-2 rounded-full text-xs font-semibold border transition ${
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            className={`px-4 py-2 rounded-full text-xs font-semibold border ${
               verificationStatus === 'VERIFIED'
                 ? 'bg-[#e1f4df] text-[#0f3e17] border-[#b1dbb8]'
+                : verificationStatus === 'REJECTED'
+                ? 'bg-red-50 text-red-700 border-red-200'
                 : 'bg-[#ffede8] text-[#ff643b] border-[#ff643b]/40'
             }`}
           >
-            MDCN Status: {verificationStatus === 'VERIFIED' ? '✓ Verified (Live)' : '⏳ Pending Approval (Hold)'}
+            Verification: {verificationStatus === 'VERIFIED' ? '✓ Verified (Live)' : verificationStatus === 'REJECTED' ? '✗ Rejected' : '⏳ Verification Pending'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsTourOpen(true)}
+            className="text-xs font-semibold text-[#4865ff] hover:underline"
+          >
+            Tour Guide
           </button>
           <Link
             href="/doctor/consultation/enc-live-01"
@@ -127,12 +180,12 @@ export default function DoctorWorkspacePage() {
       )}
 
       <DoctorPayoutBento
-        doctorName="Dr. Chidi Okafor"
-        providerId="LOC-9941"
+        doctorName={doctorName}
+        providerId={providerId}
         totalPatientsSeen={28}
         accruedFeesNgn={210000}
         daysUntilBiweeklyPayout={3}
-        verificationStatus={verificationStatus}
+        verificationStatus={verificationStatus === 'REJECTED' ? 'PENDING' : verificationStatus}
       />
 
       {/* Live Incoming Patient Queue */}

@@ -9,12 +9,24 @@ export interface StoredAuthUser {
   email?: string;
   telemedicine_consent: boolean;
   ndpr_consent: boolean;
+  onboarding_tour_completed?: boolean;
+  verification_status?: 'PENDING' | 'VERIFIED' | 'REJECTED';
   rbac_role?: string;
+  permissions?: string[];
   doctor_profile?: {
     verification_status?: 'PENDING' | 'VERIFIED' | 'REJECTED';
     specialty?: string;
     mdcn_license_number?: string;
+    medical_degree_details?: string;
+    profile_completed?: boolean;
     is_online?: boolean;
+  } | null;
+  partner_profile?: {
+    verification_status?: 'PENDING' | 'VERIFIED' | 'REJECTED';
+    facility_name?: string;
+    facility_type?: string;
+    license_number?: string;
+    profile_completed?: boolean;
   } | null;
 }
 

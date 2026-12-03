@@ -15,6 +15,10 @@ export class VerifyOtpDto {
   login_mode?: string;
 
   @IsOptional()
+  @IsString()
+  flow?: 'LOGIN' | 'SIGNUP';
+
+  @IsOptional()
   @IsBoolean()
   is_new_user?: boolean;
 

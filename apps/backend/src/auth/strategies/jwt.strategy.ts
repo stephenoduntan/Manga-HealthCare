@@ -15,6 +15,7 @@ export interface JwtPayload {
   ndpr_consent: boolean;
   verification_status?: string;
   rbac_role?: string;
+  permissions?: string[];
 }
 
 @Injectable()
@@ -42,9 +43,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
           include: {
             doctor_profile: true,
             patient_profile: true,
+            partner_profile: true,
+            admin_profile: true,
           },
         });
         if (user) {
+          if (user.role === 'ADMIN' && user.admin_profile && !user.admin_profile.is_active) {
+            throw new UnauthorizedException('Admin account is deactivated');
+          }
           return {
             id: user.id,
             public_id: user.public_id,
@@ -54,12 +60,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
             email: user.email,
             telemedicine_consent: user.telemedicine_consent,
             ndpr_consent: user.ndpr_consent,
+            onboarding_tour_completed: user.onboarding_tour_completed,
             is_locum: user.doctor_profile?.is_locum ?? (user.role === 'LOCUM'),
-            verification_status: user.doctor_profile?.verification_status,
-            rbac_role: payload.rbac_role,
+            verification_status:
+              user.doctor_profile?.verification_status ??
+              user.partner_profile?.verification_status,
+            rbac_role: user.admin_profile?.rbac_role ?? payload.rbac_role,
+            permissions: user.admin_profile?.permissions ?? payload.permissions ?? [],
           };
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof UnauthorizedException) throw err;
         // Fall back to decoded payload if DB is temporarily unreachable
       }
     }
@@ -76,6 +87,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       is_locum: payload.role === 'LOCUM',
       verification_status: payload.verification_status,
       rbac_role: payload.rbac_role,
+      permissions: payload.permissions ?? [],
     };
   }
 }

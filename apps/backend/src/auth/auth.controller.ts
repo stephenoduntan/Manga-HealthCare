@@ -15,6 +15,7 @@ import { AuthService } from './auth.service';
 import { RequestOtpDto } from './dto/request-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { ConsentDto } from './dto/consent.dto';
+import { CheckAccountDto } from './dto/check-account.dto';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -27,6 +28,13 @@ export class AuthController {
   @Get('providers')
   getAuthProviderStatus() {
     return this.authService.getProviderStatus();
+  }
+
+  @Public()
+  @Post('check-account')
+  @HttpCode(HttpStatus.OK)
+  async checkAccount(@Body() dto: CheckAccountDto) {
+    return this.authService.checkAccount(dto);
   }
 
   @Public()
@@ -100,6 +108,13 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async updateConsent(@CurrentUser('id') userId: string, @Body() dto: ConsentDto) {
     return this.authService.updateConsent(userId, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('onboarding-tour/complete')
+  @HttpCode(HttpStatus.OK)
+  async completeOnboardingTour(@CurrentUser('id') userId: string) {
+    return this.authService.completeOnboardingTour(userId);
   }
 
   @UseGuards(JwtAuthGuard)

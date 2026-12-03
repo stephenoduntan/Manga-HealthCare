@@ -17,4 +17,12 @@ export class RequestOtpDto {
   @IsOptional()
   @IsString()
   rbac_role?: string;
+
+  @IsOptional()
+  @IsString()
+  flow?: 'LOGIN' | 'SIGNUP';
+
+  @IsOptional()
+  @IsString()
+  name?: string;
 }

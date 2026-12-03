@@ -1,26 +1,51 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Lock } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Lock, LogOut } from 'lucide-react';
 import { PersistentEmergencyBar } from '@manga/design-system';
+import { getAdminSession, logoutAdminSession } from '@/lib/api-client';
 
-const NAV_TABS = [
+const BASE_NAV_TABS = [
   { label: 'Live Ops', href: '/admin/live-ops', aliases: ['/', '/live-ops', '/admin', '/admin/live-ops'] },
   { label: 'Verifications', href: '/admin/verifications', aliases: ['/doctors', '/verifications', '/admin/verifications'] },
   { label: 'Compliance', href: '/admin/compliance', aliases: ['/redirects', '/compliance', '/admin/compliance'] },
   { label: 'Disputes', href: '/admin/disputes', aliases: ['/disputes', '/admin/disputes'] },
   { label: 'Analytics', href: '/admin/analytics', aliases: ['/analytics', '/admin/analytics'] },
+  { label: 'Team & Access', href: '/admin/staff', aliases: ['/staff', '/admin/staff'], superAdminOnly: true },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const webOrigin = process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'http://localhost:3000';
+  const [staffLabel, setStaffLabel] = useState('ADM-0001 (Auth)');
+  const [rbacRole, setRbacRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    const session = getAdminSession();
+    if (session?.user) {
+      const assignedRole =
+        session.user.admin_profile?.rbac_role || session.user.rbac_role || 'OPS_DISPATCH';
+      setRbacRole(assignedRole);
+      setStaffLabel(`${session.user.public_id} (${assignedRole})`);
+    }
+  }, [pathname]);
+
+  const handleLogout = async () => {
+    await logoutAdminSession();
+    setRbacRole(null);
+    setStaffLabel('Sign In');
+    router.push('/admin/auth');
+  };
+
+  const visibleTabs = BASE_NAV_TABS.filter(
+    (tab) => !tab.superAdminOnly || rbacRole === 'SUPER_ADMIN',
+  );
 
   return (
     <>
-      {/* Admin Top Header */}
       <header className="sticky top-0 z-40 bg-[#0a3922] text-white border-b border-[#0f3e17]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
           <div className="flex items-center gap-6">
@@ -38,9 +63,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </div>
             </Link>
 
-            {/* Admin Nav Tabs */}
             <nav className="hidden md:flex items-center gap-1 bg-white/10 p-1 rounded-full border border-white/10">
-              {NAV_TABS.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const isActive = tab.aliases.includes(pathname || '/');
                 return (
                   <Link
@@ -67,20 +91,28 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/admin/auth"
               className="bg-[#ff643b] px-3 py-1.5 rounded-full text-white font-mono font-bold hover:brightness-110 transition"
-              title="Switch Staff Role / RBAC Gate"
+              title="Staff Authentication"
             >
-              ADM-001 (Auth)
+              {staffLabel}
             </Link>
+            {rbacRole && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sign Out"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {children}
       </main>
 
-      {/* Module 6: Internal Ops Resources & Cross-Portal Links */}
       <footer className="max-w-7xl mx-auto w-full px-4 sm:px-6 pb-8 pt-4 border-t border-[#0f3e17]/10 text-xs text-[#747679] flex flex-wrap items-center justify-between gap-4">
         <span>Internal Governance Portal • admin.mangahealthcare.com</span>
         <div className="flex flex-wrap items-center gap-4 font-medium">
@@ -92,7 +124,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Persistent Emergency Hotline Bar */}
       <PersistentEmergencyBar
         position="bottom"
         message="Manga Operations Monitor: Telehealth is for non-emergencies. Red-flag patients are automatically diverted to 112:"

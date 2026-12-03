@@ -53,6 +53,25 @@ export class AdminController {
     return this.adminService.getPendingDoctors();
   }
 
+  @Patch('verifications/partners/:partnerId')
+  async verifyOrRejectPartner(
+    @Param('partnerId') partnerId: string,
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { status: 'VERIFIED' | 'REJECTED'; reason?: string },
+  ) {
+    return this.adminService.verifyOrRejectPartner(
+      partnerId,
+      adminUserId,
+      body?.status || 'VERIFIED',
+      body?.reason,
+    );
+  }
+
+  @Get('verifications/partners')
+  async getPendingPartners() {
+    return this.adminService.getPendingPartners();
+  }
+
   @Patch('verifications/:doctorId')
   async verifyOrRejectDoctor(
     @Param('doctorId') doctorId: string,
@@ -63,6 +82,35 @@ export class AdminController {
       return this.adminService.rejectDoctor(doctorId, adminUserId, body.reason);
     }
     return this.adminService.approveDoctor(doctorId, adminUserId);
+  }
+
+  @Get('staff')
+  async listAdminStaff() {
+    return this.adminService.listAdminStaff();
+  }
+
+  @Post('staff/invite')
+  @HttpCode(HttpStatus.CREATED)
+  async inviteAdminStaff(
+    @CurrentUser() adminUser: any,
+    @Body()
+    body: {
+      name: string;
+      email: string;
+      rbac_role: string;
+      permissions?: string[];
+    },
+  ) {
+    return this.adminService.inviteAdminStaff(adminUser, body);
+  }
+
+  @Patch('staff/:userId')
+  async updateAdminStaff(
+    @CurrentUser() adminUser: any,
+    @Param('userId') userId: string,
+    @Body() body: { rbac_role?: string; permissions?: string[]; is_active?: boolean },
+  ) {
+    return this.adminService.updateAdminStaff(adminUser, userId, body);
   }
 
   @Post('doctors/:id/approve')

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -12,7 +12,8 @@ import {
   Lock,
 } from 'lucide-react';
 import { PersistentEmergencyBar } from '@manga/design-system';
-import { authorizedApiFetch } from '@/lib/api-client';
+import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
+import { OnboardingTourModal } from '@/components/OnboardingTourModal';
 
 interface PatientRecordResult {
   patientId: string;
@@ -37,10 +38,47 @@ interface PatientRecordResult {
 }
 
 export default function PartnerLookupPage() {
-  const [partnerId] = useState('PRT-MEDPLUS-VI-01');
-  const [partnerName] = useState('MedPlus Pharmacy & Wellness VI');
+  const [partnerId, setPartnerId] = useState('PRT-MEDPLUS-VI-01');
+  const [partnerName, setPartnerName] = useState('MedPlus Pharmacy & Wellness VI');
+  const [verificationStatus, setVerificationStatus] = useState<'PENDING' | 'VERIFIED' | 'REJECTED'>('VERIFIED');
+  const [isTourOpen, setIsTourOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('PAT-48291');
   const [hasQueried, setHasQueried] = useState(true);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const session = getAuthSession();
+    if (session?.user) {
+      if (session.user.public_id) setPartnerId(session.user.public_id);
+      if (session.user.partner_profile?.facility_name) {
+        setPartnerName(session.user.partner_profile.facility_name);
+      } else if (session.user.name) {
+        setPartnerName(session.user.name);
+      }
+      const sessStatus =
+        session.user.partner_profile?.verification_status || session.user.verification_status;
+      if (sessStatus) setVerificationStatus(sessStatus);
+      if (params.get('tour') === '1' || session.user.onboarding_tour_completed === false) {
+        setIsTourOpen(true);
+      }
+    } else if (params.get('tour') === '1') {
+      setIsTourOpen(true);
+    }
+
+    void authorizedApiFetch('/api/v1/partners/me/profile').then((res) => {
+      if (res.ok && res.data) {
+        if (res.data.public_id) setPartnerId(res.data.public_id);
+        if (res.data.partner_profile?.facility_name) {
+          setPartnerName(res.data.partner_profile.facility_name);
+        } else if (res.data.name) {
+          setPartnerName(res.data.name);
+        }
+        if (res.data.verification_status) {
+          setVerificationStatus(res.data.verification_status);
+        }
+      }
+    });
+  }, []);
 
   const [result, setResult] = useState<PatientRecordResult | null>({
     patientId: 'PAT-48291',
@@ -187,6 +225,28 @@ export default function PartnerLookupPage() {
           </div>
 
           <div className="flex items-center gap-3 text-xs">
+            <span
+              className={`px-3 py-1 rounded-full font-semibold border ${
+                verificationStatus === 'VERIFIED'
+                  ? 'bg-[#e1f4df] text-[#0f3e17] border-[#b1dbb8]'
+                  : verificationStatus === 'REJECTED'
+                  ? 'bg-red-50 text-red-700 border-red-200'
+                  : 'bg-[#ffede8] text-[#ff643b] border-[#ff643b]/40'
+              }`}
+            >
+              {verificationStatus === 'VERIFIED'
+                ? '✓ Verified Partner'
+                : verificationStatus === 'REJECTED'
+                ? '✗ Verification Rejected'
+                : '⏳ Verification Pending'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsTourOpen(true)}
+              className="text-xs font-semibold text-[#4865ff] hover:underline hidden sm:inline"
+            >
+              Tour Guide
+            </button>
             <div className="text-right">
               <strong className="text-[#080331] block">{partnerName}</strong>
               <span className="font-mono text-[10px] text-[#747679]">{partnerId}</span>
@@ -199,6 +259,27 @@ export default function PartnerLookupPage() {
       </header>
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <OnboardingTourModal
+          role="PARTNER"
+          publicId={partnerId}
+          verificationStatus={verificationStatus}
+          isOpen={isTourOpen}
+          onClose={() => setIsTourOpen(false)}
+        />
+
+        {verificationStatus === 'PENDING' && (
+          <div className="bg-[#ffede8] p-5 rounded-3xl border border-[#ff643b]/40 shadow-xs flex items-start gap-4">
+            <AlertCircle className="w-6 h-6 text-[#ff643b] shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h3 className="font-serif text-lg text-[#080331]">
+                Partner Accreditation: Verification Pending
+              </h3>
+              <p className="text-xs text-[#747679] leading-relaxed">
+                Your facility details, PCN/MLSCN license document, and operating hours have been submitted to Admin Ops for vetting. You will be notified by email once verified.
+              </p>
+            </div>
+          </div>
+        )}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
           <div>
             <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">

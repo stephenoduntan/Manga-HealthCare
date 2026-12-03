@@ -4,15 +4,206 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { VerificationStatus } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { S3Adapter } from '../integrations/s3.adapter';
 
 @Injectable()
 export class PartnersService {
   private readonly logger = new Logger(PartnersService.name);
   private memoryFulfilled = new Map<string, { fulfilled_at: Date; partner_id: string }>();
+  private memoryPartnerProfiles = new Map<string, any>();
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private readonly s3Adapter?: S3Adapter,
+  ) {}
+
+  async getMyProfile(userId: string) {
+    if (this.prisma.isConnected) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        include: { partner_profile: true },
+      });
+      if (user) {
+        return {
+          id: user.id,
+          public_id: user.public_id,
+          role: user.role,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          onboarding_tour_completed: user.onboarding_tour_completed,
+          verification_status:
+            user.partner_profile?.verification_status || VerificationStatus.PENDING,
+          partner_profile: user.partner_profile,
+        };
+      }
+    }
+
+    const mem = this.memoryPartnerProfiles.get(userId);
+    return {
+      id: userId,
+      verification_status: mem?.verification_status || VerificationStatus.PENDING,
+      partner_profile: mem || null,
+    };
+  }
+
+  async uploadOnboardingDocument(
+    userId: string,
+    file?: Express.Multer.File,
+    fallbackName?: string,
+  ) {
+    const safeName = (
+      file?.originalname ||
+      fallbackName ||
+      `partner-license-${Date.now()}.pdf`
+    ).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const keyName = `partner-${userId.slice(0, 8)}-${Date.now()}-${safeName}`;
+    if (file && this.s3Adapter) {
+      const storedUrl = await this.s3Adapter.uploadEncryptedFile(
+        'consultations',
+        keyName,
+        file.buffer,
+        file.mimetype || 'application/pdf',
+      );
+      return { success: true, file_name: safeName, document_url: storedUrl };
+    }
+    if (this.s3Adapter) {
+      const presigned = await this.s3Adapter.createPresignedUploadUrl(
+        'consultations',
+        keyName,
+        'application/pdf',
+      );
+      return {
+        success: true,
+        file_name: safeName,
+        document_url: presigned.upload_url,
+        file_key: presigned.file_key,
+      };
+    }
+    return {
+      success: true,
+      file_name: safeName,
+      document_url: `/uploads/consultations/${keyName}`,
+    };
+  }
+
+  async submitOnboarding(
+    userId: string,
+    body: {
+      facility_name: string;
+      facility_type: string;
+      license_number: string;
+      address: string;
+      city?: string;
+      state?: string;
+      contact_person?: string;
+      phone?: string;
+      license_document_url?: string;
+      availability_days?: string[];
+      shift_hours?: string;
+    },
+  ) {
+    if (
+      !body.facility_name?.trim() ||
+      !body.facility_type?.trim() ||
+      !body.license_number?.trim() ||
+      !body.address?.trim()
+    ) {
+      throw new BadRequestException(
+        'facility_name, facility_type, license_number, and address are required.',
+      );
+    }
+
+    const schedulePayload = {
+      days: body.availability_days?.length
+        ? body.availability_days
+        : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      shift_hours: body.shift_hours?.trim() || '08:00 AM - 08:00 PM (WAT)',
+    };
+
+    if (this.prisma.isConnected) {
+      await this.prisma.user
+        .update({
+          where: { id: userId },
+          data: {
+            name: body.facility_name.trim(),
+            ...(body.phone?.trim() ? { phone: body.phone.trim() } : {}),
+          },
+        })
+        .catch(() => undefined);
+
+      const profile = await this.prisma.partnerProfile.upsert({
+        where: { user_id: userId },
+        create: {
+          user_id: userId,
+          facility_name: body.facility_name.trim(),
+          facility_type: body.facility_type.trim(),
+          license_number: body.license_number.trim(),
+          address: body.address.trim(),
+          city: body.city?.trim() || null,
+          state: body.state?.trim() || null,
+          contact_person: body.contact_person?.trim() || null,
+          license_document_url: body.license_document_url?.trim() || null,
+          availability_schedule: schedulePayload,
+          profile_completed: true,
+          verification_status: VerificationStatus.PENDING,
+        },
+        update: {
+          facility_name: body.facility_name.trim(),
+          facility_type: body.facility_type.trim(),
+          license_number: body.license_number.trim(),
+          address: body.address.trim(),
+          city: body.city?.trim() || null,
+          state: body.state?.trim() || null,
+          contact_person: body.contact_person?.trim() || null,
+          license_document_url: body.license_document_url?.trim() || undefined,
+          availability_schedule: schedulePayload,
+          profile_completed: true,
+          verification_status: VerificationStatus.PENDING,
+          rejection_reason: null,
+        },
+      });
+
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'PARTNER_REGISTRATION_SUBMITTED',
+            target_record: `PARTNER_PROFILE:${profile.id}`,
+          },
+        })
+        .catch(() => undefined);
+
+      return {
+        success: true,
+        profile,
+        verification_status: profile.verification_status,
+        next_route: '/partner/lookup?tour=1',
+        message: 'Facility registration submitted to Admin Ops for accreditation vetting.',
+      };
+    }
+
+    const memRecord = {
+      user_id: userId,
+      ...body,
+      availability_schedule: schedulePayload,
+      profile_completed: true,
+      verification_status: VerificationStatus.PENDING,
+      updated_at: new Date().toISOString(),
+    };
+    this.memoryPartnerProfiles.set(userId, memRecord);
+    return {
+      success: true,
+      profile: memRecord,
+      verification_status: VerificationStatus.PENDING,
+      next_route: '/partner/lookup?tour=1',
+      message: 'Facility registration submitted to Admin Ops for accreditation vetting.',
+    };
+  }
 
   /**
    * Verified Pharmacy/Lab/Referral Partner lookup by Patient Public ID (PAT-XXXX)

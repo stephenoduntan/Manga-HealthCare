@@ -19,6 +19,7 @@ const nextConfig = {
       { source: '/compliance', destination: '/redirects' },
       { source: '/admin/disputes', destination: '/disputes' },
       { source: '/admin/analytics', destination: '/analytics' },
+      { source: '/admin/staff', destination: '/staff' },
       { source: '/admin/auth', destination: '/auth' },
     ];
   },

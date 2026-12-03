@@ -53,6 +53,7 @@ export class NotificationsService {
     otp: string,
     phone?: string | null,
     email?: string | null,
+    options?: { flow?: 'LOGIN' | 'SIGNUP'; name?: string | null },
   ): Promise<OtpDeliveryReport> {
     const isEmailIdentifier = identifier.includes('@');
     const targetEmail = email || (isEmailIdentifier ? identifier : null);
@@ -62,19 +63,47 @@ export class NotificationsService {
         ? cleanedPhone
         : null;
 
+    const isSignup = options?.flow === 'SIGNUP';
+    const recipientName = options?.name?.trim() || 'there';
+    const subject = isSignup
+      ? 'Welcome aboard Manga Healthcare — Verify Your Email'
+      : 'Welcome back to Manga Healthcare — Your Sign-In Code';
+    const htmlBody = isSignup
+      ? `<div style="font-family:sans-serif;max-width:520px;margin:auto;color:#222326">
+           <h2 style="color:#0a3922">Welcome aboard Manga Healthcare!</h2>
+           <p>Hi ${recipientName}, thanks for starting your registration.</p>
+           <p>Use the 6-digit verification code below to verify your email address and continue setting up your account:</p>
+           <p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#0a3922;background:#e1f4df;padding:12px 18px;border-radius:12px;display:inline-block">${otp}</p>
+           <p style="font-size:12px;color:#747679">This code expires in 10 minutes. If you did not request this, you can safely ignore this email.</p>
+         </div>`
+      : `<div style="font-family:sans-serif;max-width:520px;margin:auto;color:#222326">
+           <h2 style="color:#0a3922">Welcome back${recipientName !== 'there' ? `, ${recipientName}` : ''}!</h2>
+           <p>Use the 6-digit verification code below to sign in to your Manga Healthcare dashboard:</p>
+           <p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#0a3922;background:#f8f3eb;padding:12px 18px;border-radius:12px;display:inline-block">${otp}</p>
+           <p style="font-size:12px;color:#747679">This code expires in 10 minutes.</p>
+         </div>`;
+
     if (isEmailIdentifier && targetEmail) {
       const otpTemplateId = this.configService.get<string>('RESEND_OTP_TEMPLATE_ID')?.trim();
       const attemptHash = crypto.createHash('sha256').update(`${targetEmail}:${otp}`).digest('hex').slice(0, 16);
       const res = await this.resend.sendEmail({
         to: targetEmail,
-        subject: 'Your Manga Healthcare OTP Verification Code',
+        subject,
         ...(otpTemplateId
-          ? { template: { id: otpTemplateId, variables: { otp, expires_minutes: 10 } } }
-          : {
-              html: `<p>Your 6-digit Manga Healthcare verification code is <strong>${otp}</strong>.</p><p>It expires in 10 minutes.</p>`,
-            }),
+          ? {
+              template: {
+                id: otpTemplateId,
+                variables: {
+                  otp,
+                  expires_minutes: 10,
+                  flow: isSignup ? 'SIGNUP' : 'LOGIN',
+                  name: recipientName,
+                },
+              },
+            }
+          : { html: htmlBody }),
         idempotencyKey: `otp-email/${attemptHash}`,
-        tags: [{ name: 'category', value: 'otp_verification' }],
+        tags: [{ name: 'category', value: isSignup ? 'otp_signup' : 'otp_login' }],
         purpose: 'app',
       });
       return {
@@ -110,14 +139,22 @@ export class NotificationsService {
       const attemptHash = crypto.createHash('sha256').update(`${targetEmail}:${otp}`).digest('hex').slice(0, 16);
       const res = await this.resend.sendEmail({
         to: targetEmail,
-        subject: 'Your Manga Healthcare OTP Verification Code',
+        subject,
         ...(otpTemplateId
-          ? { template: { id: otpTemplateId, variables: { otp, expires_minutes: 10 } } }
-          : {
-              html: `<p>Your 6-digit verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>`,
-            }),
+          ? {
+              template: {
+                id: otpTemplateId,
+                variables: {
+                  otp,
+                  expires_minutes: 10,
+                  flow: isSignup ? 'SIGNUP' : 'LOGIN',
+                  name: recipientName,
+                },
+              },
+            }
+          : { html: htmlBody }),
         idempotencyKey: `otp-email/${attemptHash}`,
-        tags: [{ name: 'category', value: 'otp_verification' }],
+        tags: [{ name: 'category', value: isSignup ? 'otp_signup' : 'otp_login' }],
         purpose: 'app',
       });
       return {
@@ -262,6 +299,76 @@ export class NotificationsService {
       title: params.title,
       remind_at: params.remindAtIso,
     };
+  }
+
+  async sendAdminInviteEmail(params: {
+    email: string;
+    name: string;
+    rbacRole: string;
+    permissions: string[];
+    invitedByName: string;
+    publicId: string;
+    loginUrl?: string;
+  }) {
+    const adminPortalUrl =
+      params.loginUrl ||
+      this.configService.get<string>('ADMIN_PORTAL_URL')?.trim() ||
+      'https://admin.mangahealthcare.com/auth';
+    return this.resend.sendEmail({
+      to: params.email,
+      subject: `You have been invited to Manga Healthcare Admin (${params.rbacRole})`,
+      html: `<div style="font-family:sans-serif;max-width:540px;margin:auto;color:#222326">
+        <h2 style="color:#0a3922">Welcome to Manga Healthcare Operations</h2>
+        <p>Hi <strong>${params.name}</strong>,</p>
+        <p><strong>${params.invitedByName}</strong> has invited you to the Manga Healthcare Admin Back Office.</p>
+        <div style="background:#f8f3eb;padding:14px 18px;border-radius:12px;margin:16px 0">
+          <p style="margin:4px 0"><strong>Staff ID:</strong> ${params.publicId}</p>
+          <p style="margin:4px 0"><strong>Assigned Role:</strong> ${params.rbacRole}</p>
+          <p style="margin:4px 0"><strong>Permissions:</strong> ${params.permissions.join(', ') || 'Role Default'}</p>
+        </div>
+        <p>Sign in with this email address using a 6-digit OTP at <a href="${adminPortalUrl}">${adminPortalUrl}</a>.</p>
+      </div>`,
+      idempotencyKey: `admin-invite/${params.publicId}/${Date.now()}`,
+      tags: [{ name: 'category', value: 'admin_invite' }],
+      purpose: 'app',
+    });
+  }
+
+  async sendVerificationStatusEmail(params: {
+    email?: string | null;
+    name: string;
+    entityType: 'DOCTOR' | 'PARTNER';
+    status: 'VERIFIED' | 'REJECTED';
+    publicId?: string;
+    reason?: string;
+  }) {
+    if (!params.email) return;
+    const isVerified = params.status === 'VERIFIED';
+    const subject = isVerified
+      ? `Approved: Your Manga Healthcare ${params.entityType === 'DOCTOR' ? 'Clinician' : 'Partner'} Profile is Live`
+      : `Action Needed: Manga Healthcare ${params.entityType === 'DOCTOR' ? 'Clinician' : 'Partner'} Verification Update`;
+    const html = isVerified
+      ? `<div style="font-family:sans-serif;max-width:540px;margin:auto;color:#222326">
+           <h2 style="color:#0a3922">Congratulations, ${params.name}!</h2>
+           <p>Your ${params.entityType === 'DOCTOR' ? 'MDCN practicing credentials' : 'facility accreditation & license'} have been verified by Manga Healthcare Ops.</p>
+           ${params.publicId ? `<p><strong>Official ID:</strong> ${params.publicId}</p>` : ''}
+           <p>You can now access live features on your dashboard.</p>
+         </div>`
+      : `<div style="font-family:sans-serif;max-width:540px;margin:auto;color:#222326">
+           <h2 style="color:#ff643b">Verification Review Update</h2>
+           <p>Hi ${params.name}, our compliance team could not approve your verification request yet.</p>
+           <p><strong>Reason:</strong> ${params.reason || 'Documentation requires clarification or re-upload.'}</p>
+           <p>Please sign back in and resubmit your updated credentials.</p>
+         </div>`;
+
+    await this.resend.sendEmail({
+      to: params.email,
+      subject,
+      html,
+      idempotencyKey: `verify-status/${params.entityType}/${params.publicId || params.email}/${params.status}`,
+      tags: [{ name: 'category', value: 'verification_status' }],
+      purpose: 'app',
+    });
   }
 }
 

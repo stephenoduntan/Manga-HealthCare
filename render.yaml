@@ -23,6 +23,8 @@ services:
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
+      - key: SUPER_ADMIN_EMAIL
+        value: "admin@mangahealthcare.com"
       - key: RESEND_API_KEY
         sync: false
       - key: RESEND_DOMAIN_VERIFIED

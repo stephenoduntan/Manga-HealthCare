@@ -1,50 +1,105 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, ArrowRight, Stethoscope, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  ShieldCheck,
+  ArrowRight,
+  AlertCircle,
+  CheckCircle2,
+  Mail,
+  RefreshCw,
+} from 'lucide-react';
 import { authorizedApiFetch, saveAuthSession } from '@/lib/api-client';
 
 export default function DoctorAuthPage() {
   const router = useRouter();
-  const [authTab, setAuthTab] = useState<'EMAIL' | 'DOCTOR_ID' | 'LOCUM_ID'>('LOCUM_ID');
-  const [identifier, setIdentifier] = useState('LOC-9941');
+  const [flow, setFlow] = useState<'LOGIN' | 'SIGNUP'>('LOGIN');
+  const [identifier, setIdentifier] = useState('');
+  const [fullName, setFullName] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [suggestSwitchFlow, setSuggestSwitchFlow] = useState<'LOGIN' | 'SIGNUP' | null>(null);
   const [verifiedId, setVerifiedId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isApplyMode, setIsApplyMode] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'apply') {
-      setIsApplyMode(true);
-      setAuthTab('EMAIL');
-      setIdentifier('dr.applicant@clinic.ng');
+    if (params.get('mode') === 'apply' || params.get('mode') === 'signup') {
+      setFlow('SIGNUP');
     }
   }, []);
+
+  const switchFlow = (nextFlow: 'LOGIN' | 'SIGNUP') => {
+    setFlow(nextFlow);
+    setOtpSent(false);
+    setOtpCode('');
+    setDevOtpHint(null);
+    setStatusMessage(null);
+    setErrorMessage(null);
+    setSuggestSwitchFlow(null);
+  };
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setStatusMessage(null);
+    setSuggestSwitchFlow(null);
 
     const trimmed = identifier.trim();
     if (!trimmed) {
-      setErrorMessage('Please enter your Clinical Email, Doctor ID, or Locum ID.');
-      return;
-    }
-    if (authTab === 'EMAIL' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      setErrorMessage('Please enter a valid clinical email address.');
+      setErrorMessage(
+        flow === 'SIGNUP'
+          ? 'Please enter your official clinical email address.'
+          : 'Please enter your Email, Doctor ID (DOC-XXXX), or Locum ID (LOC-XXXX).',
+      );
       return;
     }
 
+    if (flow === 'SIGNUP') {
+      if (!fullName.trim()) {
+        setErrorMessage('Full Registered Medical Name is required.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        setErrorMessage('Please enter a valid clinical email address.');
+        return;
+      }
+    }
+
+    const role = trimmed.toUpperCase().startsWith('LOC-') ? 'LOCUM' : 'DOCTOR';
     setIsSubmitting(true);
-    const role = authTab === 'LOCUM_ID' ? 'LOCUM' : 'DOCTOR';
+
+    const checkRes = await authorizedApiFetch<{
+      exists: boolean;
+      can_proceed: boolean;
+      message?: string;
+    }>('/api/v1/auth/check-account', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: trimmed, role, flow }),
+    });
+
+    if (!checkRes.ok) {
+      setIsSubmitting(false);
+      setErrorMessage(checkRes.errorMessage || 'Unable to check clinician account status.');
+      return;
+    }
+
+    if (checkRes.data && !checkRes.data.can_proceed) {
+      setIsSubmitting(false);
+      setErrorMessage(
+        checkRes.data.message ||
+          (flow === 'SIGNUP'
+            ? 'An account with this clinical email already exists.'
+            : 'No clinician account found for this Email or ID.'),
+      );
+      setSuggestSwitchFlow(flow === 'SIGNUP' ? 'LOGIN' : 'SIGNUP');
+      return;
+    }
+
     const res = await authorizedApiFetch<{ message?: string; dev_otp?: string }>(
       '/api/v1/auth/otp/request',
       {
@@ -52,7 +107,13 @@ export default function DoctorAuthPage() {
         body: JSON.stringify({
           identifier: trimmed,
           role,
-          login_mode: authTab,
+          flow,
+          name: flow === 'SIGNUP' ? fullName.trim() : undefined,
+          login_mode: trimmed.includes('@')
+            ? 'EMAIL'
+            : trimmed.toUpperCase().startsWith('LOC-')
+            ? 'LOCUM_ID'
+            : 'DOCTOR_ID',
         }),
       },
     );
@@ -65,8 +126,13 @@ export default function DoctorAuthPage() {
 
     setOtpSent(true);
     setDevOtpHint(res.data?.dev_otp || null);
-    setOtpCode(res.data?.dev_otp || '');
-    setStatusMessage(res.data?.message || `6-digit OTP sent for ${trimmed}.`);
+    if (res.data?.dev_otp) setOtpCode(res.data.dev_otp);
+    setStatusMessage(
+      res.data?.message ||
+        (flow === 'SIGNUP'
+          ? `Welcome aboard! Enter the 6-digit code sent to ${trimmed} to verify your email.`
+          : `Welcome back! Enter the 6-digit verification code sent for ${trimmed}.`),
+    );
   };
 
   const handleVerify = async (e: React.FormEvent) => {
@@ -74,20 +140,24 @@ export default function DoctorAuthPage() {
     setErrorMessage(null);
 
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setErrorMessage('Please enter a valid 6-digit OTP code.');
+      setErrorMessage('Please enter a valid 6-digit numeric OTP code.');
       return;
     }
 
+    const trimmed = identifier.trim();
+    const role = trimmed.toUpperCase().startsWith('LOC-') ? 'LOCUM' : 'DOCTOR';
     setIsSubmitting(true);
-    const role = authTab === 'LOCUM_ID' ? 'LOCUM' : 'DOCTOR';
+
     const res = await authorizedApiFetch('/api/v1/auth/otp/verify', {
       method: 'POST',
       body: JSON.stringify({
-        identifier: identifier.trim(),
+        identifier: trimmed,
         otp: otpCode.trim(),
         role,
-        login_mode: authTab,
-        is_locum: authTab === 'LOCUM_ID',
+        flow,
+        name: flow === 'SIGNUP' ? fullName.trim() : undefined,
+        is_new_user: flow === 'SIGNUP',
+        is_locum: role === 'LOCUM',
       }),
     });
     setIsSubmitting(false);
@@ -98,14 +168,15 @@ export default function DoctorAuthPage() {
     }
 
     saveAuthSession(res.data);
-    setVerifiedId(res.data?.user?.public_id || identifier.trim().toUpperCase());
+    setVerifiedId(res.data?.user?.public_id || trimmed.toUpperCase());
+
+    const destination =
+      flow === 'SIGNUP'
+        ? '/doctor/onboarding'
+        : res.data?.next_route || '/doctor/dashboard';
 
     setTimeout(() => {
-      if (isApplyMode) {
-        router.push('/doctor/onboarding/credentials');
-      } else {
-        router.push('/doctor/dashboard');
-      }
+      router.push(destination);
     }, 600);
   };
 
@@ -116,83 +187,92 @@ export default function DoctorAuthPage() {
           doctor.mangahealthcare.com/auth
         </span>
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal">
-          Clinician &amp; Locum Portal Sign In
+          {flow === 'SIGNUP' ? 'Clinician Registration & MDCN Application' : 'Clinician & Locum Sign In'}
         </h1>
         <p className="text-xs sm:text-sm text-[#747679]">
-          MDCN-verified Doctors, Therapists, and Admin-vetted Locum Physicians.
+          {flow === 'SIGNUP'
+            ? 'Verify your clinical email via OTP, then complete your 3-step MDCN registration.'
+            : 'Sign in with your Email, Doctor ID (DOC-XXXX), or Locum ID (LOC-XXXX).'}
         </p>
       </div>
 
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.08)] space-y-6">
-        {errorMessage && (
-          <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 flex items-start gap-3 text-xs text-[#080331]">
-            <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-3 gap-2 bg-[#f8f3eb] p-1 rounded-2xl border border-neutral-200">
+        <div className="grid grid-cols-2 gap-2 bg-[#f8f3eb] p-1 rounded-2xl border border-neutral-200">
           <button
             type="button"
-            onClick={() => {
-              setAuthTab('EMAIL');
-              setIdentifier('chidi.okafor@mangahealth.ng');
-              setOtpSent(false);
-              setErrorMessage(null);
-            }}
-            className={`py-2.5 px-2 rounded-xl text-xs font-semibold transition ${
-              authTab === 'EMAIL' ? 'bg-[#0a3922] text-white shadow-xs' : 'text-[#747679]'
+            onClick={() => switchFlow('LOGIN')}
+            className={`py-2.5 px-3 rounded-xl text-xs font-semibold transition ${
+              flow === 'LOGIN' ? 'bg-[#0a3922] text-white shadow-xs' : 'text-[#747679]'
             }`}
           >
-            Email + OTP
+            Sign In (Existing)
           </button>
           <button
             type="button"
-            onClick={() => {
-              setAuthTab('DOCTOR_ID');
-              setIdentifier('DOC-1102');
-              setOtpSent(false);
-              setErrorMessage(null);
-            }}
-            className={`py-2.5 px-2 rounded-xl text-xs font-semibold transition ${
-              authTab === 'DOCTOR_ID' ? 'bg-[#0a3922] text-white shadow-xs' : 'text-[#747679]'
+            onClick={() => switchFlow('SIGNUP')}
+            className={`py-2.5 px-3 rounded-xl text-xs font-semibold transition ${
+              flow === 'SIGNUP' ? 'bg-[#0a3922] text-white shadow-xs' : 'text-[#747679]'
             }`}
           >
-            Doctor ID
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setAuthTab('LOCUM_ID');
-              setIdentifier('LOC-9941');
-              setOtpSent(false);
-              setErrorMessage(null);
-            }}
-            className={`py-2.5 px-2 rounded-xl text-xs font-semibold transition ${
-              authTab === 'LOCUM_ID' ? 'bg-[#0a3922] text-white shadow-xs' : 'text-[#747679]'
-            }`}
-          >
-            Locum ID
+            Apply to Practice (New)
           </button>
         </div>
 
+        {errorMessage && (
+          <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 space-y-2 text-xs text-[#080331]">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </div>
+            {suggestSwitchFlow && (
+              <button
+                type="button"
+                onClick={() => switchFlow(suggestSwitchFlow)}
+                className="text-xs font-semibold text-[#4865ff] underline ml-6"
+              >
+                {suggestSwitchFlow === 'LOGIN'
+                  ? 'Switch to Clinician Sign In →'
+                  : 'Apply as a new Clinician instead →'}
+              </button>
+            )}
+          </div>
+        )}
+
         {!otpSent ? (
           <form onSubmit={handleRequestOtp} className="space-y-4">
+            {flow === 'SIGNUP' && (
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
+                  Full Registered Medical Name *
+                </label>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Dr. Chidi Okafor"
+                  required
+                  className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
+                />
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                {authTab === 'EMAIL'
-                  ? 'Registered Clinical Email *'
-                  : authTab === 'DOCTOR_ID'
-                  ? 'Doctor ID (DOC-XXXX) *'
-                  : 'Admin-Issued Locum ID (LOC-XXXX) *'}
+                {flow === 'SIGNUP'
+                  ? 'Official Clinical Email *'
+                  : 'Email, Doctor ID (DOC-XXXX), or Locum ID (LOC-XXXX) *'}
               </label>
-              <input
-                type={authTab === 'EMAIL' ? 'email' : 'text'}
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                required
-                className="w-full text-sm font-mono font-bold border border-neutral-200 rounded-xl px-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
-              />
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type={flow === 'SIGNUP' ? 'email' : 'text'}
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder={flow === 'SIGNUP' ? 'dr.name@clinic.ng' : 'email, DOC-1001, or LOC-9941'}
+                  required
+                  className="w-full text-sm font-medium border border-neutral-200 rounded-xl pl-10 pr-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
+                />
+              </div>
             </div>
 
             <button
@@ -200,44 +280,69 @@ export default function DoctorAuthPage() {
               disabled={isSubmitting}
               className="w-full bg-[#0a3922] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition disabled:opacity-50"
             >
-              {isSubmitting ? 'Sending Clinician OTP...' : 'Send 6-Digit Clinician OTP'}
+              {isSubmitting
+                ? 'Checking Account & Sending OTP...'
+                : flow === 'SIGNUP'
+                ? 'Verify Email & Start Registration'
+                : 'Send 6-Digit Sign-In OTP'}
             </button>
           </form>
         ) : (
           <form onSubmit={handleVerify} className="space-y-4">
-            <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] flex items-center justify-between gap-2 text-xs text-[#0f3e17]">
-              <span>{statusMessage || `6-digit OTP sent for ${identifier}`}</span>
+            <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-2 text-xs text-[#0f3e17]">
+              <div className="font-semibold">
+                {flow === 'SIGNUP' ? 'Welcome aboard, Doctor!' : 'Welcome back, Doctor!'}
+              </div>
+              <p>{statusMessage}</p>
               {devOtpHint && (
-                <span className="font-mono font-bold bg-white px-2.5 py-1 rounded shrink-0">
+                <span className="inline-block font-mono font-bold bg-white px-2.5 py-1 rounded">
                   Sandbox OTP: {devOtpHint}
                 </span>
               )}
             </div>
+
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                6-Digit Verification Code *
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#080331]">
+                  6-Digit Verification Code *
+                </label>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleRequestOtp}
+                  className="text-[11px] font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" /> Resend Code
+                </button>
+              </div>
               <input
                 type="text"
                 maxLength={6}
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
+                placeholder="000000"
                 className="w-full text-center tracking-[0.6em] font-mono font-bold text-xl border border-[#0f3e17]/30 rounded-xl px-4 py-3 bg-white"
                 required
               />
             </div>
+
             {verifiedId && (
               <div className="p-3.5 rounded-2xl bg-[#ebf0f8] border border-[#4865ff]/30 flex items-center gap-2 text-xs text-[#080331]">
                 <CheckCircle2 className="w-4 h-4 text-[#31ce01]" />
-                <span>Verified clinician session: <strong>{verifiedId}</strong></span>
+                <span>
+                  Verified session <strong>{verifiedId}</strong>.{' '}
+                  {flow === 'SIGNUP' ? 'Starting profile setup...' : 'Opening dashboard...'}
+                </span>
               </div>
             )}
+
             <div className="flex gap-3">
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => {
                   setOtpSent(false);
+                  setOtpCode('');
                   setErrorMessage(null);
                 }}
                 className="px-5 py-3.5 rounded-full border border-neutral-200 text-xs font-semibold text-[#747679]"
@@ -249,24 +354,23 @@ export default function DoctorAuthPage() {
                 disabled={isSubmitting}
                 className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <span>{isSubmitting ? 'Authenticating...' : 'Authenticate & Enter Workspace'}</span>
+                <span>
+                  {isSubmitting
+                    ? 'Verifying...'
+                    : flow === 'SIGNUP'
+                    ? 'Verify & Start Profile Setup'
+                    : 'Verify & Enter Workspace'}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </form>
         )}
 
-        <div className="pt-4 border-t border-neutral-100 flex items-center justify-between text-xs">
-          <span className="inline-flex items-center gap-1.5 text-[#747679]">
-            <ShieldCheck className="w-4 h-4 text-[#31ce01]" /> MDCN Vetting Required
+        <div className="pt-4 border-t border-neutral-100 flex items-center justify-between text-xs text-[#747679]">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#31ce01]" /> MDCN Vetting Required Before Going Live
           </span>
-          <Link
-            href="/doctor/onboarding/credentials"
-            className="text-[#4865ff] font-semibold hover:underline inline-flex items-center gap-1"
-          >
-            <Stethoscope className="w-3.5 h-3.5" />
-            <span>Submit MDCN Credentials →</span>
-          </Link>
         </div>
       </div>
     </div>

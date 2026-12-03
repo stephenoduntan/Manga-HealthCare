@@ -23,6 +23,7 @@ import { TriageService } from './triage/triage.service';
 import { QueueService } from './bookings/queue.service';
 import { S3Adapter } from './integrations/s3.adapter';
 import { StorageService } from './common/storage/storage.service';
+import { DoctorsService } from './doctors/doctors.module';
 
 describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulfillment', () => {
   let authService: AuthService;
@@ -297,5 +298,164 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
     expect(report.provider).toBe('resend');
     expect(report.live_delivered).toBe(true);
     expect((mockResend.sendEmail as jest.Mock).mock.calls.length).toBe(1);
+  });
+
+  it('AuthService should enforce SIGNUP uniqueness, Welcome aboard OTP, and role-based LOGIN routing', async () => {
+    const patCheck = await authService.checkAccount({
+      identifier: 'new.patient@example.com',
+      role: Role.PATIENT,
+      flow: 'SIGNUP',
+    });
+    expect(patCheck.exists).toBe(false);
+    expect(patCheck.can_proceed).toBe(true);
+
+    const signupOtp = await authService.requestOtp({
+      identifier: 'new.patient@example.com',
+      role: Role.PATIENT,
+      flow: 'SIGNUP',
+      name: 'New Patient',
+    });
+    expect(signupOtp.flow).toBe('SIGNUP');
+
+    const patVerify = await authService.verifyOtp({
+      identifier: 'new.patient@example.com',
+      otp: signupOtp.dev_otp!,
+      role: Role.PATIENT,
+      flow: 'SIGNUP',
+      name: 'New Patient',
+    });
+    expect(patVerify.is_new_user).toBe(true);
+    expect(patVerify.next_route).toBe('/patient/home?tour=1');
+
+    // Duplicate email rejected on SIGNUP
+    const dupCheck = await authService.checkAccount({
+      identifier: 'new.patient@example.com',
+      role: Role.PATIENT,
+      flow: 'SIGNUP',
+    });
+    expect(dupCheck.exists).toBe(true);
+    expect(dupCheck.can_proceed).toBe(false);
+
+    // Unknown account rejected on LOGIN
+    await expect(
+      authService.requestOtp({
+        identifier: 'missing.user@example.com',
+        role: Role.PATIENT,
+        flow: 'LOGIN',
+      }),
+    ).rejects.toThrow();
+
+    // Wrong portal role rejected on LOGIN
+    await expect(
+      authService.requestOtp({
+        identifier: 'new.patient@example.com',
+        role: Role.DOCTOR,
+        flow: 'LOGIN',
+      }),
+    ).rejects.toThrow();
+
+    // Doctor signup routes to /doctor/onboarding
+    const docOtp = await authService.requestOtp({
+      identifier: 'new.doctor@clinic.ng',
+      role: Role.DOCTOR,
+      flow: 'SIGNUP',
+      name: 'Dr. New Doctor',
+    });
+    const docVerify = await authService.verifyOtp({
+      identifier: 'new.doctor@clinic.ng',
+      otp: docOtp.dev_otp!,
+      role: Role.DOCTOR,
+      flow: 'SIGNUP',
+      name: 'Dr. New Doctor',
+    });
+    expect(docVerify.next_route).toBe('/doctor/onboarding');
+
+    // Partner signup routes to /partner/onboarding
+    const prtOtp = await authService.requestOtp({
+      identifier: 'new.pharmacy@facility.ng',
+      role: Role.PARTNER,
+      flow: 'SIGNUP',
+      name: 'New Pharmacy',
+    });
+    const prtVerify = await authService.verifyOtp({
+      identifier: 'new.pharmacy@facility.ng',
+      otp: prtOtp.dev_otp!,
+      role: Role.PARTNER,
+      flow: 'SIGNUP',
+      name: 'New Pharmacy',
+    });
+    expect(prtVerify.next_route).toBe('/partner/onboarding');
+  });
+
+  it('DoctorsService & PartnersService onboarding should set PENDING verification and next_route with tour', async () => {
+    const doctorsService = new DoctorsService(
+      { isConnected: false } as unknown as PrismaService,
+      {} as any,
+      {} as any,
+    );
+    const docRes = await doctorsService.submitOnboarding('doc-user-01', {
+      name: 'Dr. Adaeze Obi',
+      mdcn_license_number: 'MDCN-55412',
+      medical_degree_details: 'MBBS (UNN), FWACP',
+      years_experience: 6,
+      specialty: 'Family Medicine',
+      availability_days: ['Monday', 'Wednesday', 'Friday'],
+      shift_hours: '09:00 AM - 04:00 PM',
+    });
+    expect(docRes.verification_status).toBe(VerificationStatus.PENDING);
+    expect(docRes.next_route).toBe('/doctor/dashboard?tour=1');
+
+    const prtRes = await partnersService.submitOnboarding('prt-user-01', {
+      facility_name: 'CarePlus Pharmacy Lekki',
+      facility_type: 'PHARMACY',
+      license_number: 'PCN-10294',
+      address: '10 Admiralty Way, Lekki Phase 1',
+      availability_days: ['Monday', 'Saturday'],
+      shift_hours: '08:00 AM - 08:00 PM',
+    });
+    expect(prtRes.verification_status).toBe(VerificationStatus.PENDING);
+    expect(prtRes.next_route).toBe('/partner/lookup?tour=1');
+  });
+
+  it('Super Admin bootstrap, Admin RBAC invite, and role-based dashboard routing should work cleanly', async () => {
+    // Bootstrapped Super Admin login
+    const superOtp = await authService.requestOtp({
+      identifier: 'admin@mangahealthcare.com',
+      role: Role.ADMIN,
+      flow: 'LOGIN',
+    });
+    const superVerify = await authService.verifyOtp({
+      identifier: 'admin@mangahealthcare.com',
+      otp: superOtp.dev_otp!,
+      role: Role.ADMIN,
+      flow: 'LOGIN',
+    });
+    expect(superVerify.user.public_id).toBe('ADM-0001');
+    expect(superVerify.user.rbac_role).toBe('SUPER_ADMIN');
+    expect(superVerify.next_route).toBe('/admin/live-ops');
+
+    // Non-Super Admin cannot invite staff
+    await expect(
+      adminService.inviteAdminStaff(
+        { id: 'ops-1', name: 'Ops User', rbac_role: 'OPS_DISPATCH' },
+        { name: 'Verifier', email: 'verifier@mangahealthcare.com', rbac_role: 'CLINICAL_VERIFIER' },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    // Super Admin invites CLINICAL_VERIFIER
+    const inviteRes = await adminService.inviteAdminStaff(superVerify.user, {
+      name: 'Clinical Verifier',
+      email: 'verifier@mangahealthcare.com',
+      rbac_role: 'CLINICAL_VERIFIER',
+    });
+    expect(inviteRes.success).toBe(true);
+    expect(inviteRes.staff.rbac_role).toBe('CLINICAL_VERIFIER');
+
+    expect(
+      authService.resolveNextRoute({
+        role: Role.ADMIN,
+        admin_profile: { rbac_role: 'CLINICAL_VERIFIER' },
+      }),
+    ).toBe('/admin/verifications');
   });
 });

@@ -2,22 +2,46 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, ShieldCheck, ArrowRight, AlertTriangle, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  Lock,
+  ShieldCheck,
+  ArrowRight,
+  AlertTriangle,
+  AlertCircle,
+  CheckCircle2,
+  Mail,
+  RefreshCw,
+} from 'lucide-react';
 import { adminApiFetch, saveAdminSession } from '@/lib/api-client';
 
-type AdminRbacRole = 'SUPER_ADMIN' | 'CLINICAL_VERIFIER' | 'OPS_DISPATCH' | 'SUPPORT_AGENT';
+function resolveDashboardForRbacRole(rbacRole?: string): string {
+  switch (rbacRole) {
+    case 'CLINICAL_VERIFIER':
+      return '/admin/verifications';
+    case 'SUPPORT_AGENT':
+      return '/admin/disputes';
+    case 'COMPLIANCE_AUDITOR':
+      return '/admin/compliance';
+    case 'SUPER_ADMIN':
+    case 'OPS_DISPATCH':
+    default:
+      return '/admin/live-ops';
+  }
+}
 
 export default function AdminAuthPage() {
   const router = useRouter();
-  const [staffEmail, setStaffEmail] = useState('ops@mangahealthcare.com');
-  const [rbacRole, setRbacRole] = useState<AdminRbacRole>('SUPER_ADMIN');
+  const [staffEmail, setStaffEmail] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
-  const [totp2fa, setTotp2fa] = useState('819204');
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [verifiedId, setVerifiedId] = useState<string | null>(null);
+  const [verifiedStaff, setVerifiedStaff] = useState<{
+    publicId: string;
+    rbacRole: string;
+    route: string;
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const webBase = process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'http://localhost:3000';
@@ -28,12 +52,47 @@ export default function AdminAuthPage() {
     setStatusMessage(null);
 
     const trimmedEmail = staffEmail.trim().toLowerCase();
-    if (!trimmedEmail || !trimmedEmail.endsWith('@mangahealthcare.com')) {
-      setErrorMessage('Whitelisted @mangahealthcare.com staff email is required.');
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMessage('Please enter a valid @mangahealthcare.com staff email address.');
+      return;
+    }
+    if (!trimmedEmail.endsWith('@mangahealthcare.com')) {
+      setErrorMessage('Admin access is restricted to invited @mangahealthcare.com staff emails.');
       return;
     }
 
     setIsSubmitting(true);
+
+    // 1. Check invited admin account status
+    const checkRes = await adminApiFetch<{
+      exists: boolean;
+      can_proceed: boolean;
+      message?: string;
+    }>('/api/v1/auth/check-account', {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: trimmedEmail,
+        role: 'ADMIN',
+        flow: 'LOGIN',
+      }),
+    });
+
+    if (!checkRes.ok) {
+      setIsSubmitting(false);
+      setErrorMessage(checkRes.errorMessage || 'Unable to verify staff account status.');
+      return;
+    }
+
+    if (checkRes.data && !checkRes.data.can_proceed) {
+      setIsSubmitting(false);
+      setErrorMessage(
+        checkRes.data.message ||
+          'No authorized admin account found for this email. Contact your Super Admin for an invitation.',
+      );
+      return;
+    }
+
+    // 2. Request OTP email
     const res = await adminApiFetch<{ message?: string; dev_otp?: string }>(
       '/api/v1/auth/otp/request',
       {
@@ -41,8 +100,8 @@ export default function AdminAuthPage() {
         body: JSON.stringify({
           identifier: trimmedEmail,
           role: 'ADMIN',
+          flow: 'LOGIN',
           login_mode: 'ADMIN_EMAIL',
-          rbac_role: rbacRole,
         }),
       },
     );
@@ -55,8 +114,10 @@ export default function AdminAuthPage() {
 
     setOtpSent(true);
     setDevOtpHint(res.data?.dev_otp || null);
-    setOtpCode(res.data?.dev_otp || '');
-    setStatusMessage(res.data?.message || `OTP sent for ${trimmedEmail} (${rbacRole}).`);
+    if (res.data?.dev_otp) setOtpCode(res.data.dev_otp);
+    setStatusMessage(
+      res.data?.message || `Welcome back! 6-digit verification code sent to ${trimmedEmail}.`,
+    );
   };
 
   const handleVerify = async (e: React.FormEvent) => {
@@ -64,11 +125,7 @@ export default function AdminAuthPage() {
     setErrorMessage(null);
 
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setErrorMessage('Please enter a valid 6-digit staff OTP code.');
-      return;
-    }
-    if (!/^\d{6}$/.test(totp2fa.trim())) {
-      setErrorMessage('Please enter a valid 6-digit 2FA authenticator code.');
+      setErrorMessage('Please enter a valid 6-digit numeric OTP code.');
       return;
     }
 
@@ -79,21 +136,31 @@ export default function AdminAuthPage() {
         identifier: staffEmail.trim().toLowerCase(),
         otp: otpCode.trim(),
         role: 'ADMIN',
+        flow: 'LOGIN',
         login_mode: 'ADMIN_EMAIL',
-        rbac_role: rbacRole,
-        totp_code: totp2fa.trim(),
       }),
     });
     setIsSubmitting(false);
 
     if (!res.ok || !res.data?.access_token) {
-      setErrorMessage(res.errorMessage || 'Staff authentication failed.');
+      setErrorMessage(res.errorMessage || 'Staff authentication failed. Check your OTP code.');
       return;
     }
 
     saveAdminSession(res.data);
-    setVerifiedId(res.data?.user?.public_id || 'ADM-001');
-    setTimeout(() => router.push('/admin/live-ops'), 500);
+    const assignedRole =
+      res.data?.user?.admin_profile?.rbac_role || res.data?.user?.rbac_role || 'OPS_DISPATCH';
+    const targetRoute = res.data?.next_route || resolveDashboardForRbacRole(assignedRole);
+
+    setVerifiedStaff({
+      publicId: res.data?.user?.public_id || 'ADM-0001',
+      rbacRole: assignedRole,
+      route: targetRoute,
+    });
+
+    setTimeout(() => {
+      router.push(targetRoute);
+    }, 650);
   };
 
   return (
@@ -101,7 +168,8 @@ export default function AdminAuthPage() {
       <div className="bg-[#ffede8] rounded-2xl p-4 border border-[#ff643b]/35 flex items-start gap-3 text-xs text-[#080331]">
         <AlertTriangle className="w-4 h-4 text-[#ff643b] shrink-0 mt-0.5" />
         <div>
-          <strong>Authorized Personnel Only:</strong> Internal Operations Portal. All administrative sessions and patient record views are permanently recorded in the immutable NDPR <code className="font-mono bg-white px-1 rounded">audit_log</code>.
+          <strong>Invite-Only Internal Portal:</strong> Only the bootstrapped Super Admin or staff invited by a Super Admin can sign in. All sessions are recorded in the NDPR{' '}
+          <code className="font-mono bg-white px-1 rounded">audit_log</code>.
         </div>
       </div>
 
@@ -113,7 +181,7 @@ export default function AdminAuthPage() {
           Admin / Ops Command Login
         </h1>
         <p className="text-xs text-[#747679]">
-          Whitelisted <code className="font-mono">@mangahealthcare.com</code> staff email + 6-digit OTP + RBAC.
+          Sign in with your invited <code className="font-mono">@mangahealthcare.com</code> email and 6-digit OTP. You will be routed automatically based on your assigned role.
         </p>
       </div>
 
@@ -129,31 +197,19 @@ export default function AdminAuthPage() {
           <form onSubmit={handleRequestOtp} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                Whitelisted Staff Email (@mangahealthcare.com) *
+                Authorized Staff Email (@mangahealthcare.com) *
               </label>
-              <input
-                type="email"
-                value={staffEmail}
-                onChange={(e) => setStaffEmail(e.target.value)}
-                required
-                className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                RBAC Permission Role *
-              </label>
-              <select
-                value={rbacRole}
-                onChange={(e) => setRbacRole(e.target.value as AdminRbacRole)}
-                className="w-full text-sm font-mono border border-neutral-200 rounded-xl px-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
-              >
-                <option value="SUPER_ADMIN">SUPER_ADMIN (Full Governance &amp; Ops)</option>
-                <option value="CLINICAL_VERIFIER">CLINICAL_VERIFIER (MDCN Vetting &amp; Locum IDs)</option>
-                <option value="OPS_DISPATCH">OPS_DISPATCH (Live Queue &amp; Surge Dispatch)</option>
-                <option value="SUPPORT_AGENT">SUPPORT_AGENT (Bookings &amp; Dispute Resolution)</option>
-              </select>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  value={staffEmail}
+                  onChange={(e) => setStaffEmail(e.target.value)}
+                  placeholder="admin@mangahealthcare.com"
+                  required
+                  className="w-full text-sm border border-neutral-200 rounded-xl pl-10 pr-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
+                />
+              </div>
             </div>
 
             <button
@@ -161,52 +217,52 @@ export default function AdminAuthPage() {
               disabled={isSubmitting}
               className="w-full bg-[#0a3922] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition disabled:opacity-50"
             >
-              {isSubmitting ? 'Sending Staff OTP...' : 'Send 6-Digit Staff OTP'}
+              {isSubmitting ? 'Checking Staff Access & Sending OTP...' : 'Continue with Email OTP'}
             </button>
           </form>
         ) : (
           <form onSubmit={handleVerify} className="space-y-4">
-            <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] flex items-center justify-between gap-2 text-xs text-[#0f3e17]">
-              <span>{statusMessage || `OTP sent for ${staffEmail} (${rbacRole})`}</span>
+            <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-1.5 text-xs text-[#0f3e17]">
+              <div className="font-semibold">Welcome back!</div>
+              <p>{statusMessage}</p>
               {devOtpHint && (
-                <span className="font-mono font-bold bg-white px-2 py-0.5 rounded shrink-0">
+                <span className="inline-block font-mono font-bold bg-white px-2 py-0.5 rounded">
                   Sandbox OTP: {devOtpHint}
                 </span>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                6-Digit Staff OTP *
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#080331]">
+                  6-Digit Staff Verification OTP *
+                </label>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleRequestOtp}
+                  className="text-[11px] font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" /> Resend Code
+                </button>
+              </div>
               <input
                 type="text"
                 maxLength={6}
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
+                placeholder="000000"
                 className="w-full text-center tracking-[0.5em] font-mono font-bold text-lg border border-neutral-300 rounded-xl px-4 py-2.5"
                 required
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                2FA Authenticator Code *
-              </label>
-              <input
-                type="text"
-                maxLength={6}
-                value={totp2fa}
-                onChange={(e) => setTotp2fa(e.target.value)}
-                className="w-full text-center tracking-[0.5em] font-mono font-bold text-lg border border-neutral-300 rounded-xl px-4 py-2.5"
-                required
-              />
-            </div>
-
-            {verifiedId && (
-              <div className="p-3 rounded-2xl bg-[#ebf0f8] border border-[#4865ff]/30 flex items-center gap-2 text-xs text-[#080331]">
-                <CheckCircle2 className="w-4 h-4 text-[#31ce01]" />
-                <span>Command session authorized: <strong>{verifiedId}</strong></span>
+            {verifiedStaff && (
+              <div className="p-3.5 rounded-2xl bg-[#ebf0f8] border border-[#4865ff]/30 flex items-center gap-2 text-xs text-[#080331]">
+                <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
+                <span>
+                  Authorized as <strong>{verifiedStaff.publicId}</strong> ({verifiedStaff.rbacRole}). Opening {verifiedStaff.route}...
+                </span>
               </div>
             )}
 
@@ -216,6 +272,7 @@ export default function AdminAuthPage() {
                 disabled={isSubmitting}
                 onClick={() => {
                   setOtpSent(false);
+                  setOtpCode('');
                   setErrorMessage(null);
                 }}
                 className="px-4 py-3.5 rounded-full border border-neutral-200 text-xs font-semibold text-[#747679]"
@@ -227,7 +284,7 @@ export default function AdminAuthPage() {
                 disabled={isSubmitting}
                 className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <span>{isSubmitting ? 'Authenticating...' : 'Authenticate & Enter Command Center'}</span>
+                <span>{isSubmitting ? 'Verifying...' : 'Verify & Open Role Dashboard'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -236,7 +293,7 @@ export default function AdminAuthPage() {
 
         <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-[11px] text-[#747679]">
           <span className="inline-flex items-center gap-1">
-            <Lock className="w-3.5 h-3.5 text-[#0f3e17]" /> RBAC: {rbacRole}
+            <Lock className="w-3.5 h-3.5 text-[#0f3e17]" /> Role-Routed RBAC
           </span>
           <span className="inline-flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-[#31ce01]" /> NDPR Logged
@@ -246,7 +303,7 @@ export default function AdminAuthPage() {
 
       <div className="text-center text-[11px] text-[#747679] space-x-3">
         <span>Not internal staff? Go to:</span>
-        <a href={webBase} className="text-[#4865ff] hover:underline">Patients (mangahealthcare.com)</a>
+        <a href={webBase} className="text-[#4865ff] hover:underline">Patients</a>
         <span>•</span>
         <a href={`${webBase}/doctor`} className="text-[#4865ff] hover:underline">Doctors</a>
         <span>•</span>
