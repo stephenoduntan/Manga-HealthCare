@@ -3,9 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Lock, LogOut } from 'lucide-react';
+import { Lock, LogOut, ShieldCheck } from 'lucide-react';
 import { PersistentEmergencyBar } from '@manga/design-system';
-import { getAdminSession, logoutAdminSession } from '@/lib/api-client';
+import { AdminAuthSession, getAdminSession, logoutAdminSession } from '@/lib/api-client';
 
 const BASE_NAV_TABS = [
   { label: 'Live Ops', href: '/admin/live-ops', aliases: ['/', '/live-ops', '/admin', '/admin/live-ops'] },
@@ -20,36 +20,62 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const webOrigin = process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'http://localhost:3000';
-  const [staffLabel, setStaffLabel] = useState('ADM-0001 (Auth)');
+  const [staffLabel, setStaffLabel] = useState('Staff Sign In');
   const [rbacRole, setRbacRole] = useState<string | null>(null);
+  const [activeSession, setActiveSession] = useState<AdminAuthSession | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  const isAuthRoute = pathname === '/auth' || pathname === '/admin/auth';
 
   useEffect(() => {
-    const session = getAdminSession();
-    if (session?.user) {
-      const assignedRole =
-        session.user.admin_profile?.rbac_role || session.user.rbac_role || 'OPS_DISPATCH';
-      setRbacRole(assignedRole);
-      setStaffLabel(`${session.user.public_id} (${assignedRole})`);
-    }
-  }, [pathname]);
+    const syncSession = () => {
+      const session = getAdminSession();
+      if (session?.access_token && session?.user) {
+        const assignedRole =
+          session.user.admin_profile?.rbac_role || session.user.rbac_role || 'OPS_DISPATCH';
+        setActiveSession(session);
+        setRbacRole(assignedRole);
+        setStaffLabel(`${session.user.public_id} (${assignedRole})`);
+      } else {
+        setActiveSession(null);
+        setRbacRole(null);
+        setStaffLabel('Staff Sign In');
+        if (!isAuthRoute) {
+          router.replace('/auth');
+        }
+      }
+      setAuthChecked(true);
+    };
+
+    syncSession();
+    window.addEventListener('manga-admin-session-expired', syncSession);
+    window.addEventListener('storage', syncSession);
+    return () => {
+      window.removeEventListener('manga-admin-session-expired', syncSession);
+      window.removeEventListener('storage', syncSession);
+    };
+  }, [pathname, isAuthRoute, router]);
 
   const handleLogout = async () => {
     await logoutAdminSession();
+    setActiveSession(null);
     setRbacRole(null);
-    setStaffLabel('Sign In');
-    router.push('/admin/auth');
+    setStaffLabel('Staff Sign In');
+    router.replace('/auth');
   };
 
   const visibleTabs = BASE_NAV_TABS.filter(
     (tab) => !tab.superAdminOnly || rbacRole === 'SUPER_ADMIN',
   );
 
+  const canRenderProtectedContent = isAuthRoute || (authChecked && Boolean(activeSession));
+
   return (
     <>
       <header className="sticky top-0 z-40 bg-[#0a3922] text-white border-b border-[#0f3e17]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5">
+            <Link href={activeSession ? '/admin/live-ops' : '/auth'} className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-full bg-white text-[#0a3922] flex items-center justify-center font-serif text-lg font-bold">
                 M
               </div>
@@ -63,24 +89,26 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </div>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-1 bg-white/10 p-1 rounded-full border border-white/10">
-              {visibleTabs.map((tab) => {
-                const isActive = tab.aliases.includes(pathname || '/');
-                return (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
-                      isActive
-                        ? 'bg-white text-[#0a3922] shadow-xs'
-                        : 'text-white/80 hover:text-white'
-                    }`}
-                  >
-                    {tab.label}
-                  </Link>
-                );
-              })}
-            </nav>
+            {activeSession && !isAuthRoute && (
+              <nav className="hidden md:flex items-center gap-1 bg-white/10 p-1 rounded-full border border-white/10">
+                {visibleTabs.map((tab) => {
+                  const isActive = tab.aliases.includes(pathname || '/');
+                  return (
+                    <Link
+                      key={tab.href}
+                      href={tab.href}
+                      className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+                        isActive
+                          ? 'bg-white text-[#0a3922] shadow-xs'
+                          : 'text-white/80 hover:text-white'
+                      }`}
+                    >
+                      {tab.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
           </div>
 
           <div className="flex items-center gap-3 text-xs">
@@ -89,13 +117,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <span>NDPR Audit Trail Active</span>
             </div>
             <Link
-              href="/admin/auth"
+              href="/auth"
               className="bg-[#ff643b] px-3 py-1.5 rounded-full text-white font-mono font-bold hover:brightness-110 transition"
               title="Staff Authentication"
             >
               {staffLabel}
             </Link>
-            {rbacRole && (
+            {activeSession && (
               <button
                 type="button"
                 onClick={handleLogout}
@@ -110,7 +138,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {children}
+        {canRenderProtectedContent ? (
+          children
+        ) : (
+          <div className="max-w-md mx-auto my-12 bg-white rounded-3xl p-8 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.08)] text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-[#e1f4df] text-[#0a3922] flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <h2 className="font-serif text-2xl text-[#080331] font-normal">
+              Authentication Required
+            </h2>
+            <p className="text-xs text-[#747679]">
+              Please sign in with an invited @mangahealthcare.com staff email and 6-digit OTP to access Admin Governance &amp; Live Ops.
+            </p>
+            <Link
+              href="/auth"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition"
+            >
+              Proceed to Admin Sign In
+            </Link>
+          </div>
+        )}
       </main>
 
       <footer className="max-w-7xl mx-auto w-full px-4 sm:px-6 pb-8 pt-4 border-t border-[#0f3e17]/10 text-xs text-[#747679] flex flex-wrap items-center justify-between gap-4">

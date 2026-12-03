@@ -44,13 +44,13 @@ export class AdminController {
   }
 
   @Get('verifications/pending')
-  async getPendingVerifications() {
-    return this.adminService.getPendingDoctors();
+  async getPendingVerifications(@Query('include_all') includeAll?: string) {
+    return this.adminService.getPendingDoctors(includeAll === 'true');
   }
 
   @Get('doctors/pending')
-  async getPendingDoctors() {
-    return this.adminService.getPendingDoctors();
+  async getPendingDoctors(@Query('include_all') includeAll?: string) {
+    return this.adminService.getPendingDoctors(includeAll === 'true');
   }
 
   @Patch('verifications/partners/:partnerId')
@@ -140,6 +140,14 @@ export class AdminController {
   @Get('analytics')
   async getAnalytics() {
     return this.adminService.getAnalytics();
+  }
+
+  @Get('bookings')
+  async getBookingsForInspection(
+    @Query('q') q?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.adminService.getBookingsForInspection(q, limit ? Number(limit) : 50);
   }
 
   @Post('disputes/:bookingId/resolve')

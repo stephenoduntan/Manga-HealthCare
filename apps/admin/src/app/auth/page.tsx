@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Lock,
@@ -12,7 +13,7 @@ import {
   Mail,
   RefreshCw,
 } from 'lucide-react';
-import { adminApiFetch, saveAdminSession } from '@/lib/api-client';
+import { adminApiFetch, getAdminSession, saveAdminSession } from '@/lib/api-client';
 
 function resolveDashboardForRbacRole(rbacRole?: string): string {
   switch (rbacRole) {
@@ -42,9 +43,27 @@ export default function AdminAuthPage() {
     rbacRole: string;
     route: string;
   } | null>(null);
+  const [existingStaffSession, setExistingStaffSession] = useState<{
+    publicId: string;
+    rbacRole: string;
+    route: string;
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const webBase = process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'http://localhost:3000';
+
+  useEffect(() => {
+    const existing = getAdminSession();
+    if (existing?.access_token && existing?.user) {
+      const assignedRole =
+        existing.user.admin_profile?.rbac_role || existing.user.rbac_role || 'OPS_DISPATCH';
+      setExistingStaffSession({
+        publicId: existing.user.public_id,
+        rbacRole: assignedRole,
+        route: resolveDashboardForRbacRole(assignedRole),
+      });
+    }
+  }, []);
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,12 +97,13 @@ export default function AdminAuthPage() {
     });
 
     if (!checkRes.ok) {
-      setIsSubmitting(false);
-      setErrorMessage(checkRes.errorMessage || 'Unable to verify staff account status.');
-      return;
-    }
-
-    if (checkRes.data && !checkRes.data.can_proceed) {
+      if (checkRes.status !== 404) {
+        setIsSubmitting(false);
+        setErrorMessage(checkRes.errorMessage || 'Unable to verify staff account status.');
+        return;
+      }
+      // Graceful fallback if deployed backend hasn't exposed /check-account yet
+    } else if (checkRes.data && !checkRes.data.can_proceed) {
       setIsSubmitting(false);
       setErrorMessage(
         checkRes.data.message ||
@@ -172,6 +192,20 @@ export default function AdminAuthPage() {
           <code className="font-mono bg-white px-1 rounded">audit_log</code>.
         </div>
       </div>
+
+      {existingStaffSession && (
+        <div className="bg-[#e1f4df] rounded-2xl p-4 border border-[#b1dbb8] flex flex-wrap items-center justify-between gap-3 text-xs text-[#0f3e17]">
+          <span>
+            Signed in as <strong>{existingStaffSession.publicId}</strong> ({existingStaffSession.rbacRole}).
+          </span>
+          <Link
+            href={existingStaffSession.route}
+            className="px-4 py-1.5 rounded-full bg-[#0a3922] text-white font-semibold hover:bg-[#0f3e17] transition"
+          >
+            Open Dashboard →
+          </Link>
+        </div>
+      )}
 
       <div className="text-center space-y-2">
         <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">

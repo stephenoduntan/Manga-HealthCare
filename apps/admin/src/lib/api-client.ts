@@ -113,6 +113,16 @@ export async function adminApiFetch<T = any>(
           credentials: 'include',
           headers: buildHeaders(updated.access_token),
         });
+      } else {
+        clearAdminSession();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('manga-admin-session-expired'));
+        }
+      }
+    } else if (response.status === 401 && session) {
+      clearAdminSession();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('manga-admin-session-expired'));
       }
     }
 

@@ -47,13 +47,13 @@ export class AdminService {
   ) {}
 
   /**
-   * List doctors awaiting MDCN credential verification
+   * List doctors awaiting (or across all statuses of) MDCN credential verification
    */
-  async getPendingDoctors() {
+  async getPendingDoctors(includeAll = false) {
     if (this.prisma.isConnected) {
       try {
-        return await this.prisma.doctorProfile.findMany({
-          where: { verification_status: VerificationStatus.PENDING },
+        const rows = await this.prisma.doctorProfile.findMany({
+          ...(includeAll ? {} : { where: { verification_status: VerificationStatus.PENDING } }),
           include: {
             user: {
               select: {
@@ -69,14 +69,33 @@ export class AdminService {
           },
           orderBy: { user: { created_at: 'desc' } },
         });
+
+        if (includeAll) {
+          const priority: Record<string, number> = {
+            PENDING: 0,
+            VERIFIED: 1,
+            REJECTED: 2,
+          };
+          return rows.sort((a, b) => {
+            const pDiff =
+              (priority[a.verification_status] ?? 9) - (priority[b.verification_status] ?? 9);
+            if (pDiff !== 0) return pDiff;
+            return (
+              new Date(b.user?.created_at || 0).getTime() -
+              new Date(a.user?.created_at || 0).getTime()
+            );
+          });
+        }
+        return rows;
       } catch (err: any) {
-        this.logger.warn(`Failed to list pending doctors from DB: ${err?.message}`);
+        this.logger.warn(`Failed to list doctors from DB: ${err?.message}`);
       }
     }
 
-    return Array.from(this.memoryPendingDoctors.values()).filter(
-      (d) => d.verification_status === VerificationStatus.PENDING,
-    );
+    const memAll = Array.from(this.memoryPendingDoctors.values());
+    return includeAll
+      ? memAll
+      : memAll.filter((d) => d.verification_status === VerificationStatus.PENDING);
   }
 
   /**
@@ -215,36 +234,169 @@ export class AdminService {
   }
 
   /**
-   * Live Ops Monitor: queue depth, wait times, active consultations, online clinicians
+   * Live Ops Monitor: queue depth, wait times, active consultations, online clinicians,
+   * cross-portal user counts & recent portal registrations.
    */
   async getLiveOps() {
     const queue = await this.queueService.getQueueStatus();
     let activeConsultations: any[] = [];
     let onlineClinicians: any[] = [];
+    let recentRegistrations: any[] = [];
+    let portalSummary = {
+      total_patients: 0,
+      total_doctors: 0,
+      verified_doctors: 0,
+      pending_doctors: 0,
+      total_partners: 0,
+      verified_partners: 0,
+      pending_partners: 0,
+      emergency_redirects_today: 0,
+    };
 
     if (this.prisma.isConnected) {
-      [activeConsultations, onlineClinicians] = await Promise.all([
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+
+      const [
+        consults,
+        onlineDocs,
+        inQueueBookings,
+        totalPatients,
+        totalDoctors,
+        verifiedDoctors,
+        pendingDoctors,
+        totalPartners,
+        verifiedPartners,
+        pendingPartners,
+        emergencyToday,
+        recentUsers,
+      ] = await Promise.all([
         this.prisma.consultation.findMany({
           where: { end_time: null, start_time: { not: null } },
           include: {
-            booking: { include: { patient: true, doctor: true } },
+            booking: {
+              include: {
+                patient: { select: { id: true, public_id: true, name: true, email: true } },
+                doctor: { select: { id: true, public_id: true, name: true, role: true } },
+              },
+            },
           },
+          orderBy: { start_time: 'desc' },
           take: 25,
         }),
         this.prisma.doctorProfile.findMany({
           where: { verification_status: VerificationStatus.VERIFIED, is_online: true },
           include: { user: { select: { id: true, public_id: true, name: true, role: true } } },
         }),
+        queue.items.length === 0
+          ? this.prisma.booking.findMany({
+              where: { status: BookingStatus.IN_QUEUE },
+              include: {
+                patient: { select: { id: true, public_id: true, name: true, phone: true } },
+              },
+              orderBy: { created_at: 'asc' },
+              take: 50,
+            })
+          : Promise.resolve([]),
+        this.prisma.user.count({ where: { role: Role.PATIENT } }),
+        this.prisma.doctorProfile.count(),
+        this.prisma.doctorProfile.count({
+          where: { verification_status: VerificationStatus.VERIFIED },
+        }),
+        this.prisma.doctorProfile.count({
+          where: { verification_status: VerificationStatus.PENDING },
+        }),
+        this.prisma.partnerProfile.count(),
+        this.prisma.partnerProfile.count({
+          where: { verification_status: VerificationStatus.VERIFIED },
+        }),
+        this.prisma.partnerProfile.count({
+          where: { verification_status: VerificationStatus.PENDING },
+        }),
+        this.prisma.emergencyRedirectLog.count({
+          where: { timestamp: { gte: startOfToday } },
+        }),
+        this.prisma.user.findMany({
+          where: {
+            role: {
+              in: [Role.PATIENT, Role.DOCTOR, Role.THERAPIST, Role.LOCUM, Role.PARTNER],
+            },
+          },
+          orderBy: { created_at: 'desc' },
+          take: 10,
+          select: {
+            id: true,
+            public_id: true,
+            name: true,
+            email: true,
+            role: true,
+            created_at: true,
+            doctor_profile: { select: { verification_status: true, specialty: true } },
+            partner_profile: {
+              select: {
+                verification_status: true,
+                facility_name: true,
+                facility_type: true,
+              },
+            },
+          },
+        }),
       ]);
+
+      activeConsultations = consults;
+      onlineClinicians = onlineDocs;
+      recentRegistrations = recentUsers;
+      portalSummary = {
+        total_patients: totalPatients,
+        total_doctors: totalDoctors,
+        verified_doctors: verifiedDoctors,
+        pending_doctors: pendingDoctors,
+        total_partners: totalPartners,
+        verified_partners: verifiedPartners,
+        pending_partners: pendingPartners,
+        emergency_redirects_today: emergencyToday,
+      };
+
+      if (queue.items.length === 0 && inQueueBookings.length > 0) {
+        queue.items = inQueueBookings.map((b, idx) => ({
+          booking_id: b.id,
+          patient_id: b.patient?.public_id || b.patient_id,
+          patient_name: b.patient?.name || 'Patient',
+          patient_phone: b.patient?.phone || '',
+          chief_complaint: 'Instant Consultation Queue',
+          enqueued_at: b.created_at.toISOString(),
+          priority: 1,
+          current_position: idx + 1,
+        }));
+        queue.queue_length = queue.items.length;
+        queue.estimated_wait_minutes = queue.items.length * 4;
+        queue.is_surge = queue.items.length > 3 || queue.estimated_wait_minutes > 7;
+      }
     }
+
+    const nowMs = Date.now();
+    const waitSamples = queue.items
+      .map((item: any) => {
+        const ts = item?.enqueued_at ? new Date(item.enqueued_at).getTime() : NaN;
+        return Number.isFinite(ts) ? Math.max(0, Math.round((nowMs - ts) / 1000)) : null;
+      })
+      .filter((v): v is number => v !== null);
+    const averageWaitSeconds =
+      waitSamples.length > 0
+        ? Math.round(waitSamples.reduce((sum, s) => sum + s, 0) / waitSamples.length)
+        : 0;
 
     return {
       waiting_queue: queue,
+      average_wait_seconds: averageWaitSeconds,
       active_consultations_count: activeConsultations.length,
       active_consultations: activeConsultations,
       online_clinicians_count: onlineClinicians.length,
       online_clinicians: onlineClinicians,
       surge_alerts: this.queueService.getSurgeAlerts(),
+      portal_summary: portalSummary,
+      recent_registrations: recentRegistrations,
+      server_timestamp: new Date().toISOString(),
     };
   }
 
@@ -373,35 +525,231 @@ export class AdminService {
     });
   }
 
+  async getBookingsForInspection(query?: string, limit = 50) {
+    if (!this.prisma.isConnected) {
+      return [];
+    }
+
+    const normalizedQuery = query?.trim().toLowerCase() || '';
+    const fetchTake = normalizedQuery ? 200 : Math.min(Math.max(limit, 1), 200);
+
+    const rows = await this.prisma.booking.findMany({
+      orderBy: { created_at: 'desc' },
+      take: fetchTake,
+      include: {
+        patient: {
+          select: { id: true, public_id: true, name: true, email: true, phone: true },
+        },
+        doctor: {
+          select: { id: true, public_id: true, name: true, email: true, role: true },
+        },
+        consultation: {
+          select: {
+            id: true,
+            start_time: true,
+            end_time: true,
+            mode: true,
+            notes: true,
+            rating: true,
+            feedback: true,
+          },
+        },
+        payments: {
+          orderBy: { created_at: 'desc' },
+          take: 1,
+          select: {
+            id: true,
+            amount: true,
+            platform_commission: true,
+            doctor_accrued_fee: true,
+            provider: true,
+            provider_reference: true,
+            status: true,
+            payout_cycle_status: true,
+            created_at: true,
+          },
+        },
+      },
+    });
+
+    if (!normalizedQuery) {
+      return rows;
+    }
+
+    return rows
+      .filter((b) => {
+        const payRef = b.payments?.[0]?.provider_reference?.toLowerCase() || '';
+        return (
+          b.id.toLowerCase().includes(normalizedQuery) ||
+          (b.patient?.public_id || '').toLowerCase().includes(normalizedQuery) ||
+          (b.patient?.name || '').toLowerCase().includes(normalizedQuery) ||
+          (b.doctor?.public_id || '').toLowerCase().includes(normalizedQuery) ||
+          (b.doctor?.name || '').toLowerCase().includes(normalizedQuery) ||
+          payRef.includes(normalizedQuery)
+        );
+      })
+      .slice(0, Math.min(Math.max(limit, 1), 200));
+  }
+
   async getAnalytics() {
     if (!this.prisma.isConnected) {
       return {
         completed_consultations: 0,
+        total_bookings: 0,
         followup_bookings: 0,
+        followup_conversion_rate: 0,
+        average_doctor_rating: null,
+        rated_consultations_count: 0,
         gross_revenue_naira: 0,
         biweekly_doctor_payouts_naira: 0,
         platform_net_naira: 0,
         emergency_redirects_halted: (await this.triageService.getEmergencyLogs()).length,
+        channel_breakdown: [
+          { mode: 'VIDEO', count: 0, percent: 0 },
+          { mode: 'AUDIO', count: 0, percent: 0 },
+          { mode: 'CHAT', count: 0, percent: 0 },
+        ],
+        doctor_payout_ledger: [],
+        portal_summary: {
+          patients: 0,
+          doctors: 0,
+          partners: 0,
+          pending_doctors: 0,
+          pending_partners: 0,
+        },
+        server_timestamp: new Date().toISOString(),
       };
     }
 
-    const [completedCount, followupCount, paymentAgg, emergencyCount] = await Promise.all([
+    const [
+      completedCount,
+      totalBookings,
+      followupCount,
+      paymentAgg,
+      emergencyCount,
+      ratingAgg,
+      channelGroups,
+      successfulDoctorPayments,
+      patientsCount,
+      doctorsCount,
+      partnersCount,
+      pendingDoctorsCount,
+      pendingPartnersCount,
+    ] = await Promise.all([
       this.prisma.booking.count({ where: { status: BookingStatus.COMPLETED } }),
+      this.prisma.booking.count(),
       this.prisma.booking.count({ where: { is_followup: true } }),
       this.prisma.payment.aggregate({
         _sum: { amount: true, doctor_accrued_fee: true, platform_commission: true },
         where: { status: 'SUCCESS' },
       }),
       this.prisma.emergencyRedirectLog.count(),
+      this.prisma.consultation.aggregate({
+        _avg: { rating: true },
+        _count: { rating: true },
+        where: { rating: { not: null } },
+      }),
+      this.prisma.consultation.groupBy({
+        by: ['mode'],
+        _count: { _all: true },
+      }),
+      this.prisma.payment.findMany({
+        where: { status: 'SUCCESS', doctor_id: { not: null } },
+        include: {
+          doctor: { select: { id: true, public_id: true, name: true, role: true } },
+        },
+        orderBy: { created_at: 'desc' },
+      }),
+      this.prisma.user.count({ where: { role: Role.PATIENT } }),
+      this.prisma.doctorProfile.count(),
+      this.prisma.partnerProfile.count(),
+      this.prisma.doctorProfile.count({
+        where: { verification_status: VerificationStatus.PENDING },
+      }),
+      this.prisma.partnerProfile.count({
+        where: { verification_status: VerificationStatus.PENDING },
+      }),
     ]);
+
+    const totalChannelConsults = channelGroups.reduce((sum, g) => sum + g._count._all, 0);
+    const channelCountMap = new Map<string, number>();
+    for (const g of channelGroups) {
+      channelCountMap.set(g.mode, g._count._all);
+    }
+
+    const channelBreakdown = (['VIDEO', 'AUDIO', 'CHAT'] as const).map((mode) => {
+      const count = channelCountMap.get(mode) || 0;
+      return {
+        mode,
+        count,
+        percent: totalChannelConsults > 0 ? Math.round((count / totalChannelConsults) * 100) : 0,
+      };
+    });
+
+    const payoutMap = new Map<
+      string,
+      {
+        doctor_id: string;
+        doctor_public_id: string;
+        doctor_name: string;
+        doctor_role: string;
+        consultations_count: number;
+        accrued_naira: number;
+        payout_status: string;
+      }
+    >();
+
+    for (const p of successfulDoctorPayments) {
+      const docId = p.doctor_id!;
+      const existing = payoutMap.get(docId);
+      if (existing) {
+        existing.consultations_count += 1;
+        existing.accrued_naira += Number(p.doctor_accrued_fee || 0);
+        if (p.payout_cycle_status === 'ACCRUED') {
+          existing.payout_status = 'ACCRUED';
+        }
+      } else {
+        payoutMap.set(docId, {
+          doctor_id: docId,
+          doctor_public_id: p.doctor?.public_id || docId,
+          doctor_name: p.doctor?.name || 'Clinician',
+          doctor_role: p.doctor?.role || 'DOCTOR',
+          consultations_count: 1,
+          accrued_naira: Number(p.doctor_accrued_fee || 0),
+          payout_status: p.payout_cycle_status,
+        });
+      }
+    }
+
+    const followupConversionRate =
+      totalBookings > 0 ? Math.round((followupCount / totalBookings) * 1000) / 10 : 0;
 
     return {
       completed_consultations: completedCount,
+      total_bookings: totalBookings,
       followup_bookings: followupCount,
+      followup_conversion_rate: followupConversionRate,
+      average_doctor_rating:
+        ratingAgg._avg.rating !== null && ratingAgg._avg.rating !== undefined
+          ? Math.round(ratingAgg._avg.rating * 100) / 100
+          : null,
+      rated_consultations_count: ratingAgg._count.rating || 0,
       gross_revenue_naira: Number(paymentAgg._sum.amount || 0),
       biweekly_doctor_payouts_naira: Number(paymentAgg._sum.doctor_accrued_fee || 0),
       platform_net_naira: Number(paymentAgg._sum.platform_commission || 0),
       emergency_redirects_halted: emergencyCount,
+      channel_breakdown: channelBreakdown,
+      doctor_payout_ledger: Array.from(payoutMap.values()).sort(
+        (a, b) => b.accrued_naira - a.accrued_naira,
+      ),
+      portal_summary: {
+        patients: patientsCount,
+        doctors: doctorsCount,
+        partners: partnersCount,
+        pending_doctors: pendingDoctorsCount,
+        pending_partners: pendingPartnersCount,
+      },
+      server_timestamp: new Date().toISOString(),
     };
   }
 

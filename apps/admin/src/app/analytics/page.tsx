@@ -1,143 +1,228 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowUpRight,
   Search,
   RefreshCcw,
   UserCheck,
   Clock,
-  CheckCircle2,
+  RefreshCw,
   AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api-client';
 
-interface DisputeBooking {
-  bookingId: string;
-  patientId: string;
-  patientName: string;
-  doctorName: string;
-  amountNgn: number;
-  startTime: string;
-  endTime: string;
-  status: 'COMPLETED' | 'DISPUTED_NO_SHOW' | 'REFUNDED' | 'REASSIGNED';
-  disputeNote: string;
+interface ChannelBreakdownRow {
+  mode: 'VIDEO' | 'AUDIO' | 'CHAT';
+  count: number;
+  percent: number;
+}
+
+interface DoctorPayoutRow {
+  doctor_id: string;
+  doctor_public_id: string;
+  doctor_name: string;
+  doctor_role: string;
+  consultations_count: number;
+  accrued_naira: number;
+  payout_status: string;
+}
+
+interface AnalyticsResponse {
+  completed_consultations: number;
+  total_bookings: number;
+  followup_bookings: number;
+  followup_conversion_rate: number;
+  average_doctor_rating: number | null;
+  rated_consultations_count: number;
+  gross_revenue_naira: number;
+  biweekly_doctor_payouts_naira: number;
+  platform_net_naira: number;
+  emergency_redirects_halted: number;
+  channel_breakdown: ChannelBreakdownRow[];
+  doctor_payout_ledger: DoctorPayoutRow[];
+  portal_summary?: {
+    patients: number;
+    doctors: number;
+    partners: number;
+    pending_doctors: number;
+    pending_partners: number;
+  };
+  server_timestamp?: string;
+}
+
+interface LiveBookingRow {
+  id: string;
+  status: string;
+  payment_status: string;
+  created_at: string;
+  patient?: { public_id?: string; name?: string };
+  doctor?: { public_id?: string; name?: string } | null;
+  consultation?: { start_time?: string | null; end_time?: string | null } | null;
+  payments?: Array<{ amount?: number | string }>;
+}
+
+const EMPTY_ANALYTICS: AnalyticsResponse = {
+  completed_consultations: 0,
+  total_bookings: 0,
+  followup_bookings: 0,
+  followup_conversion_rate: 0,
+  average_doctor_rating: null,
+  rated_consultations_count: 0,
+  gross_revenue_naira: 0,
+  biweekly_doctor_payouts_naira: 0,
+  platform_net_naira: 0,
+  emergency_redirects_halted: 0,
+  channel_breakdown: [],
+  doctor_payout_ledger: [],
+};
+
+function formatNgn(val: number) {
+  return Math.round(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 export default function AdminAnalyticsPage() {
-  const formatNgn = (val: number) => {
-    return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  };
+  const [analytics, setAnalytics] = useState<AnalyticsResponse>(EMPTY_ANALYTICS);
+  const [bookings, setBookings] = useState<LiveBookingRow[]>([]);
+  const [bookingLookupQuery, setBookingLookupQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const [metrics, setMetrics] = useState({
-    grossRevenueNgn: 3850000,
-    doctorPayoutsNgn: 3080000, // 80% per PRD Section 7
-    platformNetNgn: 770000, // 20% platform margin
-    completedConsultations: 385,
-    followUpConversionRate: '38.4%',
-    averageDoctorRating: '4.88 / 5.0',
-    emergencyRedirectsHalted: 12,
-  });
+  const loadAnalytics = useCallback(async () => {
+    setIsLoading(true);
+    const [analyticsRes, bookingsRes] = await Promise.all([
+      adminApiFetch<AnalyticsResponse>('/api/v1/admin/analytics'),
+      adminApiFetch<LiveBookingRow[]>('/api/v1/admin/bookings?limit=25'),
+    ]);
+    setIsLoading(false);
 
-  useEffect(() => {
-    void adminApiFetch('/api/v1/admin/analytics').then((res) => {
-      if (res.ok && res.data) {
-        setMetrics((prev) => ({
-          ...prev,
-          ...(typeof res.data.gross_revenue_ngn === 'number' && res.data.gross_revenue_ngn > 0
-            ? { grossRevenueNgn: res.data.gross_revenue_ngn }
-            : {}),
-          ...(typeof res.data.doctor_accrued_payouts_ngn === 'number' && res.data.doctor_accrued_payouts_ngn > 0
-            ? { doctorPayoutsNgn: res.data.doctor_accrued_payouts_ngn }
-            : {}),
-          ...(typeof res.data.completed_consultations === 'number' && res.data.completed_consultations > 0
-            ? { completedConsultations: res.data.completed_consultations }
-            : {}),
-        }));
-      }
-    });
+    if (!analyticsRes.ok) {
+      setErrorMessage(analyticsRes.errorMessage || 'Failed to load live analytics from backend.');
+      return;
+    }
+
+    setErrorMessage(null);
+    if (analyticsRes.data) {
+      setAnalytics(analyticsRes.data);
+    }
+    if (bookingsRes.ok && Array.isArray(bookingsRes.data)) {
+      setBookings(bookingsRes.data);
+    }
   }, []);
 
-  const channelBreakdown = [
-    { channel: 'General Physician Teleconsultation (₦10,000)', volume: 290, revenue: 2900000 },
-    { channel: 'Mental Health Therapy Sessions (₦15,000)', volume: 45, revenue: 675000 },
-    { channel: '14-Day Follow-Up Review (₦5,000)', volume: 50, revenue: 250000 },
-  ];
+  useEffect(() => {
+    void loadAnalytics();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadAnalytics();
+      }
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [loadAnalytics]);
 
-  // Booking & Payment Dispute Resolution (Sitemap Section 5.2.4)
-  const [bookingLookupQuery, setBookingLookupQuery] = useState('BKG-2026-9914');
-  const [disputes, setDisputes] = useState<DisputeBooking[]>([
-    {
-      bookingId: 'BKG-2026-9914',
-      patientId: 'PAT-39102',
-      patientName: 'Babatunde Ojo',
-      doctorName: 'Dr. David Adekunle (DOC-1180)',
-      amountNgn: 10000,
-      startTime: '14:10:00 WAT (No doctor join)',
-      endTime: '14:18:00 WAT (Timed out)',
-      status: 'DISPUTED_NO_SHOW',
-      disputeNote: 'Doctor network dropped before video handshake. Patient requested re-assignment or Paystack refund.',
-    },
-    {
-      bookingId: 'BKG-2026-9881',
-      patientId: 'PAT-48291',
-      patientName: 'Amaka Adeleke',
-      doctorName: 'Dr. Chidi Okafor (LOC-9941)',
-      amountNgn: 10000,
-      startTime: '10:30:12 WAT',
-      endTime: '10:44:50 WAT',
-      status: 'COMPLETED',
-      disputeNote: 'Verified session duration: 14m 38s. No dispute.',
-    },
-  ]);
-
-  const handleRefund = async (bookingId: string) => {
-    await adminApiFetch(`/api/v1/admin/disputes/${encodeURIComponent(bookingId)}/resolve`, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'REFUND' }),
-    });
-    setDisputes((prev) =>
-      prev.map((d) => (d.bookingId === bookingId ? { ...d, status: 'REFUNDED' } : d))
+  const handleResolveBooking = async (bookingId: string, action: 'REFUND' | 'REASSIGN') => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    const res = await adminApiFetch(
+      `/api/v1/admin/disputes/${encodeURIComponent(bookingId)}/resolve`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ action }),
+      },
     );
-    alert(`Paystack full refund triggered for ${bookingId} and logged to audit_log.`);
+    if (!res.ok) {
+      setErrorMessage(res.errorMessage || `Failed to execute ${action}.`);
+      return;
+    }
+    setStatusMessage(
+      action === 'REFUND'
+        ? `Refund triggered for ${bookingId.slice(0, 8)} and logged to audit_log.`
+        : `Booking ${bookingId.slice(0, 8)} confirmed for reassignment and logged.`,
+    );
+    void loadAnalytics();
   };
 
-  const handleReassign = async (bookingId: string) => {
-    await adminApiFetch(`/api/v1/admin/disputes/${encodeURIComponent(bookingId)}/resolve`, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'REASSIGN' }),
-    });
-    setDisputes((prev) =>
-      prev.map((d) =>
-        d.bookingId === bookingId
-          ? { ...d, status: 'REASSIGNED', doctorName: 'Dr. Chidi Okafor (LOC-9941)' }
-          : d
-      )
-    );
-    alert(`Booking ${bookingId} manually re-assigned to on-duty Locum Dr. Chidi Okafor (LOC-9941).`);
+  const handleExportPayoutCsv = () => {
+    const ledger = analytics.doctor_payout_ledger || [];
+    if (ledger.length === 0) return;
+
+    const rows = [
+      ['practitioner_id', 'clinician_name', 'role', 'paid_visits', 'payout_status', 'accrued_ngn'],
+      ...ledger.map((row) => [
+        row.doctor_public_id,
+        row.doctor_name,
+        row.doctor_role,
+        row.consultations_count,
+        row.payout_status,
+        row.accrued_naira,
+      ]),
+    ];
+
+    const csv = rows
+      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `manga-doctor-payout-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
-  const filteredDisputes = disputes.filter(
-    (d) =>
-      !bookingLookupQuery.trim() ||
-      d.bookingId.toLowerCase().includes(bookingLookupQuery.toLowerCase()) ||
-      d.patientId.toLowerCase().includes(bookingLookupQuery.toLowerCase())
-  );
+  const filteredBookings = bookings.filter((b) => {
+    const q = bookingLookupQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      b.id.toLowerCase().includes(q) ||
+      (b.patient?.public_id || '').toLowerCase().includes(q) ||
+      (b.patient?.name || '').toLowerCase().includes(q)
+    );
+  });
+
+  const payoutLedger = analytics.doctor_payout_ledger || [];
+  const channelBreakdown = analytics.channel_breakdown || [];
 
   return (
     <div className="w-full space-y-8">
-      {/* Page Header */}
-      <div>
-        <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
-          Beta Analytics & Booking Disputes (/admin/analytics)
-        </span>
-        <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-          Revenue, Follow-Ups & Dispute Resolution
-        </h1>
-        <p className="text-xs sm:text-sm text-[#747679] mt-1">
-          Real-time metrics on completed encounters, Paystack/Flutterwave settlement ledgers, and booking dispute intervention.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+            Beta Analytics &amp; Booking Disputes (/admin/analytics)
+          </span>
+          <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
+            Revenue, Follow-Ups &amp; Payout Ledgers
+          </h1>
+          <p className="text-xs sm:text-sm text-[#747679] mt-1">
+            Live Paystack revenue aggregations, completed consultations, and biweekly doctor accrued payouts.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void loadAnalytics()}
+          className="bg-white border border-neutral-200 text-[#080331] px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] inline-flex items-center gap-1.5 self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          <span>Refresh Metrics</span>
+        </button>
       </div>
+
+      {errorMessage && (
+        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {statusMessage && (
+        <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
+          <span>{statusMessage}</span>
+        </div>
+      )}
 
       {/* Bento Stat Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -146,21 +231,21 @@ export default function AdminAnalyticsPage() {
             Total Gross Revenue
           </span>
           <div className="text-3xl font-serif text-[#080331]">
-            ₦{formatNgn(metrics.grossRevenueNgn)}
+            {isLoading ? '—' : `₦${formatNgn(analytics.gross_revenue_naira)}`}
           </div>
-          <span className="text-xs text-[#0f3e17] font-semibold flex items-center gap-1">
-            <ArrowUpRight className="w-3.5 h-3.5" /> +24% vs previous cycle
+          <span className="text-[11px] text-[#0f3e17] font-semibold block">
+            Platform Margin: ₦{formatNgn(analytics.platform_net_naira)}
           </span>
         </div>
 
         <div className="bg-[#e1f4df] p-6 rounded-3xl border border-[#b1dbb8] space-y-2">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#0f3e17]">
-            Doctor Accrued Ledger (80%)
+            Doctor Accrued Ledger
           </span>
           <div className="text-3xl font-serif text-[#080331]">
-            ₦{formatNgn(metrics.doctorPayoutsNgn)}
+            {isLoading ? '—' : `₦${formatNgn(analytics.biweekly_doctor_payouts_naira)}`}
           </div>
-          <p className="text-[11px] text-[#747679]">Settled biweekly on 1st & 15th</p>
+          <p className="text-[11px] text-[#747679]">Settled biweekly on 1st &amp; 15th</p>
         </div>
 
         <div className="bg-white p-6 rounded-3xl border border-neutral-200 shadow-xs space-y-2">
@@ -168,9 +253,13 @@ export default function AdminAnalyticsPage() {
             Completed Consultations
           </span>
           <div className="text-3xl font-serif text-[#080331]">
-            {metrics.completedConsultations}
+            {isLoading ? '—' : analytics.completed_consultations}
           </div>
-          <p className="text-[11px] text-[#747679]">Avg Rating: {metrics.averageDoctorRating}</p>
+          <p className="text-[11px] text-[#747679]">
+            {analytics.average_doctor_rating !== null
+              ? `Avg Rating: ${analytics.average_doctor_rating} / 5.0 (${analytics.rated_consultations_count})`
+              : 'No consultation ratings yet'}
+          </p>
         </div>
 
         <div className="bg-[#f8f3eb] p-6 rounded-3xl border border-neutral-300 space-y-2">
@@ -178,13 +267,16 @@ export default function AdminAnalyticsPage() {
             Follow-Up Conversion
           </span>
           <div className="text-3xl font-serif text-[#080331]">
-            {metrics.followUpConversionRate}
+            {isLoading ? '—' : `${analytics.followup_conversion_rate}%`}
           </div>
-          <p className="text-[11px] text-[#747679]">Within 14 days of initial visit</p>
+          <p className="text-[11px] text-[#747679]">
+            {analytics.followup_bookings} follow-ups of {analytics.total_bookings} bookings •{' '}
+            {analytics.emergency_redirects_halted} emergency halts
+          </p>
         </div>
       </div>
 
-      {/* Booking & Payment Dispute Resolution (Section 5.2.4) */}
+      {/* Live Booking & Dispute Quick Lookup */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
           <div>
@@ -192,10 +284,10 @@ export default function AdminAnalyticsPage() {
               Ops Governance
             </span>
             <h2 className="font-serif text-2xl text-[#080331] font-normal mt-2">
-              Booking & Payment Dispute Resolution
+              Recent Bookings &amp; Dispute Intervention
             </h2>
             <p className="text-xs text-[#747679] mt-0.5">
-              Lookup bookings by Booking ID or Patient ID, inspect session timestamps, and issue refunds or doctor re-assignments.
+              Live bookings captured from the Patient portal with refund or reassignment controls.
             </p>
           </div>
 
@@ -205,155 +297,179 @@ export default function AdminAnalyticsPage() {
               type="text"
               value={bookingLookupQuery}
               onChange={(e) => setBookingLookupQuery(e.target.value)}
-              placeholder="Lookup Booking or PAT-XXXX..."
+              placeholder="Filter Booking ID or PAT-XXXX..."
               className="w-full text-xs font-mono border border-neutral-200 rounded-full pl-9 pr-4 py-2.5 bg-[#f8f3eb]/40"
             />
           </div>
         </div>
 
         <div className="space-y-4">
-          {filteredDisputes.map((item) => (
-            <div
-              key={item.bookingId}
-              className="p-5 rounded-2xl bg-[#f8f3eb]/60 border border-neutral-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-            >
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold bg-white px-2.5 py-0.5 rounded border border-neutral-200 text-[#080331]">
-                    {item.bookingId}
-                  </span>
-                  <strong className="text-sm text-[#080331]">
-                    {item.patientName} ({item.patientId})
-                  </strong>
-                  <span
-                    className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
-                      item.status === 'DISPUTED_NO_SHOW'
-                        ? 'bg-[#ffede8] text-[#ff643b]'
-                        : item.status === 'REFUNDED'
-                        ? 'bg-neutral-200 text-[#222326]'
-                        : 'bg-[#e1f4df] text-[#0f3e17]'
-                    }`}
-                  >
-                    {item.status}
-                  </span>
-                </div>
-
-                <div className="text-xs text-[#747679]">
-                  Assigned: <strong className="text-[#080331]">{item.doctorName}</strong> • Fee: <strong>₦{formatNgn(item.amountNgn)}</strong>
-                </div>
-
-                <div className="text-[11px] font-mono text-[#0f3e17] inline-flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>start_time: {item.startTime} | end_time: {item.endTime}</span>
-                </div>
-
-                <p className="text-xs text-[#222326]">{item.disputeNote}</p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  disabled={item.status === 'REFUNDED'}
-                  onClick={() => handleRefund(item.bookingId)}
-                  className="bg-white text-[#ff643b] border border-[#ff643b]/40 px-4 py-2 rounded-full text-xs font-semibold hover:bg-[#ffede8] transition inline-flex items-center gap-1.5 disabled:opacity-40"
-                >
-                  <RefreshCcw className="w-3.5 h-3.5" />
-                  <span>Trigger Refund</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleReassign(item.bookingId)}
-                  className="bg-[#0a3922] text-white px-4 py-2 rounded-full text-xs font-semibold hover:bg-[#0f3e17] transition inline-flex items-center gap-1.5"
-                >
-                  <UserCheck className="w-3.5 h-3.5" />
-                  <span>Manual Re-Assign</span>
-                </button>
-              </div>
+          {filteredBookings.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#747679]">
+              {isLoading ? 'Loading live bookings...' : 'No bookings recorded yet.'}
             </div>
-          ))}
+          ) : (
+            filteredBookings.map((item) => {
+              const fee = Number(item.payments?.[0]?.amount || 0);
+              return (
+                <div
+                  key={item.id}
+                  className="p-5 rounded-2xl bg-[#f8f3eb]/60 border border-neutral-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold bg-white px-2.5 py-0.5 rounded border border-neutral-200 text-[#080331]">
+                        {item.id}
+                      </span>
+                      <strong className="text-sm text-[#080331]">
+                        {item.patient?.name || 'Patient'} ({item.patient?.public_id || '—'})
+                      </strong>
+                      <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#e1f4df] text-[#0f3e17]">
+                        {item.status}
+                      </span>
+                    </div>
+
+                    <div className="text-xs text-[#747679]">
+                      Assigned:{' '}
+                      <strong className="text-[#080331]">
+                        {item.doctor
+                          ? `${item.doctor.name} (${item.doctor.public_id})`
+                          : 'Unassigned'}
+                      </strong>{' '}
+                      • Fee: <strong>₦{formatNgn(fee)} ({item.payment_status})</strong>
+                    </div>
+
+                    <div className="text-[11px] font-mono text-[#0f3e17] inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>
+                        Created: {new Date(item.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={item.payment_status === 'REFUNDED'}
+                      onClick={() => handleResolveBooking(item.id, 'REFUND')}
+                      className="bg-white text-[#ff643b] border border-[#ff643b]/40 px-4 py-2 rounded-full text-xs font-semibold hover:bg-[#ffede8] transition inline-flex items-center gap-1.5 disabled:opacity-40"
+                    >
+                      <RefreshCcw className="w-3.5 h-3.5" />
+                      <span>Trigger Refund</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleResolveBooking(item.id, 'REASSIGN')}
+                      className="bg-[#0a3922] text-white px-4 py-2 rounded-full text-xs font-semibold hover:bg-[#0f3e17] transition inline-flex items-center gap-1.5"
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>Re-Assign</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
 
-      {/* Revenue Breakdown by Clinical Specialty */}
+      {/* Consultation Mode Breakdown */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
         <h3 className="font-serif text-2xl text-[#080331] font-normal">
-          Revenue Breakdown by Clinical Track
+          Consultations by Channel Mode
         </h3>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-hidden">
+        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#ebf0f8] text-[#080331] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
-                <th className="p-3.5">Consultation Channel</th>
-                <th className="p-3.5">Completed Consultations</th>
-                <th className="p-3.5">Average Fee</th>
-                <th className="p-3.5 text-right">Gross Total (NGN)</th>
+                <th className="p-3.5">Consultation Mode</th>
+                <th className="p-3.5">Sessions Recorded</th>
+                <th className="p-3.5 text-right">Share</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 text-[#222326]">
-              {channelBreakdown.map((row) => (
-                <tr key={row.channel} className="hover:bg-[#f8f3eb]/40 transition">
-                  <td className="p-3.5 font-medium">{row.channel}</td>
-                  <td className="p-3.5 font-mono font-bold text-[#080331]">{row.volume}</td>
-                  <td className="p-3.5 font-mono">
-                    ₦{formatNgn(Math.round(row.revenue / row.volume))}
-                  </td>
-                  <td className="p-3.5 text-right font-mono font-bold text-[#080331]">
-                    ₦{formatNgn(row.revenue)}
+              {channelBreakdown.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="p-6 text-center text-xs text-[#747679]">
+                    No consultation sessions recorded yet.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                channelBreakdown.map((row) => (
+                  <tr key={row.mode} className="hover:bg-[#f8f3eb]/40 transition">
+                    <td className="p-3.5 font-mono font-semibold">{row.mode}</td>
+                    <td className="p-3.5 font-mono font-bold text-[#080331]">{row.count}</td>
+                    <td className="p-3.5 text-right font-mono font-bold text-[#080331]">
+                      {row.percent}%
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Module 5.2: Biweekly Doctor Payout Ledger Export */}
+      {/* Biweekly Doctor Payout Ledger Export */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-serif text-2xl text-[#080331] font-normal">
-              Biweekly Doctor Payout Ledger (doctor_accrued_fee)
+              Biweekly Doctor Payout Ledger (<code className="font-mono text-lg">doctor_accrued_fee</code>)
             </h3>
             <p className="text-xs text-[#747679]">
-              Practitioner accrued balances queued for biweekly settlement execution.
+              Real practitioner accrued balances calculated from verified Paystack payments.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => alert('Exported Biweekly Payout CSV for 1st/15th Bank Settlement Run.')}
-            className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17]"
+            disabled={payoutLedger.length === 0}
+            onClick={handleExportPayoutCsv}
+            className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] disabled:opacity-40"
           >
             Export Payout Ledger CSV
           </button>
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-hidden">
+        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#e1f4df] text-[#0f3e17] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="p-3.5">Practitioner ID</th>
                 <th className="p-3.5">Clinician Name</th>
-                <th className="p-3.5">Completed Visits</th>
+                <th className="p-3.5">Paid Visits</th>
                 <th className="p-3.5">Ledger Status</th>
                 <th className="p-3.5 text-right">Accrued Payout (NGN)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 text-[#222326]">
-              <tr>
-                <td className="p-3.5 font-mono font-bold">LOC-9941</td>
-                <td className="p-3.5">Dr. Chidi Okafor (MDCN-78320)</td>
-                <td className="p-3.5 font-mono">28</td>
-                <td className="p-3.5"><span className="bg-[#ebf0f8] text-[#4865ff] px-2.5 py-0.5 rounded-full font-semibold text-[10px]">ACCRUED</span></td>
-                <td className="p-3.5 text-right font-mono font-bold">₦{formatNgn(210000)}</td>
-              </tr>
-              <tr>
-                <td className="p-3.5 font-mono font-bold">DOC-1102</td>
-                <td className="p-3.5">Dr. Folake Davies (MDCN-65110)</td>
-                <td className="p-3.5 font-mono">19</td>
-                <td className="p-3.5"><span className="bg-[#ebf0f8] text-[#4865ff] px-2.5 py-0.5 rounded-full font-semibold text-[10px]">ACCRUED</span></td>
-                <td className="p-3.5 text-right font-mono font-bold">₦{formatNgn(198750)}</td>
-              </tr>
+              {payoutLedger.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-xs text-[#747679]">
+                    No clinician payouts accrued yet. Payout balances appear automatically once patient payments succeed.
+                  </td>
+                </tr>
+              ) : (
+                payoutLedger.map((row) => (
+                  <tr key={row.doctor_id} className="hover:bg-[#f8f3eb]/40">
+                    <td className="p-3.5 font-mono font-bold">{row.doctor_public_id}</td>
+                    <td className="p-3.5">
+                      {row.doctor_name}{' '}
+                      <span className="text-[10px] font-mono text-[#747679]">({row.doctor_role})</span>
+                    </td>
+                    <td className="p-3.5 font-mono">{row.consultations_count}</td>
+                    <td className="p-3.5">
+                      <span className="bg-[#ebf0f8] text-[#4865ff] px-2.5 py-0.5 rounded-full font-semibold text-[10px]">
+                        {row.payout_status}
+                      </span>
+                    </td>
+                    <td className="p-3.5 text-right font-mono font-bold">
+                      ₦{formatNgn(row.accrued_naira)}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

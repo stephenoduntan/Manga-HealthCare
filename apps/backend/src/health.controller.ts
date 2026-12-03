@@ -67,6 +67,7 @@ export class HealthController {
     return {
       status: 'ok',
       service: 'manga-healthcare-backend',
+      git_commit: process.env.RENDER_GIT_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA || 'local',
       db_connected: this.prisma.isConnected,
       redis_connected: this.redis?.isConnected ?? false,
       ...report,

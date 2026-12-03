@@ -294,7 +294,16 @@ export default function AdminStaffManagementPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200">
-              {staffList.map((member) => (
+              {staffList.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-xs text-[#747679]">
+                    {isLoading
+                      ? 'Loading admin team accounts...'
+                      : 'No admin team accounts found.'}
+                  </td>
+                </tr>
+              ) : (
+                staffList.map((member) => (
                 <tr key={member.id} className="hover:bg-[#f8f3eb]/40">
                   <td className="p-3.5">
                     <strong className="text-[#080331] block">{member.name}</strong>
@@ -336,7 +345,8 @@ export default function AdminStaffManagementPage() {
                     )}
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </table>
         </div>

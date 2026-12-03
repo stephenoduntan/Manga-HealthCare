@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -8,118 +8,251 @@ import {
   Clock,
   AlertTriangle,
   UserCheck,
-  PhoneCall,
   ShieldCheck,
   CheckCircle2,
   X,
   Plus,
+  RefreshCw,
+  Building2,
+  Stethoscope,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api-client';
 
+interface LiveQueueItem {
+  booking_id: string;
+  patient_id: string;
+  patient_name: string;
+  patient_phone?: string;
+  chief_complaint?: string;
+  enqueued_at?: string;
+  current_position?: number;
+}
+
+interface ActiveConsultationItem {
+  id: string;
+  start_time?: string | null;
+  mode?: string;
+  booking?: {
+    id: string;
+    patient?: { public_id?: string; name?: string };
+    doctor?: { public_id?: string; name?: string };
+  };
+}
+
+interface RecentRegistration {
+  id: string;
+  public_id: string;
+  name: string;
+  email?: string | null;
+  role: string;
+  created_at: string;
+  doctor_profile?: { verification_status: string; specialty: string } | null;
+  partner_profile?: {
+    verification_status: string;
+    facility_name: string;
+    facility_type: string;
+  } | null;
+}
+
+interface LiveOpsResponse {
+  waiting_queue?: {
+    queue_length: number;
+    estimated_wait_minutes: number;
+    is_surge: boolean;
+    items: LiveQueueItem[];
+  };
+  average_wait_seconds?: number;
+  active_consultations_count?: number;
+  active_consultations?: ActiveConsultationItem[];
+  online_clinicians_count?: number;
+  online_clinicians?: any[];
+  surge_alerts?: { active_surge: any; history: any[] };
+  portal_summary?: {
+    total_patients: number;
+    total_doctors: number;
+    verified_doctors: number;
+    pending_doctors: number;
+    total_partners: number;
+    verified_partners: number;
+    pending_partners: number;
+    emergency_redirects_today: number;
+  };
+  recent_registrations?: RecentRegistration[];
+  server_timestamp?: string;
+}
+
+function formatDuration(seconds: number): string {
+  const safe = Math.max(0, Math.round(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export default function AdminOpsPage() {
-  // Live Queue Data
-  const [waitingQueue, setWaitingQueue] = useState([
-    {
-      patientId: 'PAT-48291',
-      patientName: 'Amaka Adeleke',
-      queueType: 'INSTANT_LOBBY',
-      waitTime: '04:12',
-      waitTimeSec: 252,
-      triageCheck: 'CLEARED (0 Red Flags)',
-      assignedSpecialty: 'General Practice',
-    },
-    {
-      patientId: 'PAT-39102',
-      patientName: 'Babatunde Ojo',
-      queueType: 'INSTANT_LOBBY',
-      waitTime: '07:38',
-      waitTimeSec: 458,
-      triageCheck: 'CLEARED (0 Red Flags)',
-      assignedSpecialty: 'General Practice',
-    },
-    {
-      patientId: 'PAT-66120',
-      patientName: 'Halima Yusuf',
-      queueType: 'INSTANT_LOBBY',
-      waitTime: '02:05',
-      waitTimeSec: 125,
-      triageCheck: 'CLEARED (0 Red Flags)',
-      assignedSpecialty: 'General Practice',
-    },
-  ]);
+  const [liveOps, setLiveOps] = useState<LiveOpsResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
-  // Active Consultations
-  const activeConsultations = [
-    {
-      encounterId: 'ENC-2026-0819',
-      patientId: 'PAT-88120',
-      patientName: 'Ngozi Okeke',
-      doctor: 'Dr. Chidi Okafor',
-      doctorId: 'LOC-9941',
-      duration: '11:40',
-      status: 'VIDEO_IN_PROGRESS',
-    },
-    {
-      encounterId: 'ENC-2026-0820',
-      patientId: 'PAT-12093',
-      patientName: 'Tunde Bakare',
-      doctor: 'Dr. Folake Davies',
-      doctorId: 'DOC-1102',
-      duration: '06:15',
-      status: 'EHR_DOCUMENTING',
-    },
-  ];
-
-  // Urgent Locum Dispatch Modal
+  // Urgent Locum Dispatch Modal (clean empty inputs)
   const [isLocumModalOpen, setIsLocumModalOpen] = useState(false);
-  const [locumName, setLocumName] = useState('Dr. Ikenna Madu');
-  const [locumMdcn, setLocumMdcn] = useState('MDCN-84910');
-  const [dispatchSuccess, setDispatchSuccess] = useState(false);
+  const [locumName, setLocumName] = useState('');
+  const [locumPhone, setLocumPhone] = useState('');
+  const [locumEmail, setLocumEmail] = useState('');
+  const [locumMdcn, setLocumMdcn] = useState('');
+  const [locumSpecialty, setLocumSpecialty] = useState('Emergency / General Practice');
+  const [dispatchSubmitting, setDispatchSubmitting] = useState(false);
+  const [dispatchError, setDispatchError] = useState<string | null>(null);
+
+  const fetchLiveOps = useCallback(async () => {
+    const res = await adminApiFetch<LiveOpsResponse>('/api/v1/admin/live-ops');
+    setIsLoading(false);
+    if (!res.ok) {
+      setErrorMessage(res.errorMessage || 'Unable to load live telemetry from backend.');
+      return;
+    }
+    setErrorMessage(null);
+    setLiveOps(res.data || {});
+    setLastUpdated(new Date().toLocaleTimeString());
+  }, []);
+
+  useEffect(() => {
+    void fetchLiveOps();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchLiveOps();
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [fetchLiveOps]);
 
   const handleDispatchLocum = async (e: React.FormEvent) => {
     e.preventDefault();
-    setDispatchSuccess(true);
-    const res = await adminApiFetch('/api/v1/admin/locums/dispatch', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: locumName,
-        phone: '+2348099887766',
-        mdcn_license_number: locumMdcn,
-      }),
-    });
-    const issuedLocumId = res.data?.locum_public_id || 'LOC-7740';
-    setTimeout(() => {
-      setDispatchSuccess(false);
-      setIsLocumModalOpen(false);
-      alert(`Locum ID ${issuedLocumId} issued to ${locumName} (${locumMdcn})! On-call alert sent.`);
-    }, 1000);
+    setDispatchError(null);
+    if (!locumName.trim() || !locumPhone.trim() || !locumMdcn.trim()) {
+      setDispatchError('Locum full name, phone number, and MDCN license are required.');
+      return;
+    }
+
+    setDispatchSubmitting(true);
+    const res = await adminApiFetch<{ locum_public_id?: string; message?: string }>(
+      '/api/v1/admin/locums/dispatch',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          name: locumName.trim(),
+          phone: locumPhone.trim(),
+          email: locumEmail.trim() || undefined,
+          mdcn_license_number: locumMdcn.trim(),
+          specialty: locumSpecialty.trim() || undefined,
+        }),
+      },
+    );
+    setDispatchSubmitting(false);
+
+    if (!res.ok) {
+      setDispatchError(res.errorMessage || 'Failed to dispatch urgent locum.');
+      return;
+    }
+
+    setIsLocumModalOpen(false);
+    setStatusBanner(
+      res.data?.message ||
+        `Locum ID ${res.data?.locum_public_id || ''} dispatched to ${locumName.trim()}.`,
+    );
+    setLocumName('');
+    setLocumPhone('');
+    setLocumEmail('');
+    setLocumMdcn('');
+    void fetchLiveOps();
   };
+
+  const waitingQueue = liveOps?.waiting_queue?.items || [];
+  const activeConsultations = liveOps?.active_consultations || [];
+  const recentRegistrations = liveOps?.recent_registrations || [];
+  const summary = liveOps?.portal_summary || {
+    total_patients: 0,
+    total_doctors: 0,
+    verified_doctors: 0,
+    pending_doctors: 0,
+    total_partners: 0,
+    verified_partners: 0,
+    pending_partners: 0,
+    emergency_redirects_today: 0,
+  };
+  const avgWaitSeconds = liveOps?.average_wait_seconds ?? 0;
+  const activeSurge = liveOps?.surge_alerts?.active_surge;
 
   return (
     <div className="w-full space-y-8">
-      {/* Top Banner & Surge Notification */}
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             PRD Section 4.8 Live Operations
           </span>
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-            Instant Lobby & Clinical Queue Monitor
+            Instant Lobby &amp; Cross-Portal Live Monitor
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
-            Real-time telemetry on waiting times, active video channels, and automated locum surge thresholds.
+            Real-time telemetry synced with Patient, Doctor, and Partner portals
+            {lastUpdated ? ` • Last synced at ${lastUpdated}` : ''}.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsLocumModalOpen(true)}
-          className="bg-[#ff643b] text-white px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-[0_8px_20px_rgba(255,100,59,0.3)] flex items-center justify-center gap-2 active:scale-95 self-start md:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Urgent Locum Dispatch / Issue Locum ID</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <button
+            type="button"
+            onClick={() => void fetchLiveOps()}
+            className="bg-white border border-neutral-200 text-[#080331] px-4 py-3 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] transition inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Refresh Live</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDispatchError(null);
+              setIsLocumModalOpen(true);
+            }}
+            className="bg-[#ff643b] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-[0_8px_20px_rgba(255,100,59,0.3)] flex items-center justify-center gap-2 active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Urgent Locum Dispatch</span>
+          </button>
+        </div>
       </div>
+
+      {errorMessage && (
+        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-[#ff643b] shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {statusBanner && (
+        <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
+          <span>{statusBanner}</span>
+        </div>
+      )}
+
+      {activeSurge && (
+        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b] text-xs text-[#080331] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-5 h-5 text-[#ff643b] shrink-0" />
+            <span>{activeSurge.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsLocumModalOpen(true)}
+            className="px-4 py-1.5 rounded-full bg-[#ff643b] text-white font-semibold shrink-0"
+          >
+            Deploy Locum
+          </button>
+        </div>
+      )}
 
       {/* Operations Telemetry Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -127,8 +260,12 @@ export default function AdminOpsPage() {
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#4865ff]">
             Waiting Queue Depth
           </span>
-          <div className="text-3xl font-serif text-[#080331]">{waitingQueue.length} Patients</div>
-          <p className="text-[11px] text-[#747679]">Triage-cleared and paid</p>
+          <div className="text-3xl font-serif text-[#080331]">
+            {isLoading ? '—' : `${waitingQueue.length} Patient${waitingQueue.length === 1 ? '' : 's'}`}
+          </div>
+          <p className="text-[11px] text-[#747679]">
+            Online Verified Clinicians: {liveOps?.online_clinicians_count ?? 0}
+          </p>
         </div>
 
         <div className="bg-[#e1f4df] p-6 rounded-3xl border border-[#b1dbb8] space-y-1">
@@ -136,7 +273,7 @@ export default function AdminOpsPage() {
             Active Consultations
           </span>
           <div className="text-3xl font-serif text-[#080331]">
-            {activeConsultations.length} Live Calls
+            {isLoading ? '—' : `${activeConsultations.length} Live Call${activeConsultations.length === 1 ? '' : 's'}`}
           </div>
           <p className="text-[11px] text-[#747679]">Doctors currently in session</p>
         </div>
@@ -145,17 +282,69 @@ export default function AdminOpsPage() {
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#ff643b]">
             Average Lobby Wait
           </span>
-          <div className="text-3xl font-serif text-[#080331]">4m 38s</div>
+          <div className="text-3xl font-serif text-[#080331]">
+            {isLoading ? '—' : avgWaitSeconds > 0 ? formatDuration(avgWaitSeconds) : '00:00'}
+          </div>
           <p className="text-[11px] text-[#747679]">Target threshold: &lt; 7 mins</p>
         </div>
 
         <div className="bg-[#ffede8] p-6 rounded-3xl border border-[#ff643b]/20 space-y-1">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#ff643b]">
-            Emergency Diverts
+            Emergency Diverts (Today)
           </span>
-          <div className="text-3xl font-serif text-[#080331]">1 Patient Today</div>
-          <p className="text-[11px] text-[#747679]">Halted & routed to 112</p>
+          <div className="text-3xl font-serif text-[#080331]">
+            {isLoading ? '—' : summary.emergency_redirects_today}
+          </div>
+          <p className="text-[11px] text-[#747679]">Halted &amp; routed to 112 / 767</p>
         </div>
+      </div>
+
+      {/* Live Cross-Portal Registry Telemetry */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-3xl border border-[#efeeeb] flex items-center justify-between">
+          <div>
+            <span className="text-[11px] uppercase tracking-wider font-semibold text-[#747679]">
+              Registered Patients
+            </span>
+            <div className="text-2xl font-serif text-[#080331] mt-1">{summary.total_patients}</div>
+            <p className="text-[11px] text-[#747679]">Patient Portal Accounts</p>
+          </div>
+          <Users className="w-7 h-7 text-[#4865ff]" />
+        </div>
+
+        <Link
+          href="/admin/verifications"
+          className="bg-white p-5 rounded-3xl border border-[#efeeeb] flex items-center justify-between hover:border-[#0a3922]/40 transition"
+        >
+          <div>
+            <span className="text-[11px] uppercase tracking-wider font-semibold text-[#747679]">
+              Clinicians (Verified / Pending)
+            </span>
+            <div className="text-2xl font-serif text-[#080331] mt-1">
+              {summary.verified_doctors} /{' '}
+              <span className="text-[#ff643b]">{summary.pending_doctors} pending</span>
+            </div>
+            <p className="text-[11px] text-[#747679]">Total profiles: {summary.total_doctors}</p>
+          </div>
+          <Stethoscope className="w-7 h-7 text-[#0a3922]" />
+        </Link>
+
+        <Link
+          href="/admin/verifications"
+          className="bg-white p-5 rounded-3xl border border-[#efeeeb] flex items-center justify-between hover:border-[#0a3922]/40 transition"
+        >
+          <div>
+            <span className="text-[11px] uppercase tracking-wider font-semibold text-[#747679]">
+              Partners (Verified / Pending)
+            </span>
+            <div className="text-2xl font-serif text-[#080331] mt-1">
+              {summary.verified_partners} /{' '}
+              <span className="text-[#ff643b]">{summary.pending_partners} pending</span>
+            </div>
+            <p className="text-[11px] text-[#747679]">Total facilities: {summary.total_partners}</p>
+          </div>
+          <Building2 className="w-7 h-7 text-[#ff643b]" />
+        </Link>
       </div>
 
       {/* Live Lobby Waiting Queue Table */}
@@ -166,7 +355,7 @@ export default function AdminOpsPage() {
               Waiting Patients (Instant Queue)
             </h2>
             <p className="text-xs text-[#747679] mt-0.5">
-              Patients waiting for the next available MDCN general practitioner or locum doctor.
+              Patients waiting in real time for the next available MDCN general practitioner or locum doctor.
             </p>
           </div>
           <span className="text-xs bg-[#e1f4df] text-[#0f3e17] px-3 py-1 rounded-full font-semibold">
@@ -174,58 +363,63 @@ export default function AdminOpsPage() {
           </span>
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-hidden">
+        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#f8f3eb] text-[#747679] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="p-3.5">Patient ID</th>
                 <th className="p-3.5">Patient Name</th>
                 <th className="p-3.5">Time in Queue</th>
-                <th className="p-3.5">Triage Safety Status</th>
-                <th className="p-3.5">Specialty</th>
-                <th className="p-3.5 text-right">Ops Action</th>
+                <th className="p-3.5">Triage Status</th>
+                <th className="p-3.5">Chief Complaint</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 text-[#222326]">
-              {waitingQueue.map((item) => {
-                const isOverThreshold = item.waitTimeSec > 420; // 7 minutes
-                return (
-                  <tr key={item.patientId} className="hover:bg-[#f8f3eb]/40 transition">
-                    <td className="p-3.5 font-mono font-bold text-[#080331]">{item.patientId}</td>
-                    <td className="p-3.5 font-medium">{item.patientName}</td>
-                    <td className="p-3.5">
-                      <span
-                        className={`font-mono font-bold ${
-                          isOverThreshold ? 'text-[#ff643b]' : 'text-[#080331]'
-                        }`}
-                      >
-                        {item.waitTime}
-                      </span>
-                      {isOverThreshold && (
-                        <span className="ml-2 text-[10px] bg-[#ffede8] text-[#ff643b] px-2 py-0.5 rounded-full font-semibold">
-                          Surge Alert (&gt;7m)
+              {waitingQueue.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-xs text-[#747679]">
+                    {isLoading
+                      ? 'Loading live instant lobby queue...'
+                      : 'No patients are currently waiting in the instant lobby queue.'}
+                  </td>
+                </tr>
+              ) : (
+                waitingQueue.map((item) => {
+                  const waitSec = item.enqueued_at
+                    ? Math.max(0, Math.round((Date.now() - new Date(item.enqueued_at).getTime()) / 1000))
+                    : 0;
+                  const isOverThreshold = waitSec > 420;
+                  return (
+                    <tr key={item.booking_id} className="hover:bg-[#f8f3eb]/40 transition">
+                      <td className="p-3.5 font-mono font-bold text-[#080331]">{item.patient_id}</td>
+                      <td className="p-3.5 font-medium">{item.patient_name}</td>
+                      <td className="p-3.5">
+                        <span
+                          className={`font-mono font-bold ${
+                            isOverThreshold ? 'text-[#ff643b]' : 'text-[#080331]'
+                          }`}
+                        >
+                          {formatDuration(waitSec)}
                         </span>
-                      )}
-                    </td>
-                    <td className="p-3.5">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0f3e17] bg-[#e1f4df] px-2 py-0.5 rounded-full">
-                        <CheckCircle2 className="w-3 h-3 text-[#31ce01]" />
-                        <span>{item.triageCheck}</span>
-                      </span>
-                    </td>
-                    <td className="p-3.5">{item.assignedSpecialty}</td>
-                    <td className="p-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => alert(`Priority ping sent to available locums for ${item.patientId}`)}
-                        className="text-xs text-[#4865ff] font-semibold hover:underline"
-                      >
-                        Priority Reassign
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                        {isOverThreshold && (
+                          <span className="ml-2 text-[10px] bg-[#ffede8] text-[#ff643b] px-2 py-0.5 rounded-full font-semibold">
+                            Surge Alert (&gt;7m)
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0f3e17] bg-[#e1f4df] px-2 py-0.5 rounded-full">
+                          <CheckCircle2 className="w-3 h-3 text-[#31ce01]" />
+                          <span>CLEARED</span>
+                        </span>
+                      </td>
+                      <td className="p-3.5 text-[#747679]">
+                        {item.chief_complaint || 'General Consultation'}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -236,52 +430,142 @@ export default function AdminOpsPage() {
         <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
           <div>
             <h3 className="font-serif text-2xl text-[#080331] font-normal">
-              Active Video Consultations
+              Active Consultations
             </h3>
             <p className="text-xs text-[#747679] mt-0.5">
-              Live WebRTC rooms currently connected between patient and physician.
+              Live encounters currently active between patients and verified clinicians.
             </p>
           </div>
           <span className="text-xs font-mono font-semibold text-[#0f3e17]">
-            {activeConsultations.length} Active Encounters
+            {activeConsultations.length} Active
           </span>
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-hidden">
+        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#ebf0f8] text-[#080331] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
-                <th className="p-3.5">Encounter ID</th>
+                <th className="p-3.5">Consultation ID</th>
                 <th className="p-3.5">Patient</th>
                 <th className="p-3.5">Attending Physician</th>
-                <th className="p-3.5">Call Duration</th>
-                <th className="p-3.5">Encounter Phase</th>
-                <th className="p-3.5 text-right">Security Monitor</th>
+                <th className="p-3.5">Started At</th>
+                <th className="p-3.5">Mode</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 text-[#222326]">
-              {activeConsultations.map((call) => (
-                <tr key={call.encounterId} className="hover:bg-[#f8f3eb]/40 transition">
-                  <td className="p-3.5 font-mono font-bold text-[#080331]">{call.encounterId}</td>
-                  <td className="p-3.5">
-                    <strong>{call.patientName}</strong>
-                    <span className="block font-mono text-[10px] text-[#747679]">{call.patientId}</span>
-                  </td>
-                  <td className="p-3.5">
-                    <strong>{call.doctor}</strong>
-                    <span className="block font-mono text-[10px] text-[#747679]">{call.doctorId}</span>
-                  </td>
-                  <td className="p-3.5 font-mono">{call.duration}</td>
-                  <td className="p-3.5">
-                    <span className="text-[10px] bg-[#e1f4df] text-[#0f3e17] px-2 py-0.5 rounded-full font-semibold">
-                      {call.status}
-                    </span>
-                  </td>
-                  <td className="p-3.5 text-right font-mono text-[10px] text-[#31ce01]">
-                    ● Encrypted TLS
+              {activeConsultations.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-xs text-[#747679]">
+                    {isLoading
+                      ? 'Checking active consultation rooms...'
+                      : 'No live consultation sessions are active right now.'}
                   </td>
                 </tr>
-              ))}
+              ) : (
+                activeConsultations.map((call) => (
+                  <tr key={call.id} className="hover:bg-[#f8f3eb]/40 transition">
+                    <td className="p-3.5 font-mono font-bold text-[#080331]">
+                      {call.id.slice(0, 8)}...
+                    </td>
+                    <td className="p-3.5">
+                      <strong>{call.booking?.patient?.name || 'Patient'}</strong>
+                      <span className="block font-mono text-[10px] text-[#747679]">
+                        {call.booking?.patient?.public_id || '—'}
+                      </span>
+                    </td>
+                    <td className="p-3.5">
+                      <strong>{call.booking?.doctor?.name || 'Clinician'}</strong>
+                      <span className="block font-mono text-[10px] text-[#747679]">
+                        {call.booking?.doctor?.public_id || '—'}
+                      </span>
+                    </td>
+                    <td className="p-3.5 font-mono">
+                      {call.start_time ? new Date(call.start_time).toLocaleTimeString() : '—'}
+                    </td>
+                    <td className="p-3.5">
+                      <span className="text-[10px] bg-[#e1f4df] text-[#0f3e17] px-2 py-0.5 rounded-full font-semibold">
+                        {call.mode || 'VIDEO'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Live Cross-Portal Registrations Feed */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5">
+        <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
+          <div>
+            <h3 className="font-serif text-2xl text-[#080331] font-normal">
+              Recent Cross-Portal Registrations
+            </h3>
+            <p className="text-xs text-[#747679] mt-0.5">
+              Latest Patient, Doctor, and Partner signups captured in real time from the web and mobile portals.
+            </p>
+          </div>
+          <Activity className="w-5 h-5 text-[#4865ff]" />
+        </div>
+
+        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#f8f3eb] text-[#747679] uppercase text-[11px] font-semibold">
+              <tr>
+                <th className="p-3.5">Public ID</th>
+                <th className="p-3.5">Name / Facility</th>
+                <th className="p-3.5">Portal Role</th>
+                <th className="p-3.5">Email</th>
+                <th className="p-3.5">Verification</th>
+                <th className="p-3.5 text-right">Registered</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-200">
+              {recentRegistrations.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-8 text-center text-xs text-[#747679]">
+                    {isLoading
+                      ? 'Loading recent portal registrations...'
+                      : 'No portal registrations recorded yet.'}
+                  </td>
+                </tr>
+              ) : (
+                recentRegistrations.map((u) => {
+                  const verStatus =
+                    u.doctor_profile?.verification_status ||
+                    u.partner_profile?.verification_status ||
+                    'ACTIVE';
+                  return (
+                    <tr key={u.id} className="hover:bg-[#f8f3eb]/40">
+                      <td className="p-3.5 font-mono font-bold text-[#080331]">{u.public_id}</td>
+                      <td className="p-3.5 font-medium">
+                        {u.partner_profile?.facility_name || u.name}
+                      </td>
+                      <td className="p-3.5">
+                        <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-[#ebf0f8] text-[#4865ff] font-semibold">
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="p-3.5 text-[#747679]">{u.email || '—'}</td>
+                      <td className="p-3.5">
+                        <span
+                          className={`text-[10px] px-2.5 py-0.5 rounded-full font-semibold ${
+                            verStatus === 'PENDING'
+                              ? 'bg-[#ffede8] text-[#ff643b]'
+                              : 'bg-[#e1f4df] text-[#0f3e17]'
+                          }`}
+                        >
+                          {verStatus}
+                        </span>
+                      </td>
+                      <td className="p-3.5 text-right font-mono text-[11px] text-[#747679]">
+                        {new Date(u.created_at).toLocaleString()}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -290,7 +574,7 @@ export default function AdminOpsPage() {
       {/* Urgent Locum Dispatch Modal */}
       {isLocumModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl relative border border-neutral-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl relative border border-neutral-200">
             <button
               type="button"
               onClick={() => setIsLocumModalOpen(false)}
@@ -304,43 +588,87 @@ export default function AdminOpsPage() {
                 Surge Protection
               </span>
               <h3 className="font-serif text-2xl text-[#080331] font-normal mt-2">
-                Urgent Locum Dispatch & ID Issuance
+                Urgent Locum Dispatch &amp; ID Issuance
               </h3>
               <p className="text-xs text-[#747679] mt-1">
-                PRD Section 4.8: Instantly activate verified backup locum physicians to reduce lobby wait times below 7 minutes.
+                Activate an MDCN-licensed locum physician and issue a live <code className="font-mono">LOC-XXXX</code> session credential.
               </p>
             </div>
+
+            {dispatchError && (
+              <div className="p-3 rounded-xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331]">
+                {dispatchError}
+              </div>
+            )}
 
             <form onSubmit={handleDispatchLocum} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                  Locum Physician Name
+                  Locum Physician Name *
                 </label>
                 <input
                   type="text"
                   value={locumName}
                   onChange={(e) => setLocumName(e.target.value)}
+                  placeholder="e.g. Dr. Ikenna Madu"
                   className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#4865ff] bg-[#f8f3eb]/20"
                   required
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                  MDCN License Folio
-                </label>
-                <input
-                  type="text"
-                  value={locumMdcn}
-                  onChange={(e) => setLocumMdcn(e.target.value)}
-                  className="w-full text-sm font-mono border border-neutral-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#4865ff] bg-[#f8f3eb]/20 font-bold"
-                  required
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
+                    Phone Number *
+                  </label>
+                  <input
+                    type="tel"
+                    value={locumPhone}
+                    onChange={(e) => setLocumPhone(e.target.value)}
+                    placeholder="+2348012345678"
+                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
+                    Official Email
+                  </label>
+                  <input
+                    type="email"
+                    value={locumEmail}
+                    onChange={(e) => setLocumEmail(e.target.value)}
+                    placeholder="doctor@clinic.ng"
+                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
+                  />
+                </div>
               </div>
 
-              <div className="p-3 bg-[#e1f4df] rounded-xl border border-[#b1dbb8] text-xs text-[#0f3e17]">
-                <strong>Assigned Temporary Locum ID:</strong> <span className="font-mono font-bold">LOC-7740</span>
-                <p className="text-[11px] mt-0.5">Authorizes instant access to patient lobby queue for 12 hours.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
+                    MDCN License Folio *
+                  </label>
+                  <input
+                    type="text"
+                    value={locumMdcn}
+                    onChange={(e) => setLocumMdcn(e.target.value)}
+                    placeholder="MDCN-XXXXX"
+                    className="w-full text-sm font-mono border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20 font-bold"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
+                    Specialty
+                  </label>
+                  <input
+                    type="text"
+                    value={locumSpecialty}
+                    onChange={(e) => setLocumSpecialty(e.target.value)}
+                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -353,10 +681,10 @@ export default function AdminOpsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={dispatchSuccess}
-                  className="bg-[#ff643b] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-xs"
+                  disabled={dispatchSubmitting}
+                  className="bg-[#ff643b] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-xs disabled:opacity-50"
                 >
-                  {dispatchSuccess ? 'Dispatching...' : 'Authorize & Dispatch Locum'}
+                  {dispatchSubmitting ? 'Dispatching...' : 'Authorize & Dispatch Locum'}
                 </button>
               </div>
             </form>

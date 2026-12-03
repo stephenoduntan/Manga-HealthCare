@@ -194,7 +194,16 @@ export class TriageService {
       try {
         const logs = await this.prisma.emergencyRedirectLog.findMany({
           orderBy: { timestamp: 'desc' },
-          include: { patient: true },
+          include: {
+            patient: {
+              select: {
+                id: true,
+                public_id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
         });
         if (logs.length > 0) return logs;
       } catch (err: any) {

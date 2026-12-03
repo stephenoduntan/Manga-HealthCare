@@ -88,4 +88,34 @@ describe('Admin & Partners Modules (MDCN Approval, Locum ID & Partner Lookup)', 
     const alerts = adminService.getQueueAlerts();
     expect(alerts).toBeDefined();
   });
+
+  it('should return real-time live-ops summary, empty bookings list, and zero-default analytics when DB is disconnected', async () => {
+    const liveOps = await adminService.getLiveOps();
+    expect(liveOps.portal_summary).toEqual({
+      total_patients: 0,
+      total_doctors: 0,
+      verified_doctors: 0,
+      pending_doctors: 0,
+      total_partners: 0,
+      verified_partners: 0,
+      pending_partners: 0,
+      emergency_redirects_today: 0,
+    });
+    expect(Array.isArray(liveOps.recent_registrations)).toBe(true);
+    expect(typeof liveOps.average_wait_seconds).toBe('number');
+    expect(liveOps.server_timestamp).toBeTruthy();
+
+    const bookings = await adminService.getBookingsForInspection('PAT-1001');
+    expect(bookings).toEqual([]);
+
+    const analytics = await adminService.getAnalytics();
+    expect(analytics.gross_revenue_naira).toBe(0);
+    expect(analytics.biweekly_doctor_payouts_naira).toBe(0);
+    expect(analytics.platform_net_naira).toBe(0);
+    expect(analytics.average_doctor_rating).toBeNull();
+    expect(Array.isArray(analytics.channel_breakdown)).toBe(true);
+    expect(analytics.channel_breakdown).toHaveLength(3);
+    expect(analytics.doctor_payout_ledger).toEqual([]);
+    expect(analytics.portal_summary.patients).toBe(0);
+  });
 });

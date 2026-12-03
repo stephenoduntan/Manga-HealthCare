@@ -83,12 +83,13 @@ export default function DoctorAuthPage() {
     });
 
     if (!checkRes.ok) {
-      setIsSubmitting(false);
-      setErrorMessage(checkRes.errorMessage || 'Unable to check clinician account status.');
-      return;
-    }
-
-    if (checkRes.data && !checkRes.data.can_proceed) {
+      if (checkRes.status !== 404) {
+        setIsSubmitting(false);
+        setErrorMessage(checkRes.errorMessage || 'Unable to check clinician account status.');
+        return;
+      }
+      // Graceful fallback if deployed backend hasn't exposed /check-account yet
+    } else if (checkRes.data && !checkRes.data.can_proceed) {
       setIsSubmitting(false);
       setErrorMessage(
         checkRes.data.message ||
@@ -121,6 +122,11 @@ export default function DoctorAuthPage() {
 
     if (!res.ok) {
       setErrorMessage(res.errorMessage || 'Failed to dispatch clinician OTP.');
+      if (res.status === 409) {
+        setSuggestSwitchFlow('LOGIN');
+      } else if (res.status === 404) {
+        setSuggestSwitchFlow('SIGNUP');
+      }
       return;
     }
 
