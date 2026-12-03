@@ -95,7 +95,7 @@ export default function AdminDisputesPage() {
           : b
       )
     );
-    alert(`Paystack/Flutterwave refund issued for ${bookingId} and recorded in audit_log.`);
+    alert(`Paystack refund issued for ${bookingId} and recorded in audit_log.`);
   };
 
   const handleReassign = async (bookingId: string) => {
@@ -138,7 +138,7 @@ export default function AdminDisputesPage() {
           Universal Booking &amp; Payment Inspection
         </h1>
         <p className="text-xs sm:text-sm text-[#747679] mt-1">
-          Search by Booking ID, Patient ID, Doctor ID, or Paystack/Flutterwave provider_reference to inspect session telemetry and resolve disputes.
+          Search by Booking ID, Patient ID, Doctor ID, or Paystack provider_reference to inspect session telemetry and resolve disputes.
         </p>
       </div>
 
@@ -150,7 +150,7 @@ export default function AdminDisputesPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Booking ID (BKG-...), Patient ID (PAT-...), Doctor ID (DOC-/LOC-...), or Paystack/Flutterwave provider_reference..."
+            placeholder="Search Booking ID (BKG-...), Patient ID (PAT-...), Doctor ID (DOC-/LOC-...), or Paystack provider_reference..."
             className="w-full text-xs sm:text-sm font-mono border border-neutral-200 rounded-2xl pl-11 pr-4 py-3.5 bg-[#f8f3eb]/30 focus:outline-none focus:border-[#4865ff]"
           />
         </div>

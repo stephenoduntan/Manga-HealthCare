@@ -15,13 +15,15 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   constructor(private configService: ConfigService) {}
 
   async onModuleInit() {
-    const redisUrl = this.configService.get<string>('REDIS_URL');
+    const rawUrl = this.configService.get<string>('REDIS_URL');
+    const redisUrl = rawUrl?.trim().replace(/^['"]+|['"]+$/g, '');
     if (redisUrl && !redisUrl.includes('localhost:6379')) {
       try {
         this.client = new Redis(redisUrl, {
           lazyConnect: true,
-          maxRetriesPerRequest: 1,
-          connectTimeout: 2000,
+          maxRetriesPerRequest: 3,
+          connectTimeout: 10000,
+          ...(redisUrl.startsWith('rediss://') ? { tls: {} } : {}),
         });
 
         await this.client.connect();
@@ -35,6 +37,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     } else {
       this.logger.log('Using in-memory store for OTP & Queue state (development/testing mode).');
     }
+  }
+
+  get isConnected(): boolean {
+    return this.isRedisConnected;
   }
 
   async onModuleDestroy() {

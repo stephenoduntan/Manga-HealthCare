@@ -39,7 +39,7 @@ export default function MobileCheckoutScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Consultation Checkout</Text>
-      <Text style={styles.subtitle}>Paystack & Flutterwave Secure Payment</Text>
+      <Text style={styles.subtitle}>Paystack Secure NGN Checkout</Text>
 
       {/* Pricing Summary Card */}
       <View style={styles.pricingCard}>

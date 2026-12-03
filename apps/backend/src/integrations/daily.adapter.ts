@@ -12,9 +12,14 @@ export class DailyAdapter {
 
   constructor(private readonly configService: ConfigService) {}
 
+  isConfigured(): boolean {
+    const apiKey = this.configService.get<string>('DAILY_API_KEY')?.trim();
+    return Boolean(apiKey && apiKey !== '...' && !apiKey.startsWith('mock_'));
+  }
+
   async createRoom(roomName: string, ttlMinutes = 90): Promise<{ room_name: string; room_url: string; live: boolean }> {
     const apiKey = this.configService.get<string>('DAILY_API_KEY');
-    const domain = this.configService.get<string>('DAILY_DOMAIN') || 'manga-healthcare';
+    const domain = this.configService.get<string>('DAILY_DOMAIN') || 'mangahealthcare';
     const fallbackUrl = `https://${domain}.daily.co/${roomName}`;
 
     if (!apiKey || apiKey === '...') {

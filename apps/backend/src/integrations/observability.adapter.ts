@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import * as Sentry from '@sentry/node';
 
 const SENSITIVE_KEYS = new Set([
   'otp',
@@ -18,13 +19,44 @@ const SENSITIVE_KEYS = new Set([
 ]);
 
 /**
- * Observability adapter for Sentry (PHI/PII scrubbed) and Better Stack Logtail structured logging.
+ * Observability adapter for Sentry (@sentry/node, PHI/PII scrubbed).
  */
 @Injectable()
 export class ObservabilityAdapter {
   private readonly logger = new Logger(ObservabilityAdapter.name);
+  private readonly sentryEnabled: boolean;
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(private readonly configService: ConfigService) {
+    const dsn = this.configService.get<string>('SENTRY_DSN')?.trim();
+    if (dsn && dsn.startsWith('https://')) {
+      Sentry.init({
+        dsn,
+        environment: this.configService.get<string>('NODE_ENV') || 'production',
+        tracesSampleRate: 0.2,
+        beforeSend: (event) => {
+          delete event.user;
+          if (event.request) {
+            delete event.request.cookies;
+            delete event.request.headers;
+          }
+          if (event.extra) {
+            event.extra = this.scrubPhi(event.extra) as Record<string, unknown>;
+          }
+          if (event.contexts) {
+            event.contexts = this.scrubPhi(event.contexts) as typeof event.contexts;
+          }
+          return event;
+        },
+      });
+      this.sentryEnabled = true;
+    } else {
+      this.sentryEnabled = false;
+    }
+  }
+
+  isSentryConfigured(): boolean {
+    return this.sentryEnabled;
+  }
 
   scrubPhi(payload: unknown): unknown {
     if (!payload || typeof payload !== 'object') {
@@ -48,18 +80,13 @@ export class ObservabilityAdapter {
   }
 
   async captureException(error: Error, context?: Record<string, unknown>): Promise<void> {
-    const dsn = this.configService.get<string>('SENTRY_DSN');
-    const safeContext = this.scrubPhi(context);
-    if (!dsn) {
+    const safeContext = this.scrubPhi(context) as Record<string, unknown> | undefined;
+    if (!this.sentryEnabled) {
       this.logger.error(`[SENTRY_SANDBOX] ${error.message}`, JSON.stringify(safeContext));
       return;
     }
 
-    await this.streamLog('ERROR', error.message, {
-      stack: error.stack,
-      sentry_dsn_configured: true,
-      context: safeContext,
-    });
+    Sentry.captureException(error, { extra: safeContext });
   }
 
   async streamLog(
@@ -67,30 +94,15 @@ export class ObservabilityAdapter {
     message: string,
     meta?: Record<string, unknown>,
   ): Promise<void> {
-    const token = this.configService.get<string>('BETTERSTACK_SOURCE_TOKEN');
-    const event = {
-      dt: new Date().toISOString(),
-      level,
-      service: 'manga-healthcare-backend',
-      message,
-      meta: this.scrubPhi(meta),
-    };
-
-    if (!token) {
-      return;
-    }
-
-    try {
-      await fetch('https://in.logs.betterstack.com', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(event),
+    const safeMeta = this.scrubPhi(meta) as Record<string, unknown> | undefined;
+    if (this.sentryEnabled && (level === 'ERROR' || level === 'TRIAGE_ALERT')) {
+      Sentry.captureMessage(`[${level}] ${message}`, {
+        level: level === 'ERROR' ? 'error' : 'warning',
+        extra: safeMeta,
       });
-    } catch (err: any) {
-      this.logger.warn(`Better Stack log stream failed: ${err?.message}`);
+    }
+    if (level === 'TRIAGE_ALERT') {
+      this.logger.warn(`[${level}] ${message} ${safeMeta ? JSON.stringify(safeMeta) : ''}`);
     }
   }
 }

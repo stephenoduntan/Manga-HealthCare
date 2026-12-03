@@ -76,6 +76,7 @@ export class PaymentsService {
     return {
       booking_id: bookingId,
       doctor_id: booking?.doctor_id || null,
+      patient_email: booking?.patient?.email || null,
       is_followup: isFollowup,
       total_amount: totalAmount,
       platform_commission: platformCommission,
@@ -87,9 +88,10 @@ export class PaymentsService {
    * Initializes a Paystack or Flutterwave payment session
    */
   async initializePayment(dto: InitializePaymentDto) {
+    const provider = dto.provider || PaymentProvider.PAYSTACK;
     const feeSplit = await this.calculateFeeAndSplit(dto.booking_id);
 
-    const reference = `manga_${dto.provider.toLowerCase()}_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const reference = `manga_${provider.toLowerCase()}_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const paymentId = crypto.randomUUID();
 
     let paymentRecord: any = null;
@@ -105,7 +107,7 @@ export class PaymentsService {
             platform_commission: feeSplit.platform_commission,
             doctor_accrued_fee: feeSplit.doctor_accrued_fee,
             payout_cycle_status: PayoutCycleStatus.ACCRUED,
-            provider: dto.provider,
+            provider,
             provider_reference: reference,
             status: PaymentRecordStatus.PENDING,
           },
@@ -124,7 +126,7 @@ export class PaymentsService {
         platform_commission: feeSplit.platform_commission,
         doctor_accrued_fee: feeSplit.doctor_accrued_fee,
         payout_cycle_status: PayoutCycleStatus.ACCRUED,
-        provider: dto.provider,
+        provider,
         provider_reference: reference,
         status: PaymentRecordStatus.PENDING,
         created_at: new Date(),
@@ -134,11 +136,11 @@ export class PaymentsService {
 
     // Generate Hosted Checkout URL via Gateway Adapter
     let checkoutUrl =
-      dto.provider === PaymentProvider.PAYSTACK
+      provider === PaymentProvider.PAYSTACK
         ? `https://checkout.paystack.com/${reference}`
         : `https://checkout.flutterwave.com/v3/hosted/pay/${reference}`;
 
-    if (dto.provider === PaymentProvider.PAYSTACK && this.paystackAdapter) {
+    if (provider === PaymentProvider.PAYSTACK && this.paystackAdapter) {
       const normalizedChannel =
         dto.channel === 'TRANSFER' || dto.channel === 'BANK_TRANSFER'
           ? 'bank_transfer'
@@ -146,14 +148,14 @@ export class PaymentsService {
           ? 'ussd'
           : 'card';
       const psInit = await this.paystackAdapter.initializeTransaction({
-        email: 'patient@mangahealthcare.com',
+        email: feeSplit.patient_email || 'patient@mangahealthcare.com',
         amountNaira: feeSplit.total_amount,
         reference,
         channels: dto.channel ? [normalizedChannel] : ['card', 'bank_transfer', 'ussd'],
         metadata: { booking_id: dto.booking_id, is_followup: dto.is_followup ?? feeSplit.is_followup },
       });
       checkoutUrl = psInit.authorization_url;
-    } else if (dto.provider === PaymentProvider.FLUTTERWAVE && this.flutterwaveAdapter) {
+    } else if (provider === PaymentProvider.FLUTTERWAVE && this.flutterwaveAdapter) {
       const flwOption =
         dto.channel === 'TRANSFER' || dto.channel === 'BANK_TRANSFER'
           ? 'banktransfer'
@@ -161,7 +163,7 @@ export class PaymentsService {
           ? 'ussd'
           : 'card';
       const flwInit = await this.flutterwaveAdapter.initializePayment({
-        email: 'patient@mangahealthcare.com',
+        email: feeSplit.patient_email || 'patient@mangahealthcare.com',
         phone: '+2348000000000',
         name: 'Manga Patient',
         amountNaira: feeSplit.total_amount,
@@ -172,12 +174,12 @@ export class PaymentsService {
     }
 
     this.logger.log(
-      `[PAYMENT INIT] Provider: ${dto.provider} | Ref: ${reference} | Amount: ₦${feeSplit.total_amount} (Doctor: ₦${feeSplit.doctor_accrued_fee}, Platform: ₦${feeSplit.platform_commission})`,
+      `[PAYMENT INIT] Provider: ${provider} | Ref: ${reference} | Amount: ₦${feeSplit.total_amount} (Doctor: ₦${feeSplit.doctor_accrued_fee}, Platform: ₦${feeSplit.platform_commission})`,
     );
 
     return {
       success: true,
-      provider: dto.provider,
+      provider,
       reference,
       checkout_url: checkoutUrl,
       amount_naira: feeSplit.total_amount,

@@ -21,6 +21,8 @@ import { PartnersService } from './partners/partners.service';
 import { AdminService } from './admin/admin.service';
 import { TriageService } from './triage/triage.service';
 import { QueueService } from './bookings/queue.service';
+import { S3Adapter } from './integrations/s3.adapter';
+import { StorageService } from './common/storage/storage.service';
 
 describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulfillment', () => {
   let authService: AuthService;
@@ -219,5 +221,81 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
     });
     expect(subRes.success).toBe(true);
     expect(subRes.contact_id).toBeDefined();
+  });
+
+  it('S3Adapter should parse Cloudflare R2 URL and flag missing access keys cleanly', async () => {
+    const mockConfig = {
+      get: (key: string) => {
+        const map: Record<string, string> = {
+          CLOUDFLARE_REGION: 'Western Europe (WEUR)',
+          CLOUDFLARE_R2_BUCKET: 'https://3c084310b9e0970320c33d0e1d9eead3.r2.cloudflarestorage.com/manga-healthcare-s3',
+        };
+        return map[key];
+      },
+    } as unknown as ConfigService;
+
+    const r2NoKeys = new S3Adapter(mockConfig, new StorageService());
+    const statusNoKeys = r2NoKeys.getConfigurationStatus();
+    expect(statusNoKeys.configured).toBe(false);
+    expect(statusNoKeys.bucket).toBe('manga-healthcare-s3');
+    expect(statusNoKeys.endpoint).toBe('https://3c084310b9e0970320c33d0e1d9eead3.r2.cloudflarestorage.com');
+    expect(statusNoKeys.warning).toContain('CLOUDFLARE_R2_ACCESS_KEY_ID');
+
+    const mockConfigWithKeys = {
+      get: (key: string) => {
+        const map: Record<string, string> = {
+          CLOUDFLARE_REGION: 'Western Europe (WEUR)',
+          CLOUDFLARE_R2_BUCKET: 'https://3c084310b9e0970320c33d0e1d9eead3.r2.cloudflarestorage.com/manga-healthcare-s3',
+          CLOUDFLARE_R2_ACCESS_KEY_ID: 'r2_access_key_test',
+          CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'r2_secret_key_test',
+        };
+        return map[key];
+      },
+    } as unknown as ConfigService;
+
+    const r2Ready = new S3Adapter(mockConfigWithKeys, new StorageService());
+    expect(r2Ready.getConfigurationStatus().configured).toBe(true);
+    expect(r2Ready.getConfigurationStatus().provider).toBe('cloudflare-r2');
+  });
+
+  it('FcmAdapter should detect Web App ID (1:...) misconfiguration and fall back gracefully', async () => {
+    const fcm = new FcmAdapter({
+      get: (key: string) => (key === 'FIREBASE_PROJECT_ID' ? '1:731417266606:web:0f4e4ccd3ca9a51ea0203f' : undefined),
+    } as unknown as ConfigService);
+
+    const status = fcm.getConfigurationStatus();
+    expect(status.configured).toBe(false);
+    expect(status.warning).toContain('Web App ID');
+
+    const res = await fcm.sendPush({ token: 'dev_token', title: 'Test', body: 'Hello' });
+    expect(res.delivered).toBe(true);
+    expect(res.live).toBe(false);
+  });
+
+  it('NotificationsService.dispatchOtp should fall back to Resend email when SMS provider is absent and user has email', async () => {
+    const mockResend = {
+      isConfigured: () => true,
+      isDomainVerified: () => true,
+      resolveFromAddress: () => 'Manga Healthcare <no-reply@mail.mangahealthcare.com>',
+      sendEmail: jest.fn().mockResolvedValue({
+        delivered: true,
+        live: true,
+        emailId: 'email_otp_123',
+        fromUsed: 'Manga Healthcare <no-reply@mail.mangahealthcare.com>',
+      }),
+    } as unknown as ResendAdapter;
+
+    const svc = new NotificationsService(
+      {} as TermiiAdapter,
+      mockResend,
+      {} as FcmAdapter,
+      { get: () => undefined } as unknown as ConfigService,
+    );
+
+    const report = await svc.dispatchOtp('+2348031234567', '654321', '+2348031234567', 'patient@mangahealthcare.com');
+    expect(report.channel).toBe('EMAIL');
+    expect(report.provider).toBe('resend');
+    expect(report.live_delivered).toBe(true);
+    expect((mockResend.sendEmail as jest.Mock).mock.calls.length).toBe(1);
   });
 });

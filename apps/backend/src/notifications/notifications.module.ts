@@ -92,7 +92,7 @@ export class NotificationsService {
       };
     }
 
-    if (targetPhone) {
+    if (targetPhone && this.configService.get<string>('TERMII_API_KEY')?.trim()) {
       const res = await this.termii.sendOtp(targetPhone, otp);
       return {
         channel: res.live ? 'SMS' : 'SANDBOX',
@@ -106,11 +106,16 @@ export class NotificationsService {
     }
 
     if (targetEmail) {
+      const otpTemplateId = this.configService.get<string>('RESEND_OTP_TEMPLATE_ID')?.trim();
       const attemptHash = crypto.createHash('sha256').update(`${targetEmail}:${otp}`).digest('hex').slice(0, 16);
       const res = await this.resend.sendEmail({
         to: targetEmail,
         subject: 'Your Manga Healthcare OTP Verification Code',
-        html: `<p>Your 6-digit verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>`,
+        ...(otpTemplateId
+          ? { template: { id: otpTemplateId, variables: { otp, expires_minutes: 10 } } }
+          : {
+              html: `<p>Your 6-digit verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>`,
+            }),
         idempotencyKey: `otp-email/${attemptHash}`,
         tags: [{ name: 'category', value: 'otp_verification' }],
         purpose: 'app',
@@ -122,6 +127,17 @@ export class NotificationsService {
         live_delivered: res.live && res.delivered,
         email_id: res.emailId,
         from_address: res.fromUsed,
+      };
+    }
+
+    if (targetPhone) {
+      return {
+        channel: 'SANDBOX',
+        provider: 'sandbox',
+        provider_configured: false,
+        live_delivered: false,
+        missing_provider_note:
+          'SMS OTP requires an external SMS provider (e.g., Termii) or a linked email for Resend delivery; using sandbox OTP.',
       };
     }
 

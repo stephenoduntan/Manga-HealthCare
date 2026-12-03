@@ -39,3 +39,16 @@ try {
     throw err;
   }
 }
+
+if (
+  !prismaOnly &&
+  process.env.DATABASE_URL &&
+  !process.env.DATABASE_URL.includes('localhost') &&
+  fs.existsSync(path.join(backendDir, 'prisma', 'migrations'))
+) {
+  try {
+    run('npx prisma migrate deploy', backendDir);
+  } catch (err) {
+    console.warn(`[prepare-build] Skipping automatic prisma migrate deploy (${err?.message}).`);
+  }
+}

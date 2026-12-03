@@ -36,3 +36,6 @@ apps/backend/uploads/
 # Expo
 .expo/
 web-build/
+
+# Sentry Config File
+.env.sentry-build-plugin

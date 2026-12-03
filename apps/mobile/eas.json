@@ -1,0 +1,39 @@
+{
+  "cli": {
+    "version": ">= 14.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://manga-healthcare.onrender.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://ae7bb4dbb3719be4043aef4236fa6c40@o4512494638661632.ingest.de.sentry.io/4512538674004048"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://manga-healthcare.onrender.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://ae7bb4dbb3719be4043aef4236fa6c40@o4512494638661632.ingest.de.sentry.io/4512538674004048"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://manga-healthcare.onrender.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://ae7bb4dbb3719be4043aef4236fa6c40@o4512494638661632.ingest.de.sentry.io/4512538674004048"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

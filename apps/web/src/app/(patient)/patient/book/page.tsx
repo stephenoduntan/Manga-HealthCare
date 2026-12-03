@@ -38,7 +38,7 @@ export default function PatientBookPage() {
   // 1 = Emergency Triage Checklist & Ambiguity Check
   // 1.5 = Ambulance Redirect Screen (if triage halted)
   // 2 = Consultation Mode (Talk to Doctor Now vs Scheduled Slot)
-  // 3 = Paystack / Flutterwave Checkout Modal / Screen
+  // 3 = Paystack Checkout Modal / Screen
   const [step, setStep] = useState<1 | 1.5 | 2 | 3>(1);
 
   const [triageClearanceToken, setTriageClearanceToken] = useState<string | null>(null);
@@ -564,7 +564,7 @@ export default function PatientBookPage() {
         </div>
       )}
 
-      {/* STEP 3: Paystack / Flutterwave Checkout Modal / Screen */}
+      {/* STEP 3: Paystack Checkout Modal / Screen */}
       {step === 3 && (
         <div className="bg-white rounded-3xl p-6 sm:p-10 border border-[#efeeeb] shadow-[0_16px_36px_rgba(75,68,57,0.08)] space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-neutral-100 gap-4">
@@ -573,7 +573,7 @@ export default function PatientBookPage() {
                 Step 3: Secure Settlement
               </span>
               <h2 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-                Paystack / Flutterwave Payment Gateway
+                Paystack Payment Gateway
               </h2>
               <p className="text-xs text-[#747679] mt-1">
                 Encrypted with 256-bit TLS. Funds held in escrow until consultation commences.

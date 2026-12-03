@@ -12,6 +12,11 @@ export class PaystackAdapter {
 
   constructor(private readonly configService: ConfigService) {}
 
+  isConfigured(): boolean {
+    const secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY')?.trim();
+    return Boolean(secretKey && !secretKey.includes('...') && !secretKey.includes('_mock_'));
+  }
+
   async initializeTransaction(params: {
     email: string;
     amountNaira: number;
