@@ -38,6 +38,7 @@ export class AdminService {
   private memoryPendingDoctors = new Map<string, any>();
   private memoryPendingPartners = new Map<string, any>();
   private memoryAdminStaff = new Map<string, any>();
+  private memoryOnboardedUsers = new Map<string, any>();
 
   constructor(
     private prisma: PrismaService,
@@ -1111,5 +1112,645 @@ export class AdminService {
     if (body.permissions) mem.permissions = body.permissions;
     if (body.is_active !== undefined) mem.is_active = body.is_active;
     return { success: true, admin_profile: mem };
+  }
+
+  /**
+   * Direct multi-role user onboarding from Admin Back-Office
+   */
+  async onboardUser(
+    adminUserId: string,
+    body: {
+      role: 'PATIENT' | 'DOCTOR' | 'THERAPIST' | 'LOCUM' | 'PARTNER';
+      name: string;
+      email?: string;
+      phone: string;
+      location_state?: string;
+      location_city?: string;
+      send_invite_email?: boolean;
+      mdcn_license_number?: string;
+      specialty?: string;
+      medical_degree_details?: string;
+      years_experience?: number;
+      consultation_fee?: number;
+      followup_fee?: number;
+      pre_verify?: boolean;
+      facility_name?: string;
+      facility_type?: 'PHARMACY' | 'DIAGNOSTIC_LAB' | 'REFERRAL_CLINIC';
+      license_number?: string;
+      address?: string;
+      contact_person?: string;
+      blood_group?: string;
+      genotype?: string;
+    },
+  ) {
+    const cleanName = body.name?.trim();
+    const cleanPhone = body.phone?.trim().replace(/\s+/g, '');
+    const cleanEmail = body.email?.trim().toLowerCase() || undefined;
+    if (!cleanName || !cleanPhone) {
+      throw new BadRequestException('Full name and phone number are required.');
+    }
+
+    const prismaRole = Role[body.role] || Role.PATIENT;
+    const isClinician =
+      prismaRole === Role.DOCTOR || prismaRole === Role.THERAPIST || prismaRole === Role.LOCUM;
+    const isPartner = prismaRole === Role.PARTNER;
+
+    if (isClinician && !body.mdcn_license_number?.trim()) {
+      throw new BadRequestException('MDCN license number is required for clinicians.');
+    }
+
+    const publicId = generatePublicId(prismaRole, prismaRole === Role.LOCUM);
+    const verificationStatus = body.pre_verify
+      ? VerificationStatus.VERIFIED
+      : VerificationStatus.PENDING;
+
+    if (this.prisma.isConnected) {
+      const conflict = await this.prisma.user.findFirst({
+        where: {
+          OR: [
+            { phone: cleanPhone },
+            ...(cleanEmail ? [{ email: cleanEmail }] : []),
+          ],
+        },
+      });
+      if (conflict) {
+        throw new ConflictException(
+          `A user already exists with this phone or email (${conflict.public_id}).`,
+        );
+      }
+
+      const created = await this.prisma.user.create({
+        data: {
+          public_id: publicId,
+          role: prismaRole,
+          name: cleanName,
+          phone: cleanPhone,
+          email: cleanEmail || null,
+          auth_id: `admin_onboard_${crypto.randomBytes(6).toString('hex')}`,
+          location_state: body.location_state?.trim() || 'Lagos',
+          location_city: body.location_city?.trim() || 'Lagos',
+          telemedicine_consent: prismaRole !== Role.PATIENT,
+          ndpr_consent: prismaRole !== Role.PATIENT,
+          onboarding_tour_completed: false,
+          ...(isClinician
+            ? {
+                doctor_profile: {
+                  create: {
+                    specialty:
+                      body.specialty?.trim() ||
+                      (prismaRole === Role.THERAPIST
+                        ? 'Mental Health & Therapy'
+                        : 'General Practice'),
+                    is_locum: prismaRole === Role.LOCUM,
+                    mdcn_license_number: body.mdcn_license_number!.trim(),
+                    medical_degree_details:
+                      body.medical_degree_details?.trim() || 'MBBS / Admin Verified',
+                    years_experience: body.years_experience ?? 5,
+                    verification_status: verificationStatus,
+                    profile_completed: Boolean(body.pre_verify),
+                    is_online: Boolean(body.pre_verify && prismaRole === Role.LOCUM),
+                    consultation_fee:
+                      body.consultation_fee ?? (prismaRole === Role.THERAPIST ? 15000 : 10000),
+                    followup_fee: body.followup_fee ?? 5000,
+                  },
+                },
+              }
+            : isPartner
+            ? {
+                partner_profile: {
+                  create: {
+                    facility_name: body.facility_name?.trim() || cleanName,
+                    facility_type: body.facility_type || 'PHARMACY',
+                    license_number: body.license_number?.trim() || null,
+                    address: body.address?.trim() || null,
+                    city: body.location_city?.trim() || 'Lagos',
+                    state: body.location_state?.trim() || 'Lagos',
+                    contact_person: body.contact_person?.trim() || cleanName,
+                    verification_status: verificationStatus,
+                    profile_completed: Boolean(body.facility_name),
+                  },
+                },
+              }
+            : {
+                patient_profile: {
+                  create: {
+                    preferred_languages: ['English'],
+                    residential_state: body.location_state?.trim() || 'Lagos',
+                    residential_city: body.location_city?.trim() || 'Lagos',
+                    blood_group: body.blood_group || null,
+                    genotype: body.genotype || null,
+                  },
+                },
+              }),
+        },
+        include: {
+          patient_profile: true,
+          doctor_profile: true,
+          partner_profile: true,
+        },
+      });
+
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: adminUserId,
+            action: 'ADMIN_USER_ONBOARDED',
+            target_record: `${prismaRole}:${created.public_id}`,
+          },
+        })
+        .catch(() => undefined);
+
+      if (body.send_invite_email !== false && cleanEmail) {
+        if (prismaRole === Role.LOCUM) {
+          void this.notifications?.notifyLocumCredentials({
+            name: cleanName,
+            phone: cleanPhone,
+            email: cleanEmail,
+            locumId: created.public_id,
+          });
+        } else {
+          void this.notifications?.sendWelcomeEmail({
+            userId: created.id,
+            email: cleanEmail,
+            name: cleanName,
+            publicId: created.public_id,
+          });
+        }
+      }
+
+      return {
+        success: true,
+        user: created,
+        public_id: created.public_id,
+        message: `${prismaRole} onboarded cleanly with ID ${created.public_id}.`,
+      };
+    }
+
+    const memUser = {
+      id: crypto.randomUUID(),
+      public_id: publicId,
+      role: prismaRole,
+      name: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail || null,
+      location_state: body.location_state || 'Lagos',
+      location_city: body.location_city || 'Lagos',
+      is_suspended: false,
+      created_at: new Date().toISOString(),
+      doctor_profile: isClinician
+        ? {
+            id: crypto.randomUUID(),
+            specialty: body.specialty || 'General Practice',
+            mdcn_license_number: body.mdcn_license_number,
+            verification_status: verificationStatus,
+          }
+        : null,
+      partner_profile: isPartner
+        ? {
+            id: crypto.randomUUID(),
+            facility_name: body.facility_name || cleanName,
+            facility_type: body.facility_type || 'PHARMACY',
+            verification_status: verificationStatus,
+          }
+        : null,
+      patient_profile: prismaRole === Role.PATIENT ? { id: crypto.randomUUID() } : null,
+    };
+    this.memoryOnboardedUsers.set(memUser.id, memUser);
+
+    return {
+      success: true,
+      user: memUser,
+      public_id: publicId,
+      message: `${prismaRole} onboarded cleanly with ID ${publicId}.`,
+    };
+  }
+
+  /**
+   * Paginated multi-role User Directory
+   */
+  async listUsersDirectory(params: {
+    role?: string;
+    status?: string;
+    q?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const page = Math.max(Number(params.page || 1), 1);
+    const limit = Math.min(Math.max(Number(params.limit || 25), 1), 100);
+    const skip = (page - 1) * limit;
+    const roleFilter = (params.role || 'ALL').toUpperCase();
+    const statusFilter = (params.status || 'ALL').toUpperCase();
+    const q = (params.q || '').trim().toLowerCase();
+
+    if (!this.prisma.isConnected) {
+      const items = Array.from(this.memoryOnboardedUsers.values()).filter((u) => {
+        if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+        if (q && !`${u.name} ${u.public_id} ${u.email || ''}`.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      });
+      return { page, limit, total: items.length, items: items.slice(skip, skip + limit) };
+    }
+
+    const where: any = {};
+    if (roleFilter === 'CLINICIANS') {
+      where.role = { in: [Role.DOCTOR, Role.THERAPIST, Role.LOCUM] };
+    } else if (roleFilter !== 'ALL' && Role[roleFilter as keyof typeof Role]) {
+      where.role = Role[roleFilter as keyof typeof Role];
+    }
+
+    if (statusFilter === 'SUSPENDED') {
+      where.is_suspended = true;
+    } else if (statusFilter === 'ACTIVE') {
+      where.is_suspended = false;
+    }
+
+    if (q) {
+      where.OR = [
+        { public_id: { contains: q.toUpperCase() } },
+        { name: { contains: q, mode: 'insensitive' } },
+        { email: { contains: q, mode: 'insensitive' } },
+        { phone: { contains: q } },
+      ];
+    }
+
+    const [rows, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          public_id: true,
+          role: true,
+          name: true,
+          email: true,
+          phone: true,
+          location_state: true,
+          location_city: true,
+          is_suspended: true,
+          telemedicine_consent: true,
+          ndpr_consent: true,
+          created_at: true,
+          patient_profile: {
+            select: { blood_group: true, genotype: true, residential_state: true },
+          },
+          doctor_profile: {
+            select: {
+              id: true,
+              specialty: true,
+              mdcn_license_number: true,
+              verification_status: true,
+              is_locum: true,
+              is_online: true,
+            },
+          },
+          partner_profile: {
+            select: {
+              id: true,
+              facility_name: true,
+              facility_type: true,
+              license_number: true,
+              verification_status: true,
+            },
+          },
+        },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    const filteredRows =
+      statusFilter === 'PENDING'
+        ? rows.filter(
+            (r) =>
+              r.doctor_profile?.verification_status === VerificationStatus.PENDING ||
+              r.partner_profile?.verification_status === VerificationStatus.PENDING,
+          )
+        : rows;
+
+    return {
+      page,
+      limit,
+      total: statusFilter === 'PENDING' ? filteredRows.length : total,
+      items: filteredRows,
+    };
+  }
+
+  /**
+   * Unified user governance action (Suspend, Activate, Verify MDCN, Issue Locum ID, Verify Partner)
+   */
+  async updateUserStatus(
+    userId: string,
+    adminUserId: string,
+    body: {
+      action:
+        | 'SUSPEND'
+        | 'ACTIVATE'
+        | 'VERIFY_MDCN'
+        | 'ISSUE_LOCUM_ID'
+        | 'VERIFY_PARTNER'
+        | 'REJECT_VERIFICATION';
+      reason?: string;
+    },
+  ) {
+    const action = body.action;
+
+    if (action === 'VERIFY_MDCN' || action === 'ISSUE_LOCUM_ID') {
+      if (this.prisma.isConnected && action === 'ISSUE_LOCUM_ID') {
+        await this.prisma.doctorProfile
+          .updateMany({
+            where: { user_id: userId },
+            data: { is_locum: true },
+          })
+          .catch(() => undefined);
+      }
+      return this.approveDoctor(userId, adminUserId);
+    }
+
+    if (action === 'VERIFY_PARTNER') {
+      return this.verifyOrRejectPartner(userId, adminUserId, 'VERIFIED');
+    }
+
+    if (action === 'REJECT_VERIFICATION') {
+      if (this.prisma.isConnected) {
+        const doc = await this.prisma.doctorProfile.findUnique({ where: { user_id: userId } });
+        if (doc) {
+          return this.rejectDoctor(doc.id, adminUserId, body.reason);
+        }
+        const prt = await this.prisma.partnerProfile.findUnique({ where: { user_id: userId } });
+        if (prt) {
+          return this.verifyOrRejectPartner(prt.id, adminUserId, 'REJECTED', body.reason);
+        }
+      }
+      throw new NotFoundException(`No clinician or partner profile found for user ${userId}.`);
+    }
+
+    const nextSuspended = action === 'SUSPEND';
+    if (this.prisma.isConnected) {
+      const existing = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (!existing) {
+        throw new NotFoundException(`User ${userId} not found.`);
+      }
+      if (existing.id === adminUserId && nextSuspended) {
+        throw new BadRequestException('Admin cannot suspend their own active session.');
+      }
+
+      const updated = await this.prisma.user.update({
+        where: { id: userId },
+        data: { is_suspended: nextSuspended },
+        select: { id: true, public_id: true, name: true, role: true, is_suspended: true },
+      });
+
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: adminUserId,
+            action: nextSuspended ? 'ADMIN_USER_SUSPENDED' : 'ADMIN_USER_ACTIVATED',
+            target_record: `${updated.role}:${updated.public_id}`,
+          },
+        })
+        .catch(() => undefined);
+
+      return {
+        success: true,
+        user: updated,
+        message: `${updated.public_id} ${nextSuspended ? 'suspended' : 'reactivated'}.`,
+      };
+    }
+
+    const mem = this.memoryOnboardedUsers.get(userId);
+    if (!mem) {
+      throw new NotFoundException(`User ${userId} not found.`);
+    }
+    mem.is_suspended = nextSuspended;
+    return { success: true, user: mem };
+  }
+
+  /**
+   * Unified Back-Office Activity Stream across Registrations, Triage, Bookings, Payments, Consultations, Support & Audits
+   */
+  async getActivityFeed(category = 'ALL', limit = 50) {
+    const safeLimit = Math.min(Math.max(Number(limit || 50), 1), 150);
+    const cat = (category || 'ALL').toUpperCase();
+    const events: Array<{
+      id: string;
+      category: string;
+      title: string;
+      description: string;
+      actor_public_id?: string;
+      actor_name?: string;
+      actor_role?: string;
+      target_ref?: string;
+      severity: 'INFO' | 'SUCCESS' | 'WARNING' | 'CRITICAL';
+      timestamp: string;
+    }> = [];
+
+    if (!this.prisma.isConnected) {
+      for (const u of this.memoryOnboardedUsers.values()) {
+        events.push({
+          id: `reg-${u.id}`,
+          category: 'REGISTRATION',
+          title: `Onboarded ${u.role} (${u.public_id})`,
+          description: `${u.name} joined in ${u.location_city || 'Lagos'}, ${u.location_state || 'Lagos'}`,
+          actor_public_id: u.public_id,
+          actor_name: u.name,
+          actor_role: u.role,
+          severity: 'SUCCESS',
+          timestamp: u.created_at || new Date().toISOString(),
+        });
+      }
+      return { total: events.length, events: events.slice(0, safeLimit) };
+    }
+
+    const [users, redirects, bookings, payments, consultations, tickets, audits] =
+      await Promise.all([
+        cat === 'ALL' || cat === 'REGISTRATION'
+          ? this.prisma.user.findMany({
+              orderBy: { created_at: 'desc' },
+              take: 20,
+              select: {
+                id: true,
+                public_id: true,
+                name: true,
+                role: true,
+                location_state: true,
+                created_at: true,
+              },
+            })
+          : Promise.resolve([]),
+        cat === 'ALL' || cat === 'TRIAGE'
+          ? this.prisma.emergencyRedirectLog.findMany({
+              orderBy: { timestamp: 'desc' },
+              take: 20,
+              include: { patient: { select: { public_id: true, name: true } } },
+            })
+          : Promise.resolve([]),
+        cat === 'ALL' || cat === 'BOOKING'
+          ? this.prisma.booking.findMany({
+              orderBy: { created_at: 'desc' },
+              take: 20,
+              include: {
+                patient: { select: { public_id: true, name: true } },
+                doctor: { select: { public_id: true, name: true } },
+              },
+            })
+          : Promise.resolve([]),
+        cat === 'ALL' || cat === 'PAYMENT'
+          ? this.prisma.payment.findMany({
+              orderBy: { created_at: 'desc' },
+              take: 20,
+              include: { doctor: { select: { public_id: true, name: true } } },
+            })
+          : Promise.resolve([]),
+        cat === 'ALL' || cat === 'CONSULTATION'
+          ? this.prisma.consultation.findMany({
+              orderBy: { created_at: 'desc' },
+              take: 20,
+              include: {
+                booking: {
+                  include: {
+                    patient: { select: { public_id: true, name: true } },
+                    doctor: { select: { public_id: true, name: true } },
+                  },
+                },
+              },
+            })
+          : Promise.resolve([]),
+        cat === 'ALL' || cat === 'SUPPORT'
+          ? this.prisma.supportTicket.findMany({
+              orderBy: { created_at: 'desc' },
+              take: 20,
+              include: { user: { select: { public_id: true, name: true, role: true } } },
+            })
+          : Promise.resolve([]),
+        cat === 'ALL' || cat === 'AUDIT' || cat === 'PARTNER'
+          ? this.prisma.auditLog.findMany({
+              orderBy: { timestamp: 'desc' },
+              take: 30,
+              include: { user: { select: { public_id: true, name: true, role: true } } },
+            })
+          : Promise.resolve([]),
+      ]);
+
+    for (const u of users) {
+      events.push({
+        id: `reg-${u.id}`,
+        category: 'REGISTRATION',
+        title: `Account Created: ${u.public_id}`,
+        description: `${u.name} registered (${u.role}${u.location_state ? `, ${u.location_state}` : ''})`,
+        actor_public_id: u.public_id,
+        actor_name: u.name,
+        actor_role: u.role,
+        severity: 'SUCCESS',
+        timestamp: u.created_at.toISOString(),
+      });
+    }
+
+    for (const r of redirects) {
+      events.push({
+        id: `tri-${r.id}`,
+        category: 'TRIAGE',
+        title: `Emergency Triage Divert (${r.patient?.public_id || 'PATIENT'})`,
+        description: `Red flags [${(r.symptoms_flagged || []).join(', ')}] halted -> ${r.action_taken}`,
+        actor_public_id: r.patient?.public_id,
+        actor_name: r.patient?.name,
+        actor_role: 'PATIENT',
+        target_ref: r.id,
+        severity: 'CRITICAL',
+        timestamp: r.timestamp.toISOString(),
+      });
+    }
+
+    for (const b of bookings) {
+      events.push({
+        id: `bkg-${b.id}`,
+        category: 'BOOKING',
+        title: `Booking ${b.status} (${b.booking_type})`,
+        description: `${b.patient?.name || 'Patient'} (${b.patient?.public_id || '—'}) ${
+          b.doctor ? `with ${b.doctor.name} (${b.doctor.public_id})` : 'entered Instant Lobby'
+        }`,
+        actor_public_id: b.patient?.public_id,
+        actor_name: b.patient?.name,
+        actor_role: 'PATIENT',
+        target_ref: b.id,
+        severity: b.status === 'CANCELLED' ? 'WARNING' : 'INFO',
+        timestamp: b.created_at.toISOString(),
+      });
+    }
+
+    for (const p of payments) {
+      events.push({
+        id: `pay-${p.id}`,
+        category: 'PAYMENT',
+        title: `Payment ${p.status}: ₦${Number(p.amount || 0).toLocaleString()}`,
+        description: `${p.provider} Ref ${p.provider_reference}${
+          p.doctor ? ` • Doctor ${p.doctor.public_id}` : ''
+        }`,
+        actor_public_id: p.doctor?.public_id,
+        actor_name: p.doctor?.name,
+        target_ref: p.provider_reference,
+        severity: p.status === 'SUCCESS' ? 'SUCCESS' : 'WARNING',
+        timestamp: p.created_at.toISOString(),
+      });
+    }
+
+    for (const c of consultations) {
+      events.push({
+        id: `con-${c.id}`,
+        category: 'CONSULTATION',
+        title: `${c.mode} Consultation ${c.end_time ? 'Completed' : 'Active'}`,
+        description: `${c.booking?.patient?.public_id || 'Patient'} with ${
+          c.booking?.doctor?.public_id || 'Clinician'
+        }`,
+        actor_public_id: c.booking?.doctor?.public_id,
+        actor_name: c.booking?.doctor?.name,
+        actor_role: 'DOCTOR',
+        target_ref: c.id,
+        severity: c.end_time ? 'SUCCESS' : 'INFO',
+        timestamp: c.created_at.toISOString(),
+      });
+    }
+
+    for (const t of tickets) {
+      events.push({
+        id: `tkt-${t.id}`,
+        category: 'SUPPORT',
+        title: `Support Ticket (${t.category}): ${t.subject}`,
+        description: t.message,
+        actor_public_id: t.user?.public_id,
+        actor_name: t.user?.name,
+        actor_role: t.portal_role,
+        target_ref: t.id,
+        severity: 'WARNING',
+        timestamp: t.created_at.toISOString(),
+      });
+    }
+
+    for (const a of audits) {
+      const isPartner = a.user?.role === Role.PARTNER || a.action.includes('PARTNER');
+      if (cat === 'PARTNER' && !isPartner) continue;
+      events.push({
+        id: `aud-${a.id}`,
+        category: isPartner ? 'PARTNER' : 'AUDIT',
+        title: a.action,
+        description: `Target: ${a.target_record}`,
+        actor_public_id: a.user?.public_id,
+        actor_name: a.user?.name,
+        actor_role: a.user?.role,
+        target_ref: a.target_record,
+        severity: 'INFO',
+        timestamp: a.timestamp.toISOString(),
+      });
+    }
+
+    events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    return {
+      total: events.length,
+      events: events.slice(0, safeLimit),
+      server_timestamp: new Date().toISOString(),
+    };
   }
 }

@@ -10,6 +10,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { adminApiFetch, getAdminSession } from '@/lib/api-client';
+import { useAdminStaff } from '@/hooks/use-admin-queries';
 
 interface AdminStaffMember {
   id: string;
@@ -40,8 +41,10 @@ const ROLE_DEFAULTS: Record<string, string[]> = {
 
 export default function AdminStaffManagementPage() {
   const [currentRbacRole, setCurrentRbacRole] = useState<string>('OPS_DISPATCH');
-  const [staffList, setStaffList] = useState<AdminStaffMember[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: queriedStaff, isLoading, refetch: loadStaff } = useAdminStaff();
+  const [staffOverrides, setStaffOverrides] = useState<AdminStaffMember[] | null>(null);
+  const staffList: AdminStaffMember[] =
+    staffOverrides ?? (Array.isArray(queriedStaff) ? (queriedStaff as AdminStaffMember[]) : []);
 
   // Invite form state
   const [inviteName, setInviteName] = useState('');
@@ -54,20 +57,10 @@ export default function AdminStaffManagementPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const loadStaff = async () => {
-    setIsLoading(true);
-    const res = await adminApiFetch<AdminStaffMember[]>('/api/v1/admin/staff');
-    setIsLoading(false);
-    if (res.ok && Array.isArray(res.data)) {
-      setStaffList(res.data);
-    }
-  };
-
   useEffect(() => {
     const session = getAdminSession();
     const role = session?.user?.admin_profile?.rbac_role || session?.user?.rbac_role || 'OPS_DISPATCH';
     setCurrentRbacRole(role);
-    void loadStaff();
   }, []);
 
   const handleRoleChange = (nextRole: string) => {
@@ -112,7 +105,8 @@ export default function AdminStaffManagementPage() {
     }
 
     if (res.data?.staff) {
-      setStaffList((prev) => [...prev, res.data!.staff!]);
+      setStaffOverrides(null);
+      void loadStaff();
     }
     setSuccessMessage(res.data?.message || `Invitation emailed to ${inviteEmail.trim()}.`);
     setInviteName('');
@@ -129,9 +123,10 @@ export default function AdminStaffManagementPage() {
       setErrorMessage(res.errorMessage || 'Unable to update staff status.');
       return;
     }
-    setStaffList((prev) =>
-      prev.map((m) => (m.id === member.id ? { ...m, is_active: !member.is_active } : m)),
+    setStaffOverrides(
+      staffList.map((m) => (m.id === member.id ? { ...m, is_active: !member.is_active } : m)),
     );
+    void loadStaff();
   };
 
   const isSuperAdmin = currentRbacRole === 'SUPER_ADMIN';

@@ -21,6 +21,9 @@ const nextConfig = {
       { source: '/admin/analytics', destination: '/analytics' },
       { source: '/admin/staff', destination: '/staff' },
       { source: '/admin/auth', destination: '/auth' },
+      { source: '/admin/users', destination: '/users' },
+      { source: '/admin/activity', destination: '/activity' },
+      { source: '/admin/settings', destination: '/settings' },
     ];
   },
   webpack(config) {

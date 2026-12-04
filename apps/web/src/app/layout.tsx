@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { DM_Serif_Display, DM_Sans } from 'next/font/google';
+import { AppProviders } from '@/components/AppProviders';
 import './globals.css';
 
 const dmSerif = DM_Serif_Display({
@@ -37,7 +38,7 @@ export default function RootLayout({
         className="antialiased min-h-screen bg-[#f8f3eb] text-[#222326] font-sans"
         suppressHydrationWarning
       >
-        {children}
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

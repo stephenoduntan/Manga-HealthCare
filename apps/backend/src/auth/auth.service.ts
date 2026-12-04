@@ -332,6 +332,16 @@ export class AuthService implements OnModuleInit {
       };
     }
 
+    if (existing.is_suspended) {
+      return {
+        exists: true,
+        existing_role: existing.role,
+        role_matches: true,
+        can_proceed: false,
+        message: 'This account has been suspended by Manga Operations. Contact support.',
+      };
+    }
+
     if (existing.role === Role.ADMIN && existing.admin_profile?.is_active === false) {
       return {
         exists: true,
@@ -395,6 +405,9 @@ export class AuthService implements OnModuleInit {
         throw new ForbiddenException(
           `This account belongs to the ${existingUser.role} portal. Please sign in via the matching portal.`,
         );
+      }
+      if (existingUser.is_suspended) {
+        throw new UnauthorizedException('This account has been suspended. Contact support.');
       }
       if (existingUser.role === Role.ADMIN && existingUser.admin_profile?.is_active === false) {
         throw new UnauthorizedException('This admin account has been deactivated by a Super Admin.');
@@ -521,6 +534,10 @@ export class AuthService implements OnModuleInit {
 
     if (user && !this.isPortalRoleMatch(dto.role, user.role)) {
       throw new ForbiddenException(`This account belongs to the ${user.role} portal.`);
+    }
+
+    if (user && user.is_suspended) {
+      throw new UnauthorizedException('This account has been suspended. Contact support.');
     }
 
     if (user && user.role === Role.ADMIN && user.admin_profile?.is_active === false) {
@@ -765,6 +782,9 @@ export class AuthService implements OnModuleInit {
         telemedicine_consent: user.telemedicine_consent,
         ndpr_consent: user.ndpr_consent,
         onboarding_tour_completed: Boolean(user.onboarding_tour_completed),
+        location_state: user.location_state || 'Lagos',
+        location_city: user.location_city || 'Lagos',
+        theme_preference: user.theme_preference || 'LIGHT',
         verification_status: effectiveVerificationStatus,
         rbac_role: effectiveRbacRole,
         permissions: effectivePermissions,

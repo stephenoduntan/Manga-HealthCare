@@ -1,100 +1,110 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   StructuredSOAPForm,
   EPrescriptionBuilder,
-  SOAPData,
-  PrescriptionItem,
+  WarmSkeleton,
+  EmptyStateCard,
+  type SOAPData,
+  type PrescriptionItem,
 } from '@manga/design-system';
-import { authorizedApiFetch } from '@/lib/api-client';
 import {
+  Video,
   Mic,
   MicOff,
   Video as VideoIcon,
   VideoOff,
   PhoneOff,
-  MessageSquare,
-  AlertTriangle,
-  Pill,
-  HeartPulse,
   Send,
-  FileText,
-  Clock,
+  AlertTriangle,
+  ShieldAlert,
+  Image as ImageIcon,
   CheckCircle2,
-  Share2,
+  HeartPulse,
+  ArrowLeft,
   ExternalLink,
-  ClipboardList,
 } from 'lucide-react';
+import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
+import { useConsultationDetail, useDoctorProfile } from '@/hooks/use-portal-queries';
 
-export default function DoctorActiveConsultationPage() {
+interface ChatMessage {
+  id: string;
+  sender: 'DOCTOR' | 'PATIENT';
+  text: string;
+  timestamp: string;
+}
+
+export default function DoctorConsultationWorkspace() {
   const params = useParams();
   const router = useRouter();
-  const encounterId = params?.id || 'enc-live-01';
+  const queryClient = useQueryClient();
+  const encounterId = (params?.id as string) || '';
 
-  // Patient Intake Info
-  const [patientInfo] = useState({
-    id: 'PAT-48291',
-    name: 'Amaka Adeleke',
-    ageGender: '29 F',
-    allergies: ['Penicillin (Hives / Rash)'],
-    chronicConditions: ['Mild Asthma'],
-    medications: ['Salbutamol inhaler PRN'],
-    triageClearance: 'Passed (0 Red Flags)',
-    chiefComplaint: 'Sore throat, fever (37.8C), and fatigue for 2 days',
+  const session = getAuthSession();
+  const { data: consultation, isLoading: loadingConsult, error: consultError } =
+    useConsultationDetail(encounterId);
+  const { data: doctorProfile } = useDoctorProfile();
+
+  const { data: patientContext, isLoading: loadingContext } = useQuery({
+    queryKey: ['consultation', encounterId, 'patient-context'],
+    enabled: Boolean(encounterId),
+    queryFn: async () => {
+      const res = await authorizedApiFetch(
+        `/api/v1/consultations/${encodeURIComponent(encounterId)}/patient-context`,
+      );
+      if (!res.ok) return null;
+      return res.data;
+    },
   });
 
-  // Call Controls & Telemetry
   const [isMicOn, setIsMicOn] = useState(true);
   const [isVideoOn, setIsVideoOn] = useState(true);
-  const [callDuration, setCallDuration] = useState(384); // seconds
-  const [startTime] = useState('14:02:10 WAT');
-  const [endTime, setEndTime] = useState<string | null>(null);
-
-  // Patient Uploaded Photos (PRD & Flowchart: Real-time clinical photo review)
-  const [patientUploadedPhotos, setPatientUploadedPhotos] = useState([
-    {
-      id: 'photo-01',
-      url: 'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=400&q=80',
-      caption: 'Skin rash with erythematous papules on right forearm',
-      uploadedAt: '14:03 WAT',
-    },
-  ]);
-  const [activePhotoModal, setActivePhotoModal] = useState<string | null>(null);
-
-  // Active EHR Tab on Right Column: 'SOAP' | 'PRESCRIPTION' | 'REFERRAL'
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [inputText, setInputText] = useState('');
   const [activeEhrTab, setActiveEhrTab] = useState<'SOAP' | 'PRESCRIPTION' | 'REFERRAL'>('SOAP');
 
-  // Chat
-  const [chatMessages, setChatMessages] = useState([
-    {
-      id: '1',
-      sender: 'PATIENT',
-      text: 'Good afternoon doctor, my throat has been very dry and sore when swallowing.',
-      timestamp: '14:02',
-    },
-    {
-      id: '2',
-      sender: 'DOCTOR',
-      text: 'Good afternoon Amaka. I have reviewed your allergy to Penicillin. Have you noticed any cough with phlegm or ear pain?',
-      timestamp: '14:03',
-    },
-    {
-      id: '3',
-      sender: 'PATIENT',
-      text: 'No ear pain, mostly dry hacking cough especially at night.',
-      timestamp: '14:04',
-    },
-  ]);
-  const [inputText, setInputText] = useState('');
+  const [labTests, setLabTests] = useState('');
+  const [imagingReferral, setImagingReferral] = useState('');
+  const [referralCenter, setReferralCenter] = useState('');
+  const [isSavingAction, setIsSavingAction] = useState(false);
+  const [actionBanner, setActionBanner] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
-  // Referral Order Form State
-  const [labTests, setLabTests] = useState('Full Blood Count (FBC), Malaria Parasite (MP) Test');
-  const [imagingReferral, setImagingReferral] = useState('None required at this stage');
-  const [referralCenter, setReferralCenter] = useState('St. Nicholas Hospital / Synlab VI Lagos');
-  const [referralSubmitted, setReferralSubmitted] = useState(false);
+  const patient = patientContext?.patient || consultation?.booking?.patient;
+  const patientProfile = patient?.patient_profile || patient;
+  const triageLog = consultation?.booking?.triage_log;
+  const doctorName = doctorProfile?.name || session?.user?.name || 'Attending Clinician';
+  const mdcnNumber = doctorProfile?.mdcn_license_number || doctorProfile?.public_id || session?.user?.public_id || '';
+
+  const severeAndAllAllergies = useMemo(() => {
+    const drug = Array.isArray(patientProfile?.drug_allergies) ? patientProfile.drug_allergies : [];
+    const food = Array.isArray(patientProfile?.food_allergies) ? patientProfile.food_allergies : [];
+    const env = Array.isArray(patientProfile?.environmental_allergies)
+      ? patientProfile.environmental_allergies
+      : [];
+    const legacy = Array.isArray(patientProfile?.allergies) ? patientProfile.allergies : [];
+
+    const structured = [
+      ...drug.map((a: any) => ({ category: 'Drug', ...a })),
+      ...food.map((a: any) => ({ category: 'Food', ...a })),
+      ...env.map((a: any) => ({ category: 'Environmental', ...a })),
+    ];
+
+    return {
+      structured,
+      legacy: structured.length === 0 ? legacy : [],
+      hasSevere: structured.some(
+        (a: any) => a.severity === 'SEVERE_ANAPHYLAXIS' || a.severity === 'MODERATE',
+      ),
+      noKnown: Boolean(patientProfile?.no_known_allergies) && structured.length === 0 && legacy.length === 0,
+    };
+  }, [patientProfile]);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +112,7 @@ export default function DoctorActiveConsultationPage() {
     setChatMessages((prev) => [
       ...prev,
       {
-        id: `msg-${Date.now()}-${prev.length + 1}`,
+        id: `msg-${Date.now()}`,
         sender: 'DOCTOR',
         text: inputText.trim(),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -111,229 +121,386 @@ export default function DoctorActiveConsultationPage() {
     setInputText('');
   };
 
-  const handleConcludeCall = async () => {
-    const concludedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WAT';
-    setEndTime(concludedAt);
-    await authorizedApiFetch(`/api/v1/consultations/${encounterId}/end`, { method: 'POST' });
-    alert(
-      `Clinical Session Concluded!\n• auto-logged start_time: ${startTime}\n• auto-logged end_time: ${concludedAt}\n• Finalized SOAP Notes & E-Prescriptions linked to Patient Record ${patientInfo.id}.\nReturning to Doctor Workspace.`
+  const handleSaveSOAP = async (soap: SOAPData) => {
+    setIsSavingAction(true);
+    setActionBanner(null);
+    const res = await authorizedApiFetch(
+      `/api/v1/consultations/${encodeURIComponent(encounterId)}/notes`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          notes: {
+            chief_complaint: soap.chiefComplaint,
+            history_of_present_illness: soap.historyOfPresentIllness,
+            assessment: soap.assessment,
+            plan: soap.plan,
+          },
+        }),
+      },
     );
-    router.push('/doctor/dashboard');
-  };
-
-  const handleSaveSOAP = async (data: SOAPData) => {
-    await authorizedApiFetch(`/api/v1/clinical-docs/${encounterId}/notes`, {
-      method: 'PUT',
-      body: JSON.stringify({
-        notes: {
-          chief_complaint: data.chiefComplaint,
-          history_of_present_illness: data.historyOfPresentIllness,
-          assessment: data.assessment,
-          plan: data.plan,
-        },
-      }),
+    setIsSavingAction(false);
+    if (!res.ok) {
+      setActionBanner({ type: 'error', message: res.errorMessage || 'Failed to save SOAP note.' });
+      return;
+    }
+    setActionBanner({
+      type: 'success',
+      message: 'Structured SOAP Encounter Note saved and audit-logged under NDPR.',
     });
-    alert(
-      `SOAP Note saved successfully to Patient Record ${patientInfo.id}!\nAssessment: ${data.assessment}`
-    );
+    void queryClient.invalidateQueries({ queryKey: ['consultation', encounterId] });
   };
 
   const handleGeneratePdf = async (items: PrescriptionItem[]) => {
-    await authorizedApiFetch(`/api/v1/clinical-docs/${encounterId}/prescriptions`, {
-      method: 'POST',
-      body: JSON.stringify({
-        items: items.map((item) => ({
-          drug_name: item.drugName,
-          dosage: item.dosage,
-          frequency: item.frequency,
-          duration: item.duration,
-          instructions: item.instructions || 'Take as directed',
-        })),
-      }),
-    });
-    alert(
-      `Electronic Prescription PDF generated successfully with ${items.length} items.\nDigitally signed under MDCN-78320.`
+    const validItems = items.filter((item) => item.drugName.trim() && item.dosage.trim());
+    if (validItems.length === 0) {
+      setActionBanner({
+        type: 'error',
+        message: 'Add at least one medication with drug name and dosage before issuing.',
+      });
+      return;
+    }
+    setIsSavingAction(true);
+    setActionBanner(null);
+    const res = await authorizedApiFetch(
+      `/api/v1/consultations/${encodeURIComponent(encounterId)}/prescriptions`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          items: validItems.map((item) => ({
+            drug_name: item.drugName.trim(),
+            dosage: item.dosage.trim(),
+            frequency: item.frequency.trim() || 'As directed',
+            duration: item.duration.trim() || 'As directed',
+            instructions: item.instructions?.trim() || undefined,
+          })),
+        }),
+      },
     );
+    setIsSavingAction(false);
+    if (!res.ok) {
+      setActionBanner({
+        type: 'error',
+        message: res.errorMessage || 'Failed to issue signed e-prescription.',
+      });
+      return;
+    }
+    setActionBanner({
+      type: 'success',
+      message: `Digital E-Prescription signed (${validItems.length} item${validItems.length > 1 ? 's' : ''}) and unlocked for patient & partner pharmacy lookup.`,
+    });
+    void queryClient.invalidateQueries({ queryKey: ['consultation', encounterId] });
   };
 
   const handleSaveReferral = async (e: React.FormEvent) => {
     e.preventDefault();
-    setReferralSubmitted(true);
-    await authorizedApiFetch(`/api/v1/clinical-docs/${encounterId}/referrals`, {
-      method: 'POST',
-      body: JSON.stringify({
-        lab_tests: labTests,
-        imaging_referral: imagingReferral,
-        referral_center: referralCenter,
-      }),
+    if (!labTests.trim() && !imagingReferral.trim() && !referralCenter.trim()) {
+      setActionBanner({
+        type: 'error',
+        message: 'Enter diagnostic lab investigations, imaging, or a referral facility first.',
+      });
+      return;
+    }
+    setIsSavingAction(true);
+    setActionBanner(null);
+    const res = await authorizedApiFetch(
+      `/api/v1/clinical-docs/${encodeURIComponent(encounterId)}/referrals`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          lab_tests: labTests.trim() || undefined,
+          imaging_referral: imagingReferral.trim() || undefined,
+          referral_center: referralCenter.trim() || undefined,
+        }),
+      },
+    );
+    setIsSavingAction(false);
+    if (!res.ok) {
+      setActionBanner({ type: 'error', message: res.errorMessage || 'Failed to save referral order.' });
+      return;
+    }
+    setActionBanner({
+      type: 'success',
+      message: 'Diagnostic Lab & Specialist Referral order attached to this encounter.',
     });
-    setTimeout(() => {
-      setReferralSubmitted(false);
-      alert('Diagnostic lab order & specialist referral dispatched to Partner counter!');
-    }, 800);
+    void queryClient.invalidateQueries({ queryKey: ['consultation', encounterId] });
   };
 
-  const formatTimer = (secs: number) => {
-    const mins = Math.floor(secs / 60);
-    const rem = secs % 60;
-    return `${mins.toString().padStart(2, '0')}:${rem.toString().padStart(2, '0')}`;
+  const handleConcludeCall = async () => {
+    setIsSavingAction(true);
+    setActionBanner(null);
+    const res = await authorizedApiFetch(
+      `/api/v1/consultations/${encodeURIComponent(encounterId)}/end`,
+      { method: 'POST' },
+    );
+    setIsSavingAction(false);
+    if (!res.ok) {
+      setActionBanner({ type: 'error', message: res.errorMessage || 'Failed to finalize encounter.' });
+      return;
+    }
+    router.push('/doctor/dashboard');
   };
+
+  if (loadingConsult || loadingContext) {
+    return (
+      <div className="space-y-6">
+        <WarmSkeleton variant="cards" count={2} />
+        <WarmSkeleton variant="lines" count={5} />
+      </div>
+    );
+  }
+
+  if (consultError || !consultation) {
+    return (
+      <EmptyStateCard
+        title="Consultation encounter unavailable"
+        description={
+          (consultError as Error)?.message ||
+          'We could not locate this encounter or you do not have clinical assignment access.'
+        }
+        actionLabel="Return to Doctor Queue"
+        actionHref="/doctor/dashboard"
+      />
+    );
+  }
+
+  const bmi =
+    patientProfile?.height_cm && patientProfile?.weight_kg
+      ? (
+          Number(patientProfile.weight_kg) /
+          Math.pow(Number(patientProfile.height_cm) / 100, 2)
+        ).toFixed(1)
+      : null;
+
+  const age = patientProfile?.date_of_birth
+    ? Math.max(
+        0,
+        Math.floor(
+          (Date.now() - new Date(patientProfile.date_of_birth).getTime()) /
+            (365.25 * 24 * 60 * 60 * 1000),
+        ),
+      )
+    : null;
 
   return (
-    <div className="w-full space-y-6">
-      {/* Top Clinical Header & Emergency Banner */}
-      <div className="bg-white rounded-2xl p-4 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-3 h-3 rounded-full bg-[#31ce01] animate-ping" />
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-serif text-lg text-[#080331]">
-                Active Clinical Encounter
-              </span>
-              <span className="font-mono text-xs bg-[#e1f4df] text-[#0f3e17] px-2 py-0.5 rounded font-bold">
-                {encounterId}
-              </span>
-              <span className="text-xs bg-[#ebf0f8] text-[#4865ff] px-2 py-0.5 rounded-full font-semibold">
-                Patient: {patientInfo.name} ({patientInfo.id})
-              </span>
-            </div>
-            <p className="text-xs text-[#747679]">
-              Encounter Type: Instant Telehealth Consult • Payment Authorized (₦10,000)
-            </p>
-          </div>
-        </div>
+    <div className="space-y-6 pb-8">
+      {/* Top Action & Return Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/doctor/dashboard"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#080331] hover:text-[#4865ff]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to Doctor Queue</span>
+        </Link>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 bg-[#e1f4df] px-3 py-1.5 rounded-full border border-[#b1dbb8] text-[11px] font-mono text-[#0f3e17]">
-            <Clock className="w-3.5 h-3.5" />
-            <span>start_time: {startTime}</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 bg-[#f8f3eb] px-3 py-1.5 rounded-full border border-neutral-200 text-xs font-mono font-bold text-[#080331]">
-            <Clock className="w-3.5 h-3.5 text-[#ff643b]" />
-            <span>{formatTimer(callDuration)}</span>
-          </div>
-
-          <a
-            href="tel:112"
-            className="inline-flex items-center gap-1.5 text-xs bg-[#ffede8] text-[#ff643b] px-3.5 py-1.5 rounded-full font-semibold border border-[#ff643b]/30 hover:brightness-95 transition"
-          >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Acute Decompensation: Dial 112</span>
-          </a>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-mono bg-white px-3 py-1 rounded-full border border-[#efeeeb] text-[#080331]">
+            Encounter #{encounterId.slice(0, 8).toUpperCase()}
+          </span>
+          <span className="bg-[#e1f4df] text-[#0f3e17] px-3 py-1 rounded-full font-semibold">
+            {consultation.mode || 'VIDEO'}
+          </span>
         </div>
       </div>
 
-      {/* Main Split View: Left Telehealth & Intake vs Right EHR Slate Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Video Feed + Patient Clinical Intake Summary + Chat (lg:col-span-6) */}
-        <div className="lg:col-span-6 space-y-4">
-          {/* Patient Safety & Intake Alert Summary */}
-          <div className="bg-white rounded-3xl p-5 border border-[#efeeeb] shadow-xs space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-              <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
-                Pre-Encounter Intake Details
+      {/* Patient Medical Bio-Data & Severe Allergy Alert Banner */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#efeeeb] shadow-xs space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679]">
+              Patient Clinical Context
+            </span>
+            <h1 className="font-serif text-2xl text-[#080331]">
+              {patient?.name || 'Patient'}{' '}
+              <span className="font-mono text-sm text-[#4865ff]">
+                ({patient?.public_id || 'PAT-XXXX'})
               </span>
-              <span className="text-xs font-mono text-[#080331]">{patientInfo.ageGender}</span>
-            </div>
-
-            {/* Allergies Highlight Alert */}
-            <div className="p-3 rounded-xl bg-[#ffede8] border border-[#ff643b]/30 flex items-start gap-2.5">
-              <Pill className="w-4 h-4 text-[#ff643b] shrink-0 mt-0.5" />
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff643b] block">
-                  Allergy Warning (Contraindications):
+            </h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#747679]">
+              {age !== null && <span>{age} yrs</span>}
+              {patientProfile?.biological_sex && <span>• {patientProfile.biological_sex}</span>}
+              {patientProfile?.blood_group && patientProfile.blood_group !== 'UNKNOWN' && (
+                <span className="bg-[#f8f3eb] text-[#080331] px-2 py-0.5 rounded-full font-semibold">
+                  Blood: {patientProfile.blood_group}
                 </span>
-                <span className="text-xs font-semibold text-[#080331]">
-                  {patientInfo.allergies.join(', ')}
+              )}
+              {patientProfile?.genotype && patientProfile.genotype !== 'UNKNOWN' && (
+                <span className="bg-[#f8f3eb] text-[#080331] px-2 py-0.5 rounded-full font-semibold">
+                  Genotype: {patientProfile.genotype}
                 </span>
-              </div>
-            </div>
-
-            {/* Chronic Conditions & Current Meds */}
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-2.5 bg-[#f8f3eb] rounded-xl border border-neutral-200">
-                <span className="text-[10px] uppercase font-semibold text-[#747679] block">
-                  Chronic Conditions
+              )}
+              {bmi && (
+                <span className="bg-[#ebf0f8] text-[#080331] px-2 py-0.5 rounded-full font-semibold">
+                  BMI: {bmi} ({patientProfile.weight_kg}kg / {patientProfile.height_cm}cm)
                 </span>
-                <strong className="text-[#080331]">{patientInfo.chronicConditions.join(', ')}</strong>
-              </div>
-              <div className="p-2.5 bg-[#f8f3eb] rounded-xl border border-neutral-200">
-                <span className="text-[10px] uppercase font-semibold text-[#747679] block">
-                  Current Medications
-                </span>
-                <strong className="text-[#080331]">{patientInfo.medications.join(', ')}</strong>
-              </div>
-            </div>
-
-            <div className="text-xs text-[#222326]">
-              <strong>Chief Complaint:</strong> {patientInfo.chiefComplaint}
+              )}
             </div>
           </div>
 
-          {/* Patient Uploaded Photos (PRD Flowchart: In-Session Photo Review) */}
-          <div className="bg-white rounded-3xl p-5 border border-[#efeeeb] shadow-xs space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-              <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-2.5 py-0.5 rounded-full">
-                Patient Uploaded Observations ({patientUploadedPhotos.length})
+          {patientProfile?.emergency_contact?.name && (
+            <div className="bg-[#f8f3eb] px-3.5 py-2.5 rounded-2xl border border-[#efeeeb] text-xs">
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-[#747679] block">
+                Emergency Contact
               </span>
-              <span className="text-[10px] text-[#747679]">Live In-Session Clinical Review</span>
+              <strong className="text-[#080331]">
+                {patientProfile.emergency_contact.name} (
+                {patientProfile.emergency_contact.relationship || 'Next of Kin'})
+              </strong>
+              <span className="block font-mono text-[#080331]">
+                {patientProfile.emergency_contact.phone}
+              </span>
             </div>
+          )}
+        </div>
 
-            <div className="space-y-2">
-              {patientUploadedPhotos.map((photo) => (
-                <div
-                  key={photo.id}
-                  className="p-3 rounded-2xl bg-[#f8f3eb] border border-neutral-200 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={photo.url}
-                      alt={photo.caption}
-                      className="w-12 h-12 rounded-xl object-cover border border-neutral-300"
-                    />
-                    <div>
-                      <strong className="text-xs text-[#080331] block">{photo.caption}</strong>
-                      <span className="text-[10px] text-[#747679]">Uploaded at {photo.uploadedAt}</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActivePhotoModal(photo.url)}
-                    className="text-xs text-[#4865ff] font-semibold bg-white px-3 py-1.5 rounded-full border border-neutral-200 hover:bg-neutral-50 shadow-xs"
+        {/* Categorized Allergy Alert Strip */}
+        <div
+          className={`p-3.5 rounded-2xl border text-xs flex items-start gap-3 ${
+            severeAndAllAllergies.hasSevere
+              ? 'bg-[#ffede8] border-[#ff643b]/40 text-[#080331]'
+              : severeAndAllAllergies.noKnown
+              ? 'bg-[#e1f4df]/70 border-[#b1dbb8] text-[#0f3e17]'
+              : 'bg-[#f8f3eb] border-[#efeeeb] text-[#080331]'
+          }`}
+        >
+          <AlertTriangle
+            className={`w-4 h-4 shrink-0 mt-0.5 ${
+              severeAndAllAllergies.hasSevere
+                ? 'text-[#ff643b]'
+                : severeAndAllAllergies.noKnown
+                ? 'text-[#0f3e17]'
+                : 'text-[#4865ff]'
+            }`}
+          />
+          <div className="space-y-1">
+            <strong className="uppercase tracking-wider text-[11px] block">
+              {severeAndAllAllergies.noKnown
+                ? 'No Known Drug / Food / Environmental Allergies (NKA)'
+                : 'Allergy Alert — Verify Prior to Prescribing'}
+            </strong>
+            {severeAndAllAllergies.structured.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {severeAndAllAllergies.structured.map((item: any, idx: number) => (
+                  <span
+                    key={`${item.substance}-${idx}`}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      item.severity === 'SEVERE_ANAPHYLAXIS'
+                        ? 'bg-[#ff643b] text-white'
+                        : 'bg-white text-[#080331] border border-black/10'
+                    }`}
                   >
-                    Inspect Photo
-                  </button>
-                </div>
-              ))}
-            </div>
+                    [{item.category}] {item.substance} ({item.severity})
+                    {item.reaction ? ` — ${item.reaction}` : ''}
+                  </span>
+                ))}
+              </div>
+            ) : severeAndAllAllergies.legacy.length > 0 ? (
+              <span>{severeAndAllAllergies.legacy.join(', ')}</span>
+            ) : (
+              !severeAndAllAllergies.noKnown && (
+                <span className="text-[#747679]">No allergies documented on profile yet.</span>
+              )
+            )}
           </div>
+        </div>
 
-          {/* Embedded Video/Audio Container */}
-          <div className="relative aspect-4/3 bg-[#0a3922] rounded-3xl overflow-hidden shadow-md flex items-center justify-center border border-[#0f3e17]">
-            {/* Patient Remote Camera Feed (Mock) */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-white space-y-2">
-              <div className="w-20 h-20 rounded-full bg-[#e1f4df] border-4 border-[#31ce01] flex items-center justify-center text-3xl shadow-lg">
-                👩🏾
+        {/* Chronic Conditions & Active Meds */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="p-3 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+            <span className="font-semibold text-[#080331] flex items-center gap-1.5 mb-1">
+              <HeartPulse className="w-3.5 h-3.5 text-[#0f3e17]" />
+              Chronic Conditions
+            </span>
+            <p className="text-[#747679]">
+              {Array.isArray(patientProfile?.existing_conditions) &&
+              patientProfile.existing_conditions.length > 0
+                ? patientProfile.existing_conditions.join(', ')
+                : 'None documented'}
+            </p>
+          </div>
+          <div className="p-3 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+            <span className="font-semibold text-[#080331] block mb-1">
+              Current Medications
+            </span>
+            <p className="text-[#747679]">
+              {Array.isArray(patientProfile?.current_medications) &&
+              patientProfile.current_medications.length > 0
+                ? patientProfile.current_medications
+                    .map((m: any) =>
+                      typeof m === 'string'
+                        ? m
+                        : `${m.name}${m.dosage ? ` (${m.dosage})` : ''}${m.frequency ? ` ${m.frequency}` : ''}`,
+                    )
+                    .join(', ')
+                : 'None documented'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {actionBanner && (
+        <div
+          className={`p-4 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
+            actionBanner.type === 'success'
+              ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
+              : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
+          }`}
+        >
+          <span className="font-medium">{actionBanner.message}</span>
+          <button
+            type="button"
+            onClick={() => setActionBanner(null)}
+            className="text-xs font-semibold underline shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Split Screen Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Video & Chat */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-[#080331] rounded-3xl overflow-hidden shadow-lg relative aspect-4/3 border border-[#080331]/20 flex flex-col justify-between p-5 text-white">
+            <div className="flex items-center justify-between gap-2 z-10">
+              <div className="bg-black/45 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#31ce01] animate-pulse" />
+                <span>{patient?.name || 'Patient'}</span>
               </div>
-              <h3 className="font-serif text-xl text-white">{patientInfo.name}</h3>
-              <span className="text-xs text-[#d2f2e3]">Patient Camera Feed (Lagos, NG)</span>
+
+              {consultation.video_room_url && (
+                <a
+                  href={consultation.video_room_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 transition"
+                >
+                  <span>Join Daily Room</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
 
-            {/* Doctor Self-Preview (PIP) */}
-            <div className="absolute top-4 right-4 w-32 aspect-4/3 bg-[#1b1463] rounded-2xl overflow-hidden border-2 border-white/40 shadow flex items-center justify-center">
-              <div className="text-center p-1 text-white">
-                <div className="text-xl">👨🏾‍⚕️</div>
-                <span className="text-[9px] block">You (Dr. Okafor)</span>
-              </div>
+            <div className="text-center space-y-2 my-auto">
+              <Video className="w-10 h-10 mx-auto text-[#31ce01]" />
+              <p className="text-sm font-medium text-white/90">
+                {consultation.video_room_url
+                  ? 'Encrypted Daily.co Telemedicine Room Ready'
+                  : 'Telemedicine Encounter Channel Active'}
+              </p>
+              <p className="text-[11px] text-white/65 max-w-xs mx-auto">
+                {triageLog?.symptom_summary
+                  ? `Triage summary: ${triageLog.symptom_summary}`
+                  : 'Use the structured SOAP, E-Prescription, and Referral panels alongside this call.'}
+              </p>
             </div>
 
-            {/* Call Control Capsule */}
-            <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-3 z-20">
-              <div className="bg-black/70 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 flex items-center gap-3 shadow-lg">
+            <div className="flex items-center justify-center gap-3 z-10">
+              <div className="bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/15 flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setIsMicOn(!isMicOn)}
+                  aria-label="Toggle microphone"
                   className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
                     isMicOn ? 'bg-white/20 text-white' : 'bg-[#ff643b] text-white'
                   }`}
@@ -344,6 +511,7 @@ export default function DoctorActiveConsultationPage() {
                 <button
                   type="button"
                   onClick={() => setIsVideoOn(!isVideoOn)}
+                  aria-label="Toggle camera"
                   className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
                     isVideoOn ? 'bg-white/20 text-white' : 'bg-[#ff643b] text-white'
                   }`}
@@ -353,37 +521,65 @@ export default function DoctorActiveConsultationPage() {
 
                 <button
                   type="button"
+                  disabled={isSavingAction}
                   onClick={handleConcludeCall}
-                  className="bg-[#ff643b] text-white px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider flex items-center gap-1 hover:brightness-110 transition shadow-xs"
+                  className="bg-[#ff643b] text-white px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 hover:brightness-110 transition disabled:opacity-60"
                 >
-                  <PhoneOff className="w-3 h-3" />
-                  <span>Conclude Call & Lock SOAP</span>
+                  <PhoneOff className="w-3.5 h-3.5" />
+                  <span>Conclude Call</span>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Real-time Consultation Chat Sidebar */}
-          <div className="bg-white rounded-3xl border border-[#efeeeb] shadow-xs flex flex-col h-[280px] overflow-hidden">
+          {/* Patient Attachments */}
+          {Array.isArray(consultation.attachments) && consultation.attachments.length > 0 && (
+            <div className="bg-white rounded-3xl p-4 border border-[#efeeeb] shadow-xs space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#080331]">
+                <ImageIcon className="w-4 h-4 text-[#4865ff]" />
+                <span>Uploaded Clinical Attachments ({consultation.attachments.length})</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {consultation.attachments.map((att: string, idx: number) => (
+                  <a
+                    key={`${att}-${idx}`}
+                    href={att}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-[#4865ff] underline bg-[#ebf0f8] px-3 py-1.5 rounded-xl"
+                  >
+                    Attachment #{idx + 1}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Clinical Dialogue Notes */}
+          <div className="bg-white rounded-3xl border border-[#efeeeb] shadow-xs flex flex-col h-[260px] overflow-hidden">
             <div className="p-3 border-b border-neutral-100 bg-[#f8f3eb]/40 flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#080331]">Live Clinical Dialogue</span>
+              <span className="font-semibold text-[#080331]">Session Notes &amp; Quick Prompts</span>
               <span className="text-[10px] font-mono text-[#747679]">NDPR Logged</span>
             </div>
 
             <div className="flex-1 p-3 overflow-y-auto space-y-2 text-xs">
-              {chatMessages.map((msg) => {
-                const isDoc = msg.sender === 'DOCTOR';
-                return (
+              {chatMessages.length === 0 ? (
+                <p className="text-[#747679] text-center py-8">
+                  No session messages sent yet during this encounter.
+                </p>
+              ) : (
+                chatMessages.map((msg) => (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${isDoc ? 'items-end' : 'items-start'}`}
+                    className={`flex flex-col ${msg.sender === 'DOCTOR' ? 'items-end' : 'items-start'}`}
                   >
                     <span className="text-[9px] text-[#747679] mb-0.5">
-                      {isDoc ? 'You' : 'Amaka'} • {msg.timestamp}
+                      {msg.sender === 'DOCTOR' ? doctorName : patient?.name || 'Patient'} •{' '}
+                      {msg.timestamp}
                     </span>
                     <div
                       className={`p-2.5 rounded-2xl max-w-[85%] leading-relaxed ${
-                        isDoc
+                        msg.sender === 'DOCTOR'
                           ? 'bg-[#0a3922] text-white rounded-tr-none'
                           : 'bg-[#f8f3eb] text-[#222326] border border-neutral-200 rounded-tl-none'
                       }`}
@@ -391,8 +587,8 @@ export default function DoctorActiveConsultationPage() {
                       {msg.text}
                     </div>
                   </div>
-                );
-              })}
+                ))
+              )}
             </div>
 
             <form onSubmit={handleSendMessage} className="p-2 border-t border-neutral-100 flex gap-2">
@@ -413,89 +609,75 @@ export default function DoctorActiveConsultationPage() {
           </div>
         </div>
 
-        {/* Right Column: EHR Documentation & E-Prescription on Slate Hush (#b6ced5) (lg:col-span-6) */}
-        <div className="lg:col-span-6 space-y-4">
-          {/* EHR Tabs Switcher */}
-          <div className="flex items-center gap-2 bg-white p-2 rounded-2xl border border-neutral-200 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setActiveEhrTab('SOAP')}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
-                activeEhrTab === 'SOAP'
-                  ? 'bg-[#0a3922] text-white shadow-xs'
-                  : 'text-[#747679] hover:bg-neutral-50'
-              }`}
-            >
-              1. SOAP Note
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveEhrTab('PRESCRIPTION')}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
-                activeEhrTab === 'PRESCRIPTION'
-                  ? 'bg-[#0a3922] text-white shadow-xs'
-                  : 'text-[#747679] hover:bg-neutral-50'
-              }`}
-            >
-              2. E-Prescription
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveEhrTab('REFERRAL')}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
-                activeEhrTab === 'REFERRAL'
-                  ? 'bg-[#0a3922] text-white shadow-xs'
-                  : 'text-[#747679] hover:bg-neutral-50'
-              }`}
-            >
-              3. Lab & Referral
-            </button>
+        {/* Right Column: EHR Workspace */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="flex items-center gap-2 bg-white p-2 rounded-2xl border border-[#efeeeb] shadow-xs">
+            {(['SOAP', 'PRESCRIPTION', 'REFERRAL'] as const).map((tab, i) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveEhrTab(tab)}
+                className={`flex-1 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
+                  activeEhrTab === tab
+                    ? 'bg-[#0a3922] text-white shadow-xs'
+                    : 'text-[#747679] hover:bg-neutral-50'
+                }`}
+              >
+                {i + 1}.{' '}
+                {tab === 'SOAP' ? 'SOAP Note' : tab === 'PRESCRIPTION' ? 'E-Prescription' : 'Lab & Referral'}
+              </button>
+            ))}
           </div>
 
-          {/* TAB 1: Structured SOAP Form (Design System Component) */}
           {activeEhrTab === 'SOAP' && (
             <StructuredSOAPForm
-              patientId={patientInfo.id}
-              patientName={patientInfo.name}
+              patientId={patient?.public_id || ''}
+              patientName={patient?.name || ''}
               initialData={{
-                chiefComplaint: patientInfo.chiefComplaint,
-                historyOfPresentIllness:
-                  'Patient reports acute sore throat and swallowing discomfort for 48 hours. Associated with mild dry cough and fatigue. Denies chest pain, hemoptysis, or shortness of breath.',
-                assessment: 'Acute Viral Pharyngitis / Mild Upper Respiratory Infection',
-                plan: '1. Adequate oral hydration & warm saline gargles\n2. Paracetamol 1000mg TDS for 5 days\n3. Cetirizine 10mg OD for 7 days\n4. Follow-up review in 48 hours if pyrexia worsens',
+                chiefComplaint:
+                  consultation.notes?.chief_complaint || triageLog?.symptom_summary || '',
+                historyOfPresentIllness: consultation.notes?.history_of_present_illness || '',
+                assessment: consultation.notes?.assessment || '',
+                plan: consultation.notes?.plan || '',
               }}
               onSave={handleSaveSOAP}
             />
           )}
 
-          {/* TAB 2: E-Prescription Builder (Design System Component) */}
           {activeEhrTab === 'PRESCRIPTION' && (
-            <EPrescriptionBuilder
-              patientId={patientInfo.id}
-              patientName={patientInfo.name}
-              doctorName="Dr. Chidi Okafor"
-              mdcnNumber="MDCN-78320"
-              onGeneratePdf={handleGeneratePdf}
-            />
+            <div className="space-y-4">
+              {severeAndAllAllergies.hasSevere && (
+                <div className="bg-[#ffede8] border border-[#ff643b]/40 p-3.5 rounded-2xl text-xs text-[#080331] flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-[#ff643b] shrink-0" />
+                  <span>
+                    Check documented allergies before signing any new prescription order.
+                  </span>
+                </div>
+              )}
+              <EPrescriptionBuilder
+                patientId={patient?.public_id || ''}
+                patientName={patient?.name || ''}
+                doctorName={doctorName}
+                mdcnNumber={mdcnNumber}
+                onGeneratePdf={handleGeneratePdf}
+              />
+            </div>
           )}
 
-          {/* TAB 3: Diagnostic Lab & Specialist Referral Order Form */}
           {activeEhrTab === 'REFERRAL' && (
             <form
               onSubmit={handleSaveReferral}
-              className="bg-[#b6ced5] rounded-3xl p-6 sm:p-8 space-y-6 shadow-[0_8px_24px_rgba(75,68,57,0.08)] border border-[#080331]/10"
+              className="bg-[#b6ced5] rounded-3xl p-6 sm:p-8 space-y-5 shadow-[0_8px_24px_rgba(75,68,57,0.08)] border border-[#080331]/10"
             >
               <div className="border-b border-[#080331]/15 pb-4">
                 <span className="eyebrow-label text-[#080331] bg-white/70 px-3 py-1 rounded-full">
-                  Diagnostic Order & Specialist Referral
+                  Diagnostic Order &amp; Specialist Referral
                 </span>
                 <h3 className="font-serif text-2xl text-[#080331] font-normal mt-2">
                   Order Diagnostic Lab Investigations
                 </h3>
-                <p className="text-xs text-[#080331] mt-1">
-                  Orders will be dispatched to partner laboratories (Synlab, MeCure, Afriglobal) for sample collection or in-person evaluation.
+                <p className="text-xs text-[#080331]/80 mt-1">
+                  Orders are immediately accessible to accredited partner diagnostic centers via the patient&apos;s ID.
                 </p>
               </div>
 
@@ -508,6 +690,7 @@ export default function DoctorActiveConsultationPage() {
                     rows={2}
                     value={labTests}
                     onChange={(e) => setLabTests(e.target.value)}
+                    placeholder="e.g. Full Blood Count (FBC), Malaria Parasite (MP)"
                     className="w-full text-xs border border-white/60 rounded-xl p-3 bg-white focus:outline-none focus:border-[#4865ff]"
                   />
                 </div>
@@ -520,6 +703,7 @@ export default function DoctorActiveConsultationPage() {
                     type="text"
                     value={imagingReferral}
                     onChange={(e) => setImagingReferral(e.target.value)}
+                    placeholder="e.g. Chest X-Ray PA View"
                     className="w-full text-xs border border-white/60 rounded-xl p-2.5 bg-white focus:outline-none focus:border-[#4865ff]"
                   />
                 </div>
@@ -532,6 +716,7 @@ export default function DoctorActiveConsultationPage() {
                     type="text"
                     value={referralCenter}
                     onChange={(e) => setReferralCenter(e.target.value)}
+                    placeholder="e.g. General Hospital Cardiology Clinic"
                     className="w-full text-xs border border-white/60 rounded-xl p-2.5 bg-white focus:outline-none focus:border-[#4865ff]"
                   />
                 </div>
@@ -540,13 +725,11 @@ export default function DoctorActiveConsultationPage() {
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
-                  disabled={referralSubmitted}
-                  className="bg-[#0a3922] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition shadow-xs flex items-center gap-2"
+                  disabled={isSavingAction}
+                  className="bg-[#0a3922] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition shadow-xs flex items-center gap-2 disabled:opacity-60"
                 >
                   <CheckCircle2 className="w-4 h-4 text-[#31ce01]" />
-                  <span>
-                    {referralSubmitted ? 'Transmitting Order...' : 'Dispatch Referral Order'}
-                  </span>
+                  <span>{isSavingAction ? 'Transmitting Order...' : 'Dispatch Referral Order'}</span>
                 </button>
               </div>
             </form>

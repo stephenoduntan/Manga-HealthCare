@@ -18,20 +18,15 @@ export interface StructuredSOAPFormProps {
 
 export function StructuredSOAPForm({
   initialData,
-  patientId = 'PAT-48291',
-  patientName = 'Amaka Adeleke',
+  patientId = '',
+  patientName = '',
   onSave,
 }: StructuredSOAPFormProps) {
   const [formData, setFormData] = useState<SOAPData>({
-    chiefComplaint: initialData?.chiefComplaint || 'Persistent dry cough and mild fever for 3 days',
-    historyOfPresentIllness:
-      initialData?.historyOfPresentIllness ||
-      'Patient reports onset of dry hacking cough 3 nights ago, worse when lying down. Mild frontal headache, temperature 37.8C. Denies chest pain, hemoptysis, or shortness of breath.',
-    assessment:
-      initialData?.assessment || 'Acute Viral Pharyngitis / Upper Respiratory Tract Infection',
-    plan:
-      initialData?.plan ||
-      '1. Hydration & warm saline gargles\n2. Paracetamol 1g TDS for fever/headache\n3. Honey-lemon syrup for symptomatic cough relief\n4. Red-flag precautions (return if dyspnea or high pyrexia occurs)',
+    chiefComplaint: initialData?.chiefComplaint ?? '',
+    historyOfPresentIllness: initialData?.historyOfPresentIllness ?? '',
+    assessment: initialData?.assessment ?? '',
+    plan: initialData?.plan ?? '',
   });
 
   const handleChange = (field: keyof SOAPData, value: string) => {
@@ -62,7 +57,8 @@ export function StructuredSOAPForm({
               Structured Clinical Encounter Note
             </h2>
             <p className="text-xs text-[#080331]/80 m-0">
-              Patient: <strong className="text-[#080331]">{patientName}</strong> ({patientId}) • Mandatory MDCN Documentation
+              Patient: <strong className="text-[#080331]">{patientName || 'Active Patient'}</strong>
+              {patientId ? ` (${patientId})` : ''} • Mandatory MDCN Documentation
             </p>
           </div>
 

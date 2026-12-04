@@ -12,6 +12,9 @@ export interface AdminAuthSession {
     email?: string;
     rbac_role?: string;
     permissions?: string[];
+    location_state?: string | null;
+    location_city?: string | null;
+    theme_preference?: 'LIGHT' | 'DARK';
     admin_profile?: {
       rbac_role: string;
       permissions: string[];
@@ -39,6 +42,7 @@ export function getAdminSession(): AdminAuthSession | null {
 export function saveAdminSession(session: AdminAuthSession): void {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+  window.dispatchEvent(new Event('manga-admin-session-updated'));
 }
 
 export function clearAdminSession(): void {

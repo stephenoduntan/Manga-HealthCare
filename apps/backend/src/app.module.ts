@@ -31,6 +31,7 @@ import { AdminModule } from './admin/admin.module';
 import { RecordsModule } from './records/records.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { MarketingModule } from './marketing/marketing.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { MarketingModule } from './marketing/marketing.module';
     IntegrationsModule,
     NotificationsModule,
     AuthModule,
+    UsersModule,
     PatientsModule,
     DoctorsModule,
     TriageModule,

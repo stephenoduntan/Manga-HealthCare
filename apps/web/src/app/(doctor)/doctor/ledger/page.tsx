@@ -1,89 +1,40 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Clock } from 'lucide-react';
-import { DoctorPayoutBento } from '@manga/design-system';
-import { authorizedApiFetch, getAuthSession } from '../../../../lib/api-client';
+import { Clock, Wallet } from 'lucide-react';
+import {
+  DoctorPayoutBento,
+  EmptyStateCard,
+  WarmSkeleton,
+} from '@manga/design-system';
+import { getAuthSession } from '../../../../lib/api-client';
+import { useDoctorLedger } from '@/hooks/use-portal-queries';
 
 function formatNgn(val: number): string {
-  return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return Math.round(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 export default function DoctorLedgerPage() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACCRUED' | 'PAID_BIWEEKLY'>('ALL');
-  const [doctorName, setDoctorName] = useState('Dr. Chidi Okafor');
-  const [providerId, setProviderId] = useState('LOC-9941');
-  const [accruedFeesNgn, setAccruedFeesNgn] = useState(210000);
-  const [totalPatientsSeen, setTotalPatientsSeen] = useState(28);
+  const [doctorName, setDoctorName] = useState('Clinician');
+  const [providerId, setProviderId] = useState('');
+  const [verStatus, setVerStatus] = useState<'PENDING' | 'VERIFIED' | 'REJECTED'>('PENDING');
+
+  const { data: ledgerData, isLoading } = useDoctorLedger(true);
 
   useEffect(() => {
     const session = getAuthSession();
     if (session?.user) {
       if (session.user.name) setDoctorName(session.user.name);
       if (session.user.public_id) setProviderId(session.user.public_id);
+      const s = session.user.doctor_profile?.verification_status || session.user.verification_status;
+      if (s) setVerStatus(s);
     }
-
-    void authorizedApiFetch('/api/v1/payments/doctor/ledger').then((res) => {
-      if (res.ok && res.data) {
-        if (typeof res.data.total_accrued_ngn === 'number' && res.data.total_accrued_ngn > 0) {
-          setAccruedFeesNgn(res.data.total_accrued_ngn);
-        }
-        if (typeof res.data.completed_consultations === 'number' && res.data.completed_consultations > 0) {
-          setTotalPatientsSeen(res.data.completed_consultations);
-        }
-      }
-    });
   }, []);
 
-  const ledgerEntries = [
-    {
-      encounterId: 'ENC-2026-0811',
-      patientId: 'PAT-48291',
-      date: '14 Nov 2026',
-      startTime: '10:30:12 WAT',
-      endTime: '10:44:50 WAT',
-      type: 'INSTANT_QUEUE',
-      grossFee: 10000,
-      doctorCut: 7500,
-      payoutStatus: 'ACCRUED',
-    },
-    {
-      encounterId: 'ENC-2026-0792',
-      patientId: 'PAT-19302',
-      date: '14 Nov 2026',
-      startTime: '09:15:04 WAT',
-      endTime: '09:28:19 WAT',
-      type: 'INSTANT_QUEUE',
-      grossFee: 10000,
-      doctorCut: 7500,
-      payoutStatus: 'ACCRUED',
-    },
-    {
-      encounterId: 'ENC-2026-0710',
-      patientId: 'PAT-55210',
-      date: '01 Nov 2026',
-      startTime: '14:00:00 WAT',
-      endTime: '14:45:11 WAT',
-      type: 'THERAPY_MANDATORY_SLOT',
-      grossFee: 15000,
-      doctorCut: 11250,
-      payoutStatus: 'PAID_BIWEEKLY',
-    },
-    {
-      encounterId: 'ENC-2026-0688',
-      patientId: 'PAT-33104',
-      date: '31 Oct 2026',
-      startTime: '11:20:08 WAT',
-      endTime: '11:31:42 WAT',
-      type: 'FOLLOW_UP',
-      grossFee: 5000,
-      doctorCut: 3750,
-      payoutStatus: 'PAID_BIWEEKLY',
-    },
-  ];
-
+  const ledgerEntries: any[] = Array.isArray(ledgerData?.entries) ? ledgerData.entries : [];
   const filtered = ledgerEntries.filter(
-    (entry) => statusFilter === 'ALL' || entry.payoutStatus === statusFilter
+    (entry) => statusFilter === 'ALL' || entry.payout_cycle_status === statusFilter,
   );
 
   return (
@@ -93,21 +44,25 @@ export default function DoctorLedgerPage() {
           Biweekly Provider Ledger (/doctor/ledger)
         </span>
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-          Consultation History & Payout Breakdown
+          Consultation History &amp; Payout Breakdown
         </h1>
         <p className="text-xs sm:text-sm text-[#747679] mt-1">
-          Itemized per-consultation fee ledger with auto-logged start_time and end_time timestamps.
+          Live per-consultation fee accruals settled biweekly.
         </p>
       </div>
 
-      <DoctorPayoutBento
-        doctorName={doctorName}
-        providerId={providerId}
-        totalPatientsSeen={totalPatientsSeen}
-        accruedFeesNgn={accruedFeesNgn}
-        daysUntilBiweeklyPayout={3}
-        verificationStatus="VERIFIED"
-      />
+      {isLoading ? (
+        <WarmSkeleton variant="cards" count={3} />
+      ) : (
+        <DoctorPayoutBento
+          doctorName={doctorName}
+          providerId={providerId || 'DOC-PENDING'}
+          totalPatientsSeen={ledgerData?.completed_consultations ?? ledgerEntries.length}
+          accruedFeesNgn={ledgerData?.total_accrued_ngn ?? 0}
+          daysUntilBiweeklyPayout={3}
+          verificationStatus={verStatus}
+        />
+      )}
 
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -130,55 +85,58 @@ export default function DoctorLedgerPage() {
           </div>
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#ebf0f8] text-[#080331] font-semibold uppercase tracking-wider text-[11px]">
-              <tr>
-                <th className="p-3.5">Encounter / Patient</th>
-                <th className="p-3.5">Session Timestamps (WAT)</th>
-                <th className="p-3.5">Booking Type</th>
-                <th className="p-3.5">Ledger Status</th>
-                <th className="p-3.5 text-right">Provider Share</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-200 text-[#222326]">
-              {filtered.map((item) => (
-                <tr key={item.encounterId} className="hover:bg-[#f8f3eb]/40 transition">
-                  <td className="p-3.5">
-                    <strong className="font-mono text-[#080331] block">{item.encounterId}</strong>
-                    <span className="text-[11px] text-[#747679]">
-                      {item.patientId} • {item.date}
-                    </span>
-                  </td>
-                  <td className="p-3.5 font-mono text-[11px] text-[#0f3e17]">
-                    <div className="inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      <span>
-                        {item.startTime} → {item.endTime}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="p-3.5 text-[11px] font-medium">{item.type}</td>
-                  <td className="p-3.5">
-                    <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
-                        item.payoutStatus === 'PAID_BIWEEKLY'
-                          ? 'bg-[#e1f4df] text-[#0f3e17]'
-                          : 'bg-[#ebf0f8] text-[#4865ff]'
-                      }`}
-                    >
-                      <CheckCircle2 className="w-3 h-3" />
-                      {item.payoutStatus}
-                    </span>
-                  </td>
-                  <td className="p-3.5 text-right font-mono font-bold text-[#080331]">
-                    ₦{formatNgn(item.doctorCut)}
-                  </td>
+        {isLoading ? (
+          <WarmSkeleton variant="table" count={3} />
+        ) : filtered.length === 0 ? (
+          <EmptyStateCard
+            icon={<Wallet className="w-6 h-6" />}
+            title="No payout entries accrued yet"
+            description="Your 80% clinician share will populate here automatically as paid consultations are completed."
+            actionLabel="Return to Workspace"
+            actionHref="/doctor/dashboard"
+          />
+        ) : (
+          <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#ebf0f8] text-[#080331] font-semibold uppercase tracking-wider text-[11px]">
+                <tr>
+                  <th className="p-3.5">Booking / Reference</th>
+                  <th className="p-3.5">Timestamp</th>
+                  <th className="p-3.5">Ledger Status</th>
+                  <th className="p-3.5 text-right">Provider Share</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-neutral-200 text-[#222326]">
+                {filtered.map((item: any) => (
+                  <tr key={item.id} className="hover:bg-[#f8f3eb]/40 transition">
+                    <td className="p-3.5">
+                      <strong className="font-mono text-[#080331] block">
+                        {item.booking_id?.slice(0, 8)}
+                      </strong>
+                      <span className="text-[11px] font-mono text-[#747679]">
+                        {item.provider_reference}
+                      </span>
+                    </td>
+                    <td className="p-3.5 font-mono text-[11px] text-[#0f3e17]">
+                      <div className="inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        <span>{new Date(item.created_at).toLocaleString()}</span>
+                      </div>
+                    </td>
+                    <td className="p-3.5">
+                      <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#ebf0f8] text-[#4865ff]">
+                        {item.payout_cycle_status}
+                      </span>
+                    </td>
+                    <td className="p-3.5 text-right font-mono font-bold text-[#080331]">
+                      ₦{formatNgn(Number(item.doctor_accrued_fee || 0))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

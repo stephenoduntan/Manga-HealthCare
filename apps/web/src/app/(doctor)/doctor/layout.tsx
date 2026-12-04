@@ -1,11 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { ShieldCheck } from 'lucide-react';
-import { PersistentEmergencyBar } from '@manga/design-system';
+import React, { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { PortalAppShell, PersistentEmergencyBar } from '@manga/design-system';
+import {
+  Activity,
+  Award,
+  Calendar,
+  Wallet,
+} from 'lucide-react';
 import { MarketingPageShell } from '../../../components/ecosystem/EcosystemChrome';
+import {
+  clearAuthSession,
+  getAuthSession,
+  logoutAuthorizedSession,
+  StoredAuthUser,
+} from '@/lib/api-client';
+import { usePortalPreferences } from '@/components/AppProviders';
+import {
+  runPortalGlobalSearch,
+  submitPortalSupportTicket,
+} from '@/hooks/use-portal-queries';
 
 const PUBLIC_DOCTOR_ROUTES = new Set([
   '/doctor',
@@ -18,107 +33,139 @@ const PUBLIC_DOCTOR_ROUTES = new Set([
   '/doctor/contact',
 ]);
 
-export default function DoctorLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  const [providerId] = useState('LOC-9941');
-  const [mdcnNumber] = useState('MDCN-78320');
-  const [isAvailable, setIsAvailable] = useState(true);
+export default function DoctorLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || '/doctor/dashboard';
+  const router = useRouter();
+  const { theme, toggleTheme, location, updateLocation } = usePortalPreferences();
+  const [user, setUser] = useState<StoredAuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
-  if (pathname && PUBLIC_DOCTOR_ROUTES.has(pathname)) {
+  useEffect(() => {
+    const sync = () => {
+      const session = getAuthSession();
+      setUser(session?.access_token && session?.user ? session.user : null);
+      setAuthChecked(true);
+    };
+    sync();
+    window.addEventListener('manga-web-session-updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('manga-web-session-updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [pathname]);
+
+  if (PUBLIC_DOCTOR_ROUTES.has(pathname)) {
     return <MarketingPageShell activeSurface="doctor">{children}</MarketingPageShell>;
   }
 
-  const navItems = [
-    { label: 'Dashboard', href: '/doctor/dashboard' },
-    { label: 'Schedule', href: '/doctor/schedule' },
-    { label: 'Consult EHR', href: '/doctor/consultation/enc-live-01' },
-    { label: 'Payout Ledger', href: '/doctor/ledger' },
-    { label: 'Credentials', href: '/doctor/onboarding/credentials' },
-  ];
+  if (pathname === '/doctor/auth') {
+    return (
+      <div className="min-h-screen bg-[var(--surface-canvas)] flex flex-col pb-16">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          {children}
+        </main>
+        <PersistentEmergencyBar
+          position="bottom"
+          message="Doctor Workspace Notice: In case of acute decompensation during a call, trigger emergency 112 dispatch immediately:"
+        />
+      </div>
+    );
+  }
+
+  const handleLogout = async () => {
+    await logoutAuthorizedSession();
+    clearAuthSession();
+    router.replace('/doctor/auth');
+  };
+
+  if (authChecked && !user) {
+    return (
+      <div className="min-h-screen bg-[var(--surface-canvas)] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] text-center space-y-4">
+          <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
+            Clinician Sign-In Required
+          </h2>
+          <p className="text-xs text-[var(--ink-body-gray)]">
+            Sign in with your clinical Email, Doctor ID (DOC-XXXX), or Locum ID (LOC-XXXX) + OTP.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.replace('/doctor/auth')}
+            className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider"
+          >
+            Go to Clinician Sign In
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const verStatus =
+    user?.doctor_profile?.verification_status || user?.verification_status || 'PENDING';
 
   return (
-    <div className="min-h-screen bg-[#f8f3eb] flex flex-col pb-16">
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#efeeeb] shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/doctor" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-lg">
-                M
-              </div>
-              <div className="flex flex-col">
-                <span className="font-serif text-xl tracking-tight text-[#080331] leading-none">
-                  MANGA
-                </span>
-                <span className="text-[9px] uppercase tracking-[0.14em] text-[#0f3e17] font-semibold">
-                  Provider Workspace
-                </span>
-              </div>
-            </Link>
-
-            <nav className="hidden md:flex items-center gap-1 bg-[#f8f3eb] p-1 rounded-full border border-neutral-200/60">
-              {navItems.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
-                      isActive
-                        ? 'bg-white text-[#080331] shadow-xs'
-                        : 'text-[#747679] hover:text-[#080331]'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 bg-[#f8f3eb] px-3 py-1.5 rounded-full border border-neutral-200 text-xs font-semibold">
-              <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  isAvailable ? 'bg-[#31ce01] shadow-[0_0_8px_#31ce01]' : 'bg-neutral-400'
-                }`}
-              />
-              <button
-                type="button"
-                onClick={() => setIsAvailable(!isAvailable)}
-                className="text-xs text-[#080331] hover:underline"
-              >
-                {isAvailable ? 'On-Duty (Queue Active)' : 'Off-Duty'}
-              </button>
-            </div>
-
-            <div className="flex items-center gap-1.5 bg-[#e1f4df] px-3 py-1.5 rounded-full border border-[#b1dbb8] text-xs font-semibold text-[#0f3e17]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#31ce01]" />
-              <span className="hidden sm:inline">MDCN Verified:</span>
-              <span className="font-mono">{mdcnNumber}</span>
-            </div>
-
-            <div className="flex items-center gap-2 bg-[#ebf0f8] px-3 py-1.5 rounded-full border border-[#4865ff]/20 text-xs">
-              <span className="text-[#4865ff] font-semibold text-[10px] uppercase">Locum ID:</span>
-              <strong className="font-mono text-[#080331]">{providerId}</strong>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {children}
-      </div>
-
-      <PersistentEmergencyBar
-        position="bottom"
-        message="Doctor Workspace Notice: In case of acute decompensation during remote call, trigger emergency 112 dispatch immediately:"
-        ambulanceNumber="112"
-        lagosEmergencyNumber="767"
-      />
-    </div>
+    <PortalAppShell
+      role="DOCTOR"
+      roleLabel="Clinician Workspace"
+      activePath={pathname}
+      onNavigate={(href) => router.push(href)}
+      onLogout={handleLogout}
+      profileHref="/doctor/onboarding"
+      settingsHref="/doctor/settings"
+      location={location}
+      onLocationChange={updateLocation}
+      theme={theme}
+      onThemeToggle={toggleTheme}
+      onSearch={runPortalGlobalSearch}
+      onSubmitSupportTicket={submitPortalSupportTicket}
+      showEmergencyBar={true}
+      emergencyBarMessage="Clinician Workspace: In acute patient decompensation during a call, trigger immediate emergency 112 escalation:"
+      user={{
+        name: user?.name || 'Clinician Account',
+        publicId: user?.public_id || 'DOC-PENDING',
+        roleBadge: user?.role || 'DOCTOR',
+        email: user?.email,
+      }}
+      navItems={[
+        {
+          label: 'Dashboard & Queue',
+          href: '/doctor/dashboard',
+          icon: <Activity className="w-4 h-4" />,
+        },
+        {
+          label: 'Schedule & Slots',
+          href: '/doctor/schedule',
+          icon: <Calendar className="w-4 h-4" />,
+        },
+        {
+          label: 'Biweekly Payout Ledger',
+          href: '/doctor/ledger',
+          icon: <Wallet className="w-4 h-4" />,
+        },
+        {
+          label: 'MDCN Credentials',
+          href: '/doctor/onboarding/credentials',
+          icon: <Award className="w-4 h-4" />,
+        },
+      ]}
+      headerExtras={
+        <span
+          className={`hidden md:inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border ${
+            verStatus === 'VERIFIED'
+              ? 'bg-[var(--surface-keylime)] text-[var(--ink-forest)] border-[#b1dbb8]'
+              : 'bg-[var(--surface-peach-wash)] text-[#ff643b] border-[#ff643b]/40'
+          }`}
+        >
+          MDCN: {verStatus}
+        </span>
+      }
+      footerLinks={[
+        { label: 'Clinician Compliance', href: '/legal/clinician-compliance' },
+        { label: 'Help Center', href: '/help/doctors' },
+      ]}
+    >
+      {children}
+    </PortalAppShell>
   );
 }

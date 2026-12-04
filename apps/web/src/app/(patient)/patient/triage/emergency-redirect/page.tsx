@@ -1,17 +1,18 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AlertTriangle, PhoneCall, MapPin, ShieldAlert } from 'lucide-react';
 import { RED_FLAG_SYMPTOMS } from '@manga/api-contract';
+import { getEmergencyHotlineForState } from '@manga/design-system';
+import { usePortalPreferences } from '@/components/AppProviders';
 
-function EmergencyRedirectContent() {
-  const searchParams = useSearchParams();
-  const rawFlags = searchParams.get('flags') || '';
-  const flaggedCodes = rawFlags ? rawFlags.split(',').filter(Boolean) : [];
-
-  const nearestFacilities = [
+const REGIONAL_EMERGENCY_FACILITIES: Record<
+  string,
+  Array<{ name: string; address: string; phone: string }>
+> = {
+  Lagos: [
     {
       name: 'Lagos State University Teaching Hospital (LASUTH)',
       address: '1-5 Oba Akinjobi Way, GRA Ikeja, Lagos',
@@ -23,11 +24,48 @@ function EmergencyRedirectContent() {
       phone: '+234 802 312 9000',
     },
     {
-      name: 'National Hospital Trauma Centre',
+      name: 'FMC Ebute-Metta Emergency Dept',
+      address: 'Murtala Muhammed Way, Ebute Metta, Lagos',
+      phone: '+234 809 394 6393',
+    },
+  ],
+  'FCT Abuja': [
+    {
+      name: 'National Hospital Abuja Trauma Centre',
       address: 'Plot 132 Central District, Phase II, Garki, Abuja',
       phone: '+234 9 234 4022',
     },
-  ];
+    {
+      name: 'Garki Hospital Abuja',
+      address: 'Area 8, Tafawa Balewa Way, Garki, Abuja',
+      phone: '+234 9 291 5620',
+    },
+  ],
+  Rivers: [
+    {
+      name: 'University of Port Harcourt Teaching Hospital (UPTH)',
+      address: 'East-West Road, Port Harcourt, Rivers State',
+      phone: '+234 84 461 400',
+    },
+  ],
+};
+
+function EmergencyRedirectContent() {
+  const searchParams = useSearchParams();
+  const { location } = usePortalPreferences();
+  const hotline = useMemo(() => getEmergencyHotlineForState(location.state), [location.state]);
+
+  const rawFlags = searchParams.get('flags') || '';
+  const flaggedCodes = rawFlags ? rawFlags.split(',').filter(Boolean) : [];
+
+  const nearestFacilities = useMemo(() => {
+    return (
+      REGIONAL_EMERGENCY_FACILITIES[hotline.state] || [
+        ...(REGIONAL_EMERGENCY_FACILITIES.Lagos ?? []),
+        ...(REGIONAL_EMERGENCY_FACILITIES['FCT Abuja'] ?? []),
+      ]
+    );
+  }, [hotline.state]);
 
   return (
     <div className="w-full max-w-3xl mx-auto py-4 space-y-6">
@@ -38,7 +76,7 @@ function EmergencyRedirectContent() {
           </div>
           <div>
             <span className="eyebrow-label text-[#ff643b] bg-white px-3 py-1 rounded-full">
-              Emergency Triage Halt • Logged to emergency_redirect_log
+              Emergency Triage Halt • Region: {location.city}, {hotline.state}
             </span>
             <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
               Please Seek Immediate In-Person Emergency Care
@@ -70,49 +108,55 @@ function EmergencyRedirectContent() {
           </div>
         )}
 
-        {/* Tap-to-Call Ambulance Buttons */}
+        {/* Location-Aware Tap-to-Call Buttons */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <a
-            href="tel:112"
+            href={`tel:${hotline.primary}`}
             className="bg-[#ff643b] text-white p-5 rounded-2xl flex items-center justify-between shadow-[0_8px_20px_rgba(255,100,59,0.3)] hover:brightness-105 transition"
           >
             <div>
               <span className="text-[10px] uppercase font-semibold text-white/85 block">
                 National Emergency Hotline
               </span>
-              <span className="text-2xl font-bold font-mono">Call 112</span>
+              <span className="text-2xl font-bold font-mono">Call {hotline.primary}</span>
             </div>
             <PhoneCall className="w-7 h-7" />
           </a>
 
           <a
-            href="tel:767"
+            href={`tel:${hotline.secondaryNumber}`}
             className="bg-[#0a3922] text-white p-5 rounded-2xl flex items-center justify-between hover:bg-[#0f3e17] transition"
           >
             <div>
               <span className="text-[10px] uppercase font-semibold text-[#d2f2e3] block">
-                Lagos Ambulance (LASAMBUS)
+                {hotline.state} Dispatch ({hotline.secondaryLabel})
               </span>
-              <span className="text-2xl font-bold font-mono">Call 767</span>
+              <span className="text-2xl font-bold font-mono">Call {hotline.secondaryNumber}</span>
             </div>
             <PhoneCall className="w-7 h-7 text-[#31ce01]" />
           </a>
         </div>
 
-        {/* Nearest Emergency Facilities */}
+        {/* Regional Nearest Emergency Facilities */}
         <div className="bg-white rounded-2xl p-5 border border-[#efeeeb] space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
             <MapPin className="w-4 h-4 text-[#ff643b]" />
-            <span>Nearest Emergency & Trauma Centers</span>
+            <span>Emergency &amp; Trauma Centers ({hotline.state})</span>
           </div>
           <div className="space-y-2.5 text-xs">
             {nearestFacilities.map((fac) => (
-              <div key={fac.name} className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-neutral-100 last:border-0 last:pb-0">
+              <div
+                key={fac.name}
+                className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-neutral-100 last:border-0 last:pb-0"
+              >
                 <div>
                   <strong className="text-[#080331] block">{fac.name}</strong>
                   <span className="text-[#747679]">{fac.address}</span>
                 </div>
-                <a href={`tel:${fac.phone.replace(/\s+/g, '')}`} className="font-mono font-bold text-[#4865ff] hover:underline mt-1 sm:mt-0">
+                <a
+                  href={`tel:${fac.phone.replace(/\s+/g, '')}`}
+                  className="font-mono font-bold text-[#4865ff] hover:underline mt-1 sm:mt-0"
+                >
                   {fac.phone}
                 </a>
               </div>
@@ -139,7 +183,13 @@ function EmergencyRedirectContent() {
 
 export default function EmergencyRedirectPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-xs text-[#747679]">Loading emergency contacts...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-[#747679]">
+          Loading emergency contacts...
+        </div>
+      }
+    >
       <EmergencyRedirectContent />
     </Suspense>
   );

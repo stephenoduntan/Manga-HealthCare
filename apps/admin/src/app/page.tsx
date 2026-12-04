@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { WarmSkeleton } from '@manga/design-system';
 import {
   Activity,
   Users,
@@ -15,8 +16,10 @@ import {
   RefreshCw,
   Building2,
   Stethoscope,
+  UserPlus,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api-client';
+import { useAdminLiveOps } from '@/hooks/use-admin-queries';
 
 interface LiveQueueItem {
   booking_id: string;
@@ -89,11 +92,18 @@ function formatDuration(seconds: number): string {
 }
 
 export default function AdminOpsPage() {
-  const [liveOps, setLiveOps] = useState<LiveOpsResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const {
+    data: rawLiveOps,
+    isLoading,
+    isFetching,
+    error: queryError,
+    dataUpdatedAt,
+    refetch: fetchLiveOps,
+  } = useAdminLiveOps();
+  const liveOps = (rawLiveOps || null) as LiveOpsResponse | null;
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const errorMessage = queryError ? (queryError as Error).message : null;
+  const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString() : null;
 
   // Urgent Locum Dispatch Modal (clean empty inputs)
   const [isLocumModalOpen, setIsLocumModalOpen] = useState(false);
@@ -104,28 +114,6 @@ export default function AdminOpsPage() {
   const [locumSpecialty, setLocumSpecialty] = useState('Emergency / General Practice');
   const [dispatchSubmitting, setDispatchSubmitting] = useState(false);
   const [dispatchError, setDispatchError] = useState<string | null>(null);
-
-  const fetchLiveOps = useCallback(async () => {
-    const res = await adminApiFetch<LiveOpsResponse>('/api/v1/admin/live-ops');
-    setIsLoading(false);
-    if (!res.ok) {
-      setErrorMessage(res.errorMessage || 'Unable to load live telemetry from backend.');
-      return;
-    }
-    setErrorMessage(null);
-    setLiveOps(res.data || {});
-    setLastUpdated(new Date().toLocaleTimeString());
-  }, []);
-
-  useEffect(() => {
-    void fetchLiveOps();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void fetchLiveOps();
-      }
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [fetchLiveOps]);
 
   const handleDispatchLocum = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,12 +190,26 @@ export default function AdminOpsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <Link
+            href="/users"
+            className="bg-[#0a3922] text-white px-4 py-3 rounded-full text-xs font-semibold hover:bg-[#0f3e17] transition inline-flex items-center gap-1.5 shadow-xs"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-[#e1f4df]" />
+            <span>Onboard New User</span>
+          </Link>
+          <Link
+            href="/activity"
+            className="bg-white border border-neutral-200 text-[#080331] px-4 py-3 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] transition inline-flex items-center gap-1.5"
+          >
+            <Activity className="w-3.5 h-3.5 text-[#4865ff]" />
+            <span>Activity Feed</span>
+          </Link>
           <button
             type="button"
             onClick={() => void fetchLiveOps()}
             className="bg-white border border-neutral-200 text-[#080331] px-4 py-3 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] transition inline-flex items-center gap-1.5"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading || isFetching ? 'animate-spin' : ''}`} />
             <span>Refresh Live</span>
           </button>
           <button
@@ -255,6 +257,7 @@ export default function AdminOpsPage() {
       )}
 
       {/* Operations Telemetry Cards */}
+      {isLoading && !liveOps && <WarmSkeleton variant="cards" count={4} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#ebf0f8] p-6 rounded-3xl border border-[#4865ff]/20 space-y-1">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#4865ff]">

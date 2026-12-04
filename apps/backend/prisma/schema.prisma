@@ -81,6 +81,10 @@ model User {
   ndpr_consent              Boolean   @default(false)
   consent_accepted_at       DateTime?
   onboarding_tour_completed Boolean   @default(false)
+  location_state            String?   @default("Lagos")
+  location_city             String?   @default("Lagos")
+  theme_preference          String    @default("LIGHT")
+  is_suspended              Boolean   @default(false)
   fcm_token                 String?
   created_at                DateTime  @default(now())
 
@@ -95,20 +99,37 @@ model User {
   doctor_payments      Payment[]              @relation("DoctorPayments")
   emergency_redirects  EmergencyRedirectLog[] @relation("PatientEmergencyRedirects")
   audit_logs           AuditLog[]
+  support_tickets      SupportTicket[]
 
   @@map("users")
 }
 
 model PatientProfile {
-  id                   String    @id @default(uuid()) @db.Uuid
-  user_id              String    @unique @db.Uuid
-  date_of_birth        DateTime?
-  preferred_languages  String[]  @default(["English"])
-  allergies            Json?     // Structured allergies or medical text
-  existing_conditions  Json?     // Pre-existing conditions
-  current_medications  Json?     // Current drugs & supplements
+  id                      String    @id @default(uuid()) @db.Uuid
+  user_id                 String    @unique @db.Uuid
+  date_of_birth           DateTime?
+  biological_sex          String?
+  marital_status          String?
+  occupation              String?
+  blood_group             String?
+  genotype                String?
+  height_cm               Float?
+  weight_kg               Float?
+  residential_state       String?
+  residential_city        String?
+  preferred_languages     String[]  @default(["English"])
+  no_known_allergies      Boolean   @default(false)
+  drug_allergies          Json?
+  food_allergies          Json?
+  environmental_allergies Json?
+  allergies               Json?     // Legacy / flattened allergies
+  existing_conditions     Json?     // Pre-existing / chronic conditions
+  current_medications     Json?     // Current drugs & supplements
+  past_surgeries          Json?
+  emergency_contact       Json?
+  updated_at              DateTime  @default(now()) @updatedAt
 
-  user                 User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user                    User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@map("patient_profiles")
 }
@@ -300,4 +321,23 @@ model AuditLog {
   @@index([timestamp])
   @@index([target_record])
   @@map("audit_log")
+}
+
+model SupportTicket {
+  id          String   @id @default(uuid()) @db.Uuid
+  user_id     String   @db.Uuid
+  portal_role String
+  category    String   @default("GENERAL")
+  subject     String
+  message     String   @db.Text
+  status      String   @default("OPEN")
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([status])
+  @@index([created_at])
+  @@map("support_tickets")
 }

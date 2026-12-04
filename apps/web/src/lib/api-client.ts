@@ -10,6 +10,9 @@ export interface StoredAuthUser {
   telemedicine_consent: boolean;
   ndpr_consent: boolean;
   onboarding_tour_completed?: boolean;
+  location_state?: string | null;
+  location_city?: string | null;
+  theme_preference?: 'LIGHT' | 'DARK';
   verification_status?: 'PENDING' | 'VERIFIED' | 'REJECTED';
   rbac_role?: string;
   permissions?: string[];
@@ -55,11 +58,13 @@ export function getAuthSession(): StoredAuthSession | null {
 export function saveAuthSession(session: StoredAuthSession): void {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  window.dispatchEvent(new Event('manga-web-session-updated'));
 }
 
 export function clearAuthSession(): void {
   if (typeof window === 'undefined') return;
   window.localStorage.removeItem(SESSION_KEY);
+  window.dispatchEvent(new Event('manga-web-session-updated'));
 }
 
 async function tryRefreshSession(current: StoredAuthSession): Promise<StoredAuthSession | null> {

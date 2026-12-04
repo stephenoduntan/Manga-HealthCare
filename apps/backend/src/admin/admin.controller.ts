@@ -164,4 +164,52 @@ export class AdminController {
   async getQueueAlerts() {
     return this.adminService.getQueueAlerts();
   }
+
+  @Post('users/onboard')
+  @HttpCode(HttpStatus.CREATED)
+  async onboardUser(@CurrentUser('id') adminUserId: string, @Body() body: any) {
+    return this.adminService.onboardUser(adminUserId, body);
+  }
+
+  @Get('users')
+  async listUsersDirectory(
+    @Query('role') role?: string,
+    @Query('status') status?: string,
+    @Query('q') q?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.adminService.listUsersDirectory({
+      role,
+      status,
+      q,
+      page: page ? Number(page) : 1,
+      limit: limit ? Number(limit) : 25,
+    });
+  }
+
+  @Patch('users/:userId/status')
+  async updateUserStatus(
+    @Param('userId') userId: string,
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { action: any; reason?: string },
+  ) {
+    return this.adminService.updateUserStatus(userId, adminUserId, body);
+  }
+
+  @Get('activity-feed')
+  async getActivityFeed(
+    @Query('category') category?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.adminService.getActivityFeed(category, limit ? Number(limit) : 50);
+  }
+
+  @Get('activity-stream')
+  async getActivityStream(
+    @Query('category') category?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.adminService.getActivityFeed(category, limit ? Number(limit) : 50);
+  }
 }

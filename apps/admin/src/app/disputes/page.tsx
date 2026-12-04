@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   RefreshCcw,
@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api-client';
+import { useAdminBookings } from '@/hooks/use-admin-queries';
 
 interface LiveBookingRow {
   id: string;
@@ -44,44 +45,27 @@ function formatNgn(val: number) {
 
 export default function AdminDisputesPage() {
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [noteInputs, setNoteInputs] = useState<Record<string, string>>({});
-  const [bookings, setBookings] = useState<LiveBookingRow[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const loadBookings = useCallback(async (searchQuery = '') => {
-    setIsLoading(true);
-    const qs = searchQuery.trim()
-      ? `?q=${encodeURIComponent(searchQuery.trim())}`
-      : '';
-    const res = await adminApiFetch<LiveBookingRow[]>(`/api/v1/admin/bookings${qs}`);
-    setIsLoading(false);
-
-    if (!res.ok) {
-      setErrorMessage(res.errorMessage || 'Failed to load live booking records.');
-      return;
-    }
-
-    setErrorMessage(null);
-    setBookings(Array.isArray(res.data) ? res.data : []);
-  }, []);
-
   useEffect(() => {
     const debounce = window.setTimeout(() => {
-      void loadBookings(query);
+      setDebouncedQuery(query);
     }, 250);
     return () => window.clearTimeout(debounce);
-  }, [query, loadBookings]);
+  }, [query]);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void loadBookings(query);
-      }
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [query, loadBookings]);
+  const {
+    data: rawBookings,
+    isLoading,
+    error: queryError,
+    refetch: loadBookings,
+  } = useAdminBookings(debouncedQuery, 50);
+
+  const bookings: LiveBookingRow[] = Array.isArray(rawBookings) ? rawBookings : [];
+  const effectiveError = errorMessage || (queryError ? (queryError as Error).message : null);
 
   const handleResolve = async (bookingId: string, action: 'REFUND' | 'REASSIGN') => {
     setErrorMessage(null);
@@ -103,7 +87,7 @@ export default function AdminDisputesPage() {
         : `Booking ${bookingId.slice(0, 8)} confirmed for reassignment and recorded in audit_log.`,
     );
     setNoteInputs((prev) => ({ ...prev, [bookingId]: '' }));
-    void loadBookings(query);
+    void loadBookings();
   };
 
   return (
@@ -123,7 +107,7 @@ export default function AdminDisputesPage() {
 
         <button
           type="button"
-          onClick={() => void loadBookings(query)}
+          onClick={() => void loadBookings()}
           className="bg-white border border-neutral-200 text-[#080331] px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -131,10 +115,10 @@ export default function AdminDisputesPage() {
         </button>
       </div>
 
-      {errorMessage && (
+      {effectiveError && (
         <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
-          <span>{errorMessage}</span>
+          <span>{effectiveError}</span>
         </div>
       )}
 

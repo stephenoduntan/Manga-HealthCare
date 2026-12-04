@@ -34,6 +34,18 @@ export const colors = {
   // Dividers & Hairlines
   borderMist: '#efeeeb',     // Ease Border Mist — Subtle cards and form borders
   frostGray: '#e0e0e0',      // Neutral form border
+
+  // Dark Clinical Surfaces & Inks
+  darkCanvas: '#0f1115',     // Obsidian Ink Canvas — Night-shift background
+  darkPaper: '#181b20',      // Elevated Slate Surface — Clinical cards & forms
+  darkSidebar: '#141519',    // Deep Charcoal Sidebar
+  darkKeylime: '#162b1c',    // Muted Canopy surface in Dark Mode
+  darkCloud: '#182032',      // Muted Indigo surface in Dark Mode
+  darkPeach: '#2f1814',      // Muted Peach Alert surface in Dark Mode
+  darkInk: '#f8f3eb',        // Soft Cream Display Ink
+  darkBody: '#e5e7eb',       // Soft Slate Clinical Body Ink
+  darkMuted: '#9ca3af',      // Dark Mode muted label copy
+  darkBorder: '#262a33',     // Dark Mode subtle card hairline
 } as const;
 
 export type Colors = typeof colors;

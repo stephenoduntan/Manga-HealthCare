@@ -443,7 +443,12 @@ export class ConsultationsService {
           where: { id: consultationId },
           include: {
             booking: {
-              include: { patient: true, doctor: true },
+              include: {
+                patient: {
+                  include: { patient_profile: true },
+                },
+                doctor: true,
+              },
             },
             prescriptions: true,
           },
@@ -548,10 +553,22 @@ export class ConsultationsService {
           id: patient.id,
           public_id: patient.public_id,
           name: patient.name,
+          date_of_birth: patient.patient_profile?.date_of_birth || null,
+          biological_sex: patient.patient_profile?.biological_sex || null,
+          blood_group: patient.patient_profile?.blood_group || null,
+          genotype: patient.patient_profile?.genotype || null,
+          height_cm: patient.patient_profile?.height_cm || null,
+          weight_kg: patient.patient_profile?.weight_kg || null,
           preferred_languages: patient.patient_profile?.preferred_languages || ['English'],
+          no_known_allergies: patient.patient_profile?.no_known_allergies || false,
+          drug_allergies: patient.patient_profile?.drug_allergies || [],
+          food_allergies: patient.patient_profile?.food_allergies || [],
+          environmental_allergies: patient.patient_profile?.environmental_allergies || [],
           allergies: patient.patient_profile?.allergies || [],
           existing_conditions: patient.patient_profile?.existing_conditions || [],
           current_medications: patient.patient_profile?.current_medications || [],
+          past_surgeries: patient.patient_profile?.past_surgeries || [],
+          emergency_contact: patient.patient_profile?.emergency_contact || null,
         },
         prior_visits: patient.patient_bookings.map((b) => ({
           booking_id: b.id,

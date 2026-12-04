@@ -9,19 +9,16 @@ import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
 
 export default function PatientTriageInterceptorPage() {
   const router = useRouter();
-  const [patientId] = useState('PAT-48291');
-  const [chiefComplaint, setChiefComplaint] = useState(
-    'Fever, sore throat and mild fatigue for 2 days'
-  );
+  const [chiefComplaint, setChiefComplaint] = useState('');
   const [clarificationQuestion, setClarificationQuestion] = useState<string | null>(null);
   const [clarificationAnswer, setClarificationAnswer] = useState('');
 
   const runEvaluation = async (selectedCodes: string[]) => {
-    const activePatientId = getAuthSession()?.user?.public_id || patientId;
+    const activePatientId = getAuthSession()?.user?.public_id || 'PATIENT';
     const payload = {
       patient_id: activePatientId,
       selected_red_flags: selectedCodes as RedFlagCode[],
-      chief_complaint: chiefComplaint,
+      chief_complaint: chiefComplaint.trim() || 'General clinical consultation request',
       clarification_response: clarificationAnswer || undefined,
     };
 
@@ -37,7 +34,7 @@ export default function PatientTriageInterceptorPage() {
       router.push(`/patient/triage/emergency-redirect?flags=${flagsParam}`);
     } else if (result.status === 'ASK_CLARIFYING_QUESTION') {
       setClarificationQuestion(
-        result.clarifying_question || 'Where is the pain located and how severe is it?'
+        result.clarifying_question || 'Where is the pain located and how severe is it?',
       );
     } else {
       if (result.triage_clearance_token && typeof window !== 'undefined') {
@@ -61,10 +58,9 @@ export default function PatientTriageInterceptorPage() {
         </p>
       </div>
 
-      {/* Optional Brief Symptom Note */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-3">
         <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331]">
-          Optional Brief Symptom Note (Chief Complaint)
+          Chief Complaint / Symptom Note *
         </label>
         <textarea
           rows={2}
@@ -75,12 +71,11 @@ export default function PatientTriageInterceptorPage() {
         />
       </div>
 
-      {/* Single Clarifying Question Prompt */}
       {clarificationQuestion && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            runEvaluation([]);
+            void runEvaluation([]);
           }}
           className="bg-[#ebf0f8] rounded-3xl p-6 sm:p-8 border border-[#4865ff]/30 space-y-4"
         >
@@ -102,16 +97,15 @@ export default function PatientTriageInterceptorPage() {
               type="submit"
               className="bg-[#4865ff] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider"
             >
-              Submit Clarification & Re-Evaluate
+              Submit Clarification &amp; Re-Evaluate
             </button>
           </div>
         </form>
       )}
 
-      {/* 8-Point Emergency Red-Flag Checklist */}
       <EmergencyTriageChecklist
-        onTriagePass={() => runEvaluation([])}
-        onTriageHalt={(flags) => runEvaluation(flags)}
+        onTriagePass={() => void runEvaluation([])}
+        onTriageHalt={(flags) => void runEvaluation(flags)}
       />
     </div>
   );

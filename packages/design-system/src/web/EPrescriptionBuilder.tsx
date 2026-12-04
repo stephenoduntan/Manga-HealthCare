@@ -20,28 +20,20 @@ export interface EPrescriptionBuilderProps {
 }
 
 export function EPrescriptionBuilder({
-  patientId = 'PAT-48291',
-  patientName = 'Amaka Adeleke',
-  doctorName = 'Dr. Chidi Okafor',
-  mdcnNumber = 'MDCN-78320',
+  patientId = '',
+  patientName = '',
+  doctorName = '',
+  mdcnNumber = '',
   onGeneratePdf,
 }: EPrescriptionBuilderProps) {
   const [items, setItems] = useState<PrescriptionItem[]>([
     {
       id: 'rx-item-1',
-      drugName: 'Paracetamol Tablets',
-      dosage: '1000mg (2 tabs)',
-      frequency: 'Three times daily (TDS)',
-      duration: '5 days',
-      instructions: 'Take after meals with water',
-    },
-    {
-      id: 'rx-item-2',
-      drugName: 'Cetirizine Hydrochloride',
-      dosage: '10mg',
-      frequency: 'Once daily at night (OD)',
-      duration: '7 days',
-      instructions: 'May cause mild sedation',
+      drugName: '',
+      dosage: '',
+      frequency: '',
+      duration: '',
+      instructions: '',
     },
   ]);
 
@@ -84,16 +76,25 @@ export function EPrescriptionBuilder({
               <span className="text-[11px] font-semibold tracking-wider uppercase text-[#4865ff] bg-white py-1 px-2.5 rounded-full">
                 E-Prescription Module (PRD Section 4.6)
               </span>
-              <span className="text-[11px] font-semibold tracking-wider uppercase text-[#0f3e17] bg-[#e1f4df] py-1 px-2.5 rounded-full">
-                Signed by {doctorName} ({mdcnNumber})
-              </span>
+              {doctorName && (
+                <span className="text-[11px] font-semibold tracking-wider uppercase text-[#0f3e17] bg-[#e1f4df] py-1 px-2.5 rounded-full">
+                  Signed by {doctorName}
+                  {mdcnNumber ? ` (${mdcnNumber})` : ''}
+                </span>
+              )}
             </div>
 
             <h2 className="font-serif text-3xl font-normal text-[#080331] mt-2 mb-0.5 tracking-tight">
-              Digital Prescription & Pharmacy Order
+              Digital Prescription &amp; Pharmacy Order
             </h2>
             <p className="text-[13px] text-[#080331]/80 m-0">
-              Rx for <strong className="text-[#080331]">{patientName}</strong> • Patient ID: <strong>{patientId}</strong>
+              Rx for <strong className="text-[#080331]">{patientName || 'Active Patient'}</strong>
+              {patientId ? (
+                <>
+                  {' '}
+                  • Patient ID: <strong>{patientId}</strong>
+                </>
+              ) : null}
             </p>
           </div>
 

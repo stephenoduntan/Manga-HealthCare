@@ -44,25 +44,43 @@ export class PatientsService {
         include: { patient_profile: true },
       });
       if (user) {
+        const p = user.patient_profile;
+        const heightM = p?.height_cm ? p.height_cm / 100 : null;
+        const bmi =
+          heightM && p?.weight_kg ? Math.round((p.weight_kg / (heightM * heightM)) * 10) / 10 : null;
         return {
           id: user.id,
           public_id: user.public_id,
           name: user.name,
           phone: user.phone,
           email: user.email,
+          location_state: user.location_state || 'Lagos',
+          location_city: user.location_city || 'Lagos',
+          theme_preference: user.theme_preference || 'LIGHT',
           telemedicine_consent: user.telemedicine_consent,
           ndpr_consent: user.ndpr_consent,
-          profile: user.patient_profile,
+          consent_accepted_at: user.consent_accepted_at,
+          bmi,
+          profile: p,
         };
       }
     }
-    return this.recordsService.getPatientRecord(userId).catch(() => ({
-      id: userId,
-      preferred_languages: ['English'],
-      allergies: [],
-      existing_conditions: [],
-      current_medications: [],
-    }));
+    const mem = await this.recordsService.getPatientRecord(userId).catch(() => null);
+    return (
+      mem || {
+        id: userId,
+        preferred_languages: ['English'],
+        no_known_allergies: false,
+        drug_allergies: [],
+        food_allergies: [],
+        environmental_allergies: [],
+        allergies: [],
+        existing_conditions: [],
+        current_medications: [],
+        past_surgeries: [],
+        emergency_contact: null,
+      }
+    );
   }
 
   async updateMyIntake(userId: string, dto: UpdateIntakeDto) {
@@ -227,6 +245,13 @@ export class PatientsController {
   @AuditTarget('patient_profiles')
   async getMyProfile(@CurrentUser('id') userId: string) {
     return this.patientsService.getMyProfile(userId);
+  }
+
+  @Put('me/profile')
+  @AuditTarget('patient_profiles')
+  @HttpCode(HttpStatus.OK)
+  async updateMyProfile(@CurrentUser('id') userId: string, @Body() dto: UpdateIntakeDto) {
+    return this.patientsService.updateMyIntake(userId, dto);
   }
 
   @Put('me/intake')

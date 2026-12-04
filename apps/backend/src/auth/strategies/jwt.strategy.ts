@@ -48,6 +48,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
           },
         });
         if (user) {
+          if (user.is_suspended) {
+            throw new UnauthorizedException('Your account has been suspended. Contact support.');
+          }
           if (user.role === 'ADMIN' && user.admin_profile && !user.admin_profile.is_active) {
             throw new UnauthorizedException('Admin account is deactivated');
           }

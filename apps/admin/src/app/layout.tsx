@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import { DM_Serif_Display, DM_Sans } from 'next/font/google';
+import { AppProviders } from '@/components/AppProviders';
 import { AdminShell } from '@/components/AdminShell';
 import './globals.css';
 
@@ -36,10 +37,12 @@ export default function AdminRootLayout({
       suppressHydrationWarning
     >
       <body
-        className="antialiased min-h-screen bg-[#f8f3eb] text-[#222326] font-sans flex flex-col pb-16"
+        className="antialiased min-h-screen bg-[#f8f3eb] text-[#222326] font-sans"
         suppressHydrationWarning
       >
-        <AdminShell>{children}</AdminShell>
+        <AppProviders>
+          <AdminShell>{children}</AdminShell>
+        </AppProviders>
       </body>
     </html>
   );

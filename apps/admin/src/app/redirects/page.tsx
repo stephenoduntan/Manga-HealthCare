@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Lock,
@@ -8,7 +8,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
-import { adminApiFetch } from '@/lib/api-client';
+import { useAdminCompliance } from '@/hooks/use-admin-queries';
 
 interface EmergencyRedirectRow {
   id: string;
@@ -31,77 +31,53 @@ interface AuditLogRow {
 export default function AdminRedirectsLogPage() {
   const [activeTab, setActiveTab] = useState<'REDIRECTS' | 'NDPR_AUDIT'>('REDIRECTS');
   const [filterQuery, setFilterQuery] = useState('');
-  const [redirectLogs, setRedirectLogs] = useState<EmergencyRedirectRow[]>([]);
-  const [ndprLogs, setNdprLogs] = useState<AuditLogRow[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const {
+    data,
+    isLoading,
+    error: queryError,
+    refetch: loadCompliance,
+  } = useAdminCompliance();
+  const errorMessage = queryError ? (queryError as Error).message : null;
 
-  const loadCompliance = useCallback(async () => {
-    setIsLoading(true);
-    const [redirectsRes, auditRes] = await Promise.all([
-      adminApiFetch<any[]>('/api/v1/admin/compliance/emergency-redirects'),
-      adminApiFetch<any[]>('/api/v1/admin/compliance/audit-trail?limit=100'),
-    ]);
-    setIsLoading(false);
-
-    if (!redirectsRes.ok && !auditRes.ok) {
-      setErrorMessage(
-        redirectsRes.errorMessage || auditRes.errorMessage || 'Failed to load compliance logs.',
-      );
-      return;
-    }
-
-    setErrorMessage(null);
-
-    const redirectItems = Array.isArray(redirectsRes.data) ? redirectsRes.data : [];
-    setRedirectLogs(
-      redirectItems.map((item: any) => ({
-        id: item.id || 'ERL-LIVE',
-        timestamp: item.timestamp
-          ? new Date(item.timestamp).toLocaleString()
-          : item.created_at
-          ? new Date(item.created_at).toLocaleString()
-          : 'Recent',
-        patientLabel: item.patient?.public_id
-          ? `${item.patient.public_id}${item.patient.name ? ` (${item.patient.name})` : ''}`
-          : item.raw_patient_id || item.patient_id || 'PATIENT',
-        symptomsFlagged: Array.isArray(item.symptoms_flagged)
-          ? item.symptoms_flagged
-          : ['EMERGENCY_RED_FLAG'],
-        actionTaken: item.action_taken || 'REDIRECTED_TO_EMERGENCY_AMBULANCE_112',
-        notes: [
+  const redirectLogs: EmergencyRedirectRow[] = useMemo(() => {
+    const redirectItems = Array.isArray(data?.redirects) ? data.redirects : [];
+    return redirectItems.map((item: any) => ({
+      id: item.id || 'ERL-LIVE',
+      timestamp: item.timestamp
+        ? new Date(item.timestamp).toLocaleString()
+        : item.created_at
+        ? new Date(item.created_at).toLocaleString()
+        : 'Recent',
+      patientLabel: item.patient?.public_id
+        ? `${item.patient.public_id}${item.patient.name ? ` (${item.patient.name})` : ''}`
+        : item.raw_patient_id || item.patient_id || 'PATIENT',
+      symptomsFlagged: Array.isArray(item.symptoms_flagged)
+        ? item.symptoms_flagged
+        : ['EMERGENCY_RED_FLAG'],
+      actionTaken: item.action_taken || 'REDIRECTED_TO_EMERGENCY_AMBULANCE_112',
+      notes:
+        [
           item.ambiguous_input ? `Complaint: ${item.ambiguous_input}` : null,
           item.clarification_response ? `Clarification: ${item.clarification_response}` : null,
         ]
           .filter(Boolean)
           .join(' • ') || 'Emergency triage safety gate enforced.',
-      })),
-    );
+    }));
+  }, [data]);
 
-    const auditItems = Array.isArray(auditRes.data) ? auditRes.data : [];
-    setNdprLogs(
-      auditItems.map((item: any) => ({
-        id: item.id || 'AUD-LIVE',
-        timestamp: item.timestamp ? new Date(item.timestamp).toLocaleString() : 'Recent',
-        actorLabel: item.user?.public_id
-          ? `${item.user.public_id}${item.user.name ? ` (${item.user.name})` : ''}`
-          : item.user_id || 'SYSTEM',
-        actorRole: item.user?.role || 'SYSTEM',
-        action: item.action || 'AUDIT_EVENT',
-        targetRecord: item.target_record || 'Clinical Record',
-      })),
-    );
-  }, []);
-
-  useEffect(() => {
-    void loadCompliance();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void loadCompliance();
-      }
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [loadCompliance]);
+  const ndprLogs: AuditLogRow[] = useMemo(() => {
+    const auditItems = Array.isArray(data?.audits) ? data.audits : [];
+    return auditItems.map((item: any) => ({
+      id: item.id || 'AUD-LIVE',
+      timestamp: item.timestamp ? new Date(item.timestamp).toLocaleString() : 'Recent',
+      actorLabel: item.user?.public_id
+        ? `${item.user.public_id}${item.user.name ? ` (${item.user.name})` : ''}`
+        : item.user_id || 'SYSTEM',
+      actorRole: item.user?.role || 'SYSTEM',
+      action: item.action || 'AUDIT_EVENT',
+      targetRecord: item.target_record || 'Clinical Record',
+    }));
+  }, [data]);
 
   const handleExportCsv = () => {
     const rows =

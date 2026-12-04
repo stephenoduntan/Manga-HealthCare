@@ -1,118 +1,155 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { PortalAppShell, PersistentEmergencyBar } from '@manga/design-system';
 import {
-  Shield,
-  PhoneCall,
   Calendar,
   FileText,
+  Home,
+  PhoneCall,
+  Stethoscope,
   User,
-  LogOut,
-  Bell,
-  CheckCircle2,
-  ChevronDown,
 } from 'lucide-react';
-import { PersistentEmergencyBar } from '@manga/design-system';
+import {
+  clearAuthSession,
+  getAuthSession,
+  logoutAuthorizedSession,
+  StoredAuthUser,
+} from '@/lib/api-client';
+import { usePortalPreferences } from '@/components/AppProviders';
+import {
+  runPortalGlobalSearch,
+  submitPortalSupportTicket,
+} from '@/hooks/use-portal-queries';
 
-export default function PatientLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  const [patientId] = useState('PAT-48291');
-  const [patientName] = useState('Amaka Adeleke');
+const PUBLIC_OR_AUTH_PATIENT_ROUTES = new Set(['/patient', '/patient/auth']);
 
-  const navItems = [
-    { label: 'Home', href: '/patient/home' },
-    { label: 'Consult / Triage', href: '/patient/triage' },
-    { label: 'Records', href: '/patient/records' },
-    { label: 'Profile', href: '/patient/profile' },
-  ];
+export default function PatientLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || '/patient/home';
+  const router = useRouter();
+  const { theme, toggleTheme, location, updateLocation } = usePortalPreferences();
+  const [user, setUser] = useState<StoredAuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      const session = getAuthSession();
+      setUser(session?.access_token && session?.user ? session.user : null);
+      setAuthChecked(true);
+    };
+    sync();
+    window.addEventListener('manga-web-session-updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('manga-web-session-updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [pathname]);
+
+  const isBypassShell = PUBLIC_OR_AUTH_PATIENT_ROUTES.has(pathname);
+
+  if (isBypassShell) {
+    return (
+      <div className="min-h-screen bg-[var(--surface-canvas)] flex flex-col pb-16">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          {children}
+        </main>
+        <PersistentEmergencyBar position="bottom" />
+      </div>
+    );
+  }
+
+  const handleLogout = async () => {
+    await logoutAuthorizedSession();
+    clearAuthSession();
+    router.replace('/patient/auth');
+  };
+
+  if (authChecked && !user && !pathname.startsWith('/patient/onboarding')) {
+    return (
+      <div className="min-h-screen bg-[var(--surface-canvas)] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] text-center space-y-4">
+          <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
+            Patient Sign-In Required
+          </h2>
+          <p className="text-xs text-[var(--ink-body-gray)]">
+            Verify your identity via Email or Patient ID + 6-digit OTP to access your care workspace.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.replace('/patient/auth')}
+            className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider"
+          >
+            Go to Patient Sign In
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-[#f8f3eb] flex flex-col pb-16">
-      {/* Patient Top Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#efeeeb] shadow-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-lg">
-                M
-              </div>
-              <div className="flex flex-col">
-                <span className="font-serif text-xl tracking-tight text-[#080331] leading-none">
-                  MANGA
-                </span>
-                <span className="text-[9px] uppercase tracking-[0.14em] text-[#0f3e17] font-semibold">
-                  Patient Care
-                </span>
-              </div>
-            </Link>
-
-            {/* Sub-nav tabs */}
-            <nav className="hidden md:flex items-center gap-1 bg-[#f8f3eb] p-1 rounded-full border border-neutral-200/60">
-              {navItems.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
-                      isActive
-                        ? 'bg-white text-[#080331] shadow-xs'
-                        : 'text-[#747679] hover:text-[#080331]'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Right Header Identity Badge */}
-          <div className="flex items-center gap-3">
-            <Link
-              href="/patient/triage"
-              className="hidden sm:inline-flex items-center gap-2 bg-[#ff643b] text-white px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-xs"
-            >
-              <PhoneCall className="w-3.5 h-3.5" />
-              <span>Talk to Doctor</span>
-            </Link>
-
-            {/* Patient ID Badge */}
-            <div className="flex items-center gap-2.5 bg-[#f8f3eb] pl-3 pr-2 py-1.5 rounded-full border border-neutral-200">
-              <div className="flex flex-col text-right">
-                <span className="text-[10px] text-[#747679] uppercase font-medium leading-none">
-                  Verified Patient
-                </span>
-                <span className="font-mono text-xs font-bold text-[#080331] leading-tight">
-                  {patientId}
-                </span>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-[#e1f4df] text-[#0f3e17] border border-[#b1dbb8] flex items-center justify-center font-bold text-xs">
-                {patientName.charAt(0)}
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content Area */}
-      <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        {children}
-      </div>
-
-      {/* Persistent Emergency Hotline Bar */}
-      <PersistentEmergencyBar
-        position="bottom"
-        message="Notice: Manga Telemedicine is strictly non-emergency. In acute crises or chest pain, call national ambulance:"
-        ambulanceNumber="112"
-        lagosEmergencyNumber="767"
-      />
-    </div>
+    <PortalAppShell
+      role="PATIENT"
+      roleLabel="Patient Portal"
+      activePath={pathname}
+      onNavigate={(href) => router.push(href)}
+      onLogout={handleLogout}
+      profileHref="/patient/profile"
+      settingsHref="/patient/settings"
+      location={location}
+      onLocationChange={updateLocation}
+      theme={theme}
+      onThemeToggle={toggleTheme}
+      onSearch={runPortalGlobalSearch}
+      onSubmitSupportTicket={submitPortalSupportTicket}
+      showEmergencyBar={true}
+      user={{
+        name: user?.name || 'Patient Account',
+        publicId: user?.public_id || 'PAT-UNVERIFIED',
+        roleBadge: 'Patient',
+        email: user?.email,
+      }}
+      navItems={[
+        { label: 'Dashboard', href: '/patient/home', icon: <Home className="w-4 h-4" /> },
+        {
+          label: 'Safety Triage & Queue',
+          href: '/patient/triage',
+          icon: <PhoneCall className="w-4 h-4" />,
+        },
+        {
+          label: 'Book Consultation',
+          href: '/patient/book',
+          icon: <Calendar className="w-4 h-4" />,
+        },
+        {
+          label: 'Records & E-Rx',
+          href: '/patient/records',
+          icon: <FileText className="w-4 h-4" />,
+        },
+        {
+          label: 'My Health Profile',
+          href: '/patient/profile',
+          icon: <User className="w-4 h-4" />,
+        },
+      ]}
+      headerExtras={
+        <button
+          type="button"
+          onClick={() => router.push('/patient/triage')}
+          className="hidden md:inline-flex items-center gap-1.5 bg-[#ff643b] text-white px-4 py-1.5 rounded-full text-xs font-semibold hover:brightness-105 transition"
+        >
+          <Stethoscope className="w-3.5 h-3.5" />
+          <span>Talk to Doctor</span>
+        </button>
+      }
+      footerLinks={[
+        { label: 'NDPR Privacy', href: '/legal/ndpr-privacy' },
+        { label: 'Telemedicine Consent', href: '/legal/telemedicine-consent' },
+        { label: 'Help Center', href: '/help' },
+      ]}
+    >
+      {children}
+    </PortalAppShell>
   );
 }

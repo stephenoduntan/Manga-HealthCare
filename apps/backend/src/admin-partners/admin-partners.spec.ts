@@ -8,6 +8,8 @@ import { QueueService } from '../bookings/queue.service';
 import { RedisService } from '../common/redis/redis.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { Role, VerificationStatus } from '@prisma/client';
+import { UsersService } from '../users/users.module';
+import { RecordsService } from '../records/records.service';
 
 describe('Admin & Partners Modules (MDCN Approval, Locum ID & Partner Lookup)', () => {
   let adminService: AdminService;
@@ -117,5 +119,76 @@ describe('Admin & Partners Modules (MDCN Approval, Locum ID & Partner Lookup)', 
     expect(analytics.channel_breakdown).toHaveLength(3);
     expect(analytics.doctor_payout_ledger).toEqual([]);
     expect(analytics.portal_summary.patients).toBe(0);
+  });
+
+  it('should onboard multi-role users from Admin, manage directory/status, capture activity feed, and update patient bio-data', async () => {
+    const patOnboard = await adminService.onboardUser('admin-001', {
+      role: 'PATIENT',
+      name: 'Nadia Bello',
+      phone: '+2348023334444',
+      email: 'nadia@example.com',
+      location_state: 'FCT Abuja',
+      location_city: 'Garki',
+      blood_group: 'O+',
+      genotype: 'AA',
+    });
+    expect(patOnboard.success).toBe(true);
+    expect(patOnboard.public_id.startsWith('PAT-')).toBe(true);
+
+    const docOnboard = await adminService.onboardUser('admin-001', {
+      role: 'DOCTOR',
+      name: 'Dr. Musa Danjuma',
+      phone: '+2348034445555',
+      email: 'dr.musa@clinic.ng',
+      mdcn_license_number: 'MDCN-91204',
+      specialty: 'Internal Medicine',
+      pre_verify: true,
+    });
+    expect(docOnboard.success).toBe(true);
+    expect(docOnboard.public_id.startsWith('DOC-')).toBe(true);
+    expect(docOnboard.user.doctor_profile?.verification_status).toBe(VerificationStatus.VERIFIED);
+
+    const dir = await adminService.listUsersDirectory({ role: 'PATIENT' });
+    expect(dir.total).toBeGreaterThanOrEqual(1);
+    expect(dir.items.some((u: any) => u.public_id === patOnboard.public_id)).toBe(true);
+
+    const suspend = (await adminService.updateUserStatus(patOnboard.user.id, 'admin-001', {
+      action: 'SUSPEND',
+    })) as any;
+    expect(suspend.user.is_suspended).toBe(true);
+
+    const feed = await adminService.getActivityFeed('ALL', 20);
+    expect(feed.events.length).toBeGreaterThanOrEqual(2);
+
+    const records = new RecordsService({ isConnected: false } as unknown as PrismaService);
+    const updatedProfile = await records.updatePatientIntake(patOnboard.user.id, {
+      biological_sex: 'FEMALE',
+      blood_group: 'O+',
+      genotype: 'AA',
+      height_cm: 168,
+      weight_kg: 62,
+      no_known_allergies: false,
+      drug_allergies: [{ allergen: 'Penicillin', reaction: 'Rash', severity: 'SEVERE' }],
+      food_allergies: [{ allergen: 'Peanuts', reaction: 'Hives', severity: 'MODERATE' }],
+      environmental_allergies: [],
+      emergency_contact: { name: 'Ibrahim Bello', relationship: 'Spouse', phone: '+2348039990000' },
+    });
+    expect(updatedProfile.success).toBe(true);
+    expect(updatedProfile.profile.blood_group).toBe('O+');
+    expect(updatedProfile.profile.drug_allergies).toHaveLength(1);
+
+    const usersService = new UsersService({ isConnected: false } as unknown as PrismaService);
+    const prefRes = await usersService.updatePreferences(patOnboard.user.id, {
+      location_state: 'Rivers',
+      location_city: 'Port Harcourt',
+      theme_preference: 'DARK',
+    });
+    expect(prefRes.preferences.theme_preference).toBe('DARK');
+
+    const ticketRes = await usersService.createSupportTicket(
+      { id: patOnboard.user.id, role: Role.PATIENT } as any,
+      { category: 'TECHNICAL', subject: 'Audio test', message: 'Cannot hear mic echo test' },
+    );
+    expect(ticketRes.success).toBe(true);
   });
 });

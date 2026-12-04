@@ -3,6 +3,7 @@
     /* Surfaces */
     --surface-canvas: #f8f3eb;
     --surface-paper: #ffffff;
+    --surface-sidebar: #ffffff;
     --surface-keylime: #e1f4df;
     --surface-sage: #b1dbb8;
     --surface-slate: #b6ced5;
@@ -42,6 +43,93 @@
     --shadow-warm-sm: rgba(75, 68, 57, 0.05) 0px 4px 4px 0px, rgba(75, 68, 57, 0.08) 0px 32px 16px 0px;
     --shadow-cta: rgba(75, 68, 57, 0.1) 0px 12px 24px 0px;
   }
+
+  [data-theme="dark"],
+  .dark {
+    color-scheme: dark;
+    --surface-canvas: #0f1115;
+    --surface-paper: #181b20;
+    --surface-sidebar: #141519;
+    --surface-keylime: #162b1c;
+    --surface-sage: #1e3a27;
+    --surface-slate: #1d2833;
+    --surface-cloud: #182032;
+    --surface-canopy: #0a3922;
+    --surface-peach-wash: #2f1814;
+
+    --ink-deep: #f8f3eb;
+    --ink-forest: #a7f3d0;
+    --ink-charcoal: #e5e7eb;
+    --ink-body-gray: #9ca3af;
+    --ink-black: #ffffff;
+
+    --border-mist: #262a33;
+    --border-frost: #2e3440;
+  }
+}
+
+/* Smooth Dark Clinical overrides for existing warm-clinical utility classes */
+[data-theme="dark"] body,
+.dark body {
+  background-color: var(--surface-canvas);
+  color: var(--ink-charcoal);
+}
+
+[data-theme="dark"] .bg-\[\#f8f3eb\],
+[data-theme="dark"] .bg-\[\#f8f3eb\]\/20,
+[data-theme="dark"] .bg-\[\#f8f3eb\]\/30,
+[data-theme="dark"] .bg-\[\#f8f3eb\]\/40,
+[data-theme="dark"] .bg-\[\#f8f3eb\]\/60 {
+  background-color: #14171d !important;
+}
+
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-white\/95,
+[data-theme="dark"] .bg-white\/80 {
+  background-color: var(--surface-paper) !important;
+}
+
+[data-theme="dark"] .bg-\[\#ebf0f8\],
+[data-theme="dark"] .bg-\[\#ebf0f8\]\/60 {
+  background-color: var(--surface-cloud) !important;
+}
+
+[data-theme="dark"] .bg-\[\#e1f4df\],
+[data-theme="dark"] .bg-\[\#e1f4df\]\/40,
+[data-theme="dark"] .bg-\[\#e1f4df\]\/50 {
+  background-color: var(--surface-keylime) !important;
+}
+
+[data-theme="dark"] .bg-\[\#ffede8\] {
+  background-color: var(--surface-peach-wash) !important;
+}
+
+[data-theme="dark"] .text-\[\#080331\],
+[data-theme="dark"] .text-\[\#222326\] {
+  color: var(--ink-deep) !important;
+}
+
+[data-theme="dark"] .text-\[\#0f3e17\] {
+  color: #a7f3d0 !important;
+}
+
+[data-theme="dark"] .text-\[\#747679\] {
+  color: var(--ink-body-gray) !important;
+}
+
+[data-theme="dark"] .border-\[\#efeeeb\],
+[data-theme="dark"] .border-neutral-200,
+[data-theme="dark"] .border-neutral-100,
+[data-theme="dark"] .border-neutral-300 {
+  border-color: var(--border-mist) !important;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: #12151b;
+  color: #f8f3eb;
+  border-color: #2e3440;
 }
 
 @theme {

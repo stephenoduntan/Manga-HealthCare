@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Search,
   RefreshCcw,
@@ -11,6 +11,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api-client';
+import { useAdminAnalytics } from '@/hooks/use-admin-queries';
 
 interface ChannelBreakdownRow {
   mode: 'VIDEO' | 'AUDIO' | 'CHAT';
@@ -82,44 +83,20 @@ function formatNgn(val: number) {
 }
 
 export default function AdminAnalyticsPage() {
-  const [analytics, setAnalytics] = useState<AnalyticsResponse>(EMPTY_ANALYTICS);
-  const [bookings, setBookings] = useState<LiveBookingRow[]>([]);
   const [bookingLookupQuery, setBookingLookupQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const loadAnalytics = useCallback(async () => {
-    setIsLoading(true);
-    const [analyticsRes, bookingsRes] = await Promise.all([
-      adminApiFetch<AnalyticsResponse>('/api/v1/admin/analytics'),
-      adminApiFetch<LiveBookingRow[]>('/api/v1/admin/bookings?limit=25'),
-    ]);
-    setIsLoading(false);
+  const {
+    data,
+    isLoading,
+    error: queryError,
+    refetch: loadAnalytics,
+  } = useAdminAnalytics();
 
-    if (!analyticsRes.ok) {
-      setErrorMessage(analyticsRes.errorMessage || 'Failed to load live analytics from backend.');
-      return;
-    }
-
-    setErrorMessage(null);
-    if (analyticsRes.data) {
-      setAnalytics(analyticsRes.data);
-    }
-    if (bookingsRes.ok && Array.isArray(bookingsRes.data)) {
-      setBookings(bookingsRes.data);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadAnalytics();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void loadAnalytics();
-      }
-    }, 30000);
-    return () => window.clearInterval(timer);
-  }, [loadAnalytics]);
+  const analytics: AnalyticsResponse = (data?.analytics as AnalyticsResponse) || EMPTY_ANALYTICS;
+  const bookings: LiveBookingRow[] = Array.isArray(data?.bookings) ? data.bookings : [];
+  const effectiveError = errorMessage || (queryError ? (queryError as Error).message : null);
 
   const handleResolveBooking = async (bookingId: string, action: 'REFUND' | 'REASSIGN') => {
     setErrorMessage(null);
@@ -210,10 +187,10 @@ export default function AdminAnalyticsPage() {
         </button>
       </div>
 
-      {errorMessage && (
+      {effectiveError && (
         <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
-          <span>{errorMessage}</span>
+          <span>{effectiveError}</span>
         </div>
       )}
 

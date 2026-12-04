@@ -8,14 +8,14 @@ import { authorizedApiFetch } from '@/lib/api-client';
 
 export default function PatientIntakePage() {
   const router = useRouter();
-  const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['English', 'Nigerian Pidgin']);
-  const [allergies, setAllergies] = useState<string[]>(['Penicillin']);
-  const [conditions, setConditions] = useState<string[]>(['Mild Asthma']);
-  const [currentMedications, setCurrentMedications] = useState('Salbutamol inhaler PRN');
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['English']);
+  const [allergies, setAllergies] = useState<string[]>([]);
+  const [conditions, setConditions] = useState<string[]>([]);
+  const [currentMedications, setCurrentMedications] = useState('');
 
   const languageOptions = ['English', 'Nigerian Pidgin', 'Yorùbá', 'Igbo', 'Hausa'];
   const allergyOptions = ['Penicillin', 'Sulfa Drugs', 'NSAIDs / Aspirin', 'Latex', 'No Known Allergies'];
-  const conditionOptions = ['Hypertension', 'Type 2 Diabetes', 'Mild Asthma', 'Sickle Cell Trait', 'None'];
+  const conditionOptions = ['Hypertension', 'Type 2 Diabetes', 'Asthma', 'Sickle Cell', 'None'];
 
   const toggleItem = (list: string[], setList: (val: string[]) => void, item: string, exclusive?: string) => {
     if (exclusive && item === exclusive) {
@@ -28,13 +28,18 @@ export default function PatientIntakePage() {
 
   const handleSaveIntake = async (e: React.FormEvent) => {
     e.preventDefault();
-    await authorizedApiFetch('/api/v1/patients/me/intake', {
+    const isNka = allergies.includes('No Known Allergies');
+    await authorizedApiFetch('/api/v1/patients/me/profile', {
       method: 'PUT',
       body: JSON.stringify({
         preferred_languages: selectedLanguages,
-        allergies,
-        existing_conditions: conditions,
-        current_medications: currentMedications,
+        no_known_allergies: isNka,
+        allergies: isNka ? [] : allergies,
+        existing_conditions: conditions.filter((c) => c !== 'None'),
+        current_medications: currentMedications
+          .split(',')
+          .map((m) => m.trim())
+          .filter(Boolean),
       }),
     });
     router.push('/patient/home');
@@ -58,7 +63,6 @@ export default function PatientIntakePage() {
         onSubmit={handleSaveIntake}
         className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6"
       >
-        {/* Preferred Consultation Languages */}
         <div className="space-y-2.5">
           <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
             <Languages className="w-4 h-4 text-[#4865ff]" />
@@ -85,7 +89,6 @@ export default function PatientIntakePage() {
           </div>
         </div>
 
-        {/* Allergies */}
         <div className="space-y-2.5">
           <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
             <Pill className="w-4 h-4 text-[#ff643b]" />
@@ -112,7 +115,6 @@ export default function PatientIntakePage() {
           </div>
         </div>
 
-        {/* Existing Conditions */}
         <div className="space-y-2.5">
           <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
             <HeartPulse className="w-4 h-4 text-[#0f3e17]" />
@@ -139,17 +141,16 @@ export default function PatientIntakePage() {
           </div>
         </div>
 
-        {/* Current Medications */}
         <div className="space-y-2">
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331]">
-            Current Medications & Supplements
+            Current Medications &amp; Supplements
           </label>
           <textarea
             rows={2}
             value={currentMedications}
             onChange={(e) => setCurrentMedications(e.target.value)}
             placeholder="List active prescriptions, OTC drugs, or herbal supplements..."
-            className="w-full text-xs sm:text-sm border border-neutral-200 rounded-xl p-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
+            className="w-full text-xs sm:text-sm border border-neutral-200 rounded-xl p-3 bg-[#f8f3eb]/20"
           />
         </div>
 
@@ -162,7 +163,7 @@ export default function PatientIntakePage() {
             className="bg-[#0a3922] text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition flex items-center gap-2 shadow-xs"
           >
             <CheckCircle2 className="w-4 h-4 text-[#31ce01]" />
-            <span>Save Intake & Open Patient Home</span>
+            <span>Save Intake &amp; Open Patient Home</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

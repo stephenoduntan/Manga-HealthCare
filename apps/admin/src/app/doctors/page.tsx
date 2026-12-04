@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ShieldCheck,
   UserCheck,
@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api-client';
+import { useAdminVerifications } from '@/hooks/use-admin-queries';
 
 interface DoctorVerificationItem {
   id: string;
@@ -42,81 +43,60 @@ interface PartnerVerificationItem {
 export default function AdminDoctorVettingPage() {
   const [activeTab, setActiveTab] = useState<'DOCTORS' | 'PARTNERS'>('DOCTORS');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'VERIFIED' | 'REJECTED'>('ALL');
-  const [doctors, setDoctors] = useState<DoctorVerificationItem[]>([]);
-  const [partners, setPartners] = useState<PartnerVerificationItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const loadVerifications = useCallback(async () => {
-    setIsLoading(true);
-    const [docRes, prtRes] = await Promise.all([
-      adminApiFetch<any[]>('/api/v1/admin/verifications/pending?include_all=true'),
-      adminApiFetch<any[]>('/api/v1/admin/verifications/partners'),
-    ]);
-    setIsLoading(false);
+  const {
+    data,
+    isLoading,
+    error: queryError,
+    refetch: loadVerifications,
+  } = useAdminVerifications();
 
-    if (!docRes.ok && !prtRes.ok) {
-      setErrorMessage(docRes.errorMessage || prtRes.errorMessage || 'Failed to load verification queues.');
-      return;
-    }
+  const doctors: DoctorVerificationItem[] = useMemo(() => {
+    const raw = Array.isArray(data?.doctors) ? data.doctors : [];
+    return raw.map((d: any) => ({
+      id: d.id,
+      name: d.user?.name || 'Clinician',
+      email: d.user?.email || '—',
+      mdcnLicenseNumber: d.mdcn_license_number || 'PENDING_MDCN',
+      medicalDegree: d.medical_degree_details || 'Not submitted yet',
+      specialty: d.specialty || 'General Practice',
+      yearsExperience: typeof d.years_experience === 'number' ? d.years_experience : null,
+      submittedAt: d.user?.created_at
+        ? new Date(d.user.created_at).toLocaleString()
+        : 'Recent',
+      certificateFileName: d.license_document_url || 'Not uploaded yet',
+      status:
+        d.verification_status === 'VERIFIED'
+          ? 'VERIFIED'
+          : d.verification_status === 'REJECTED'
+          ? 'REJECTED'
+          : 'PENDING',
+      publicId: d.user?.public_id,
+    }));
+  }, [data]);
 
-    setErrorMessage(null);
-    if (docRes.ok && Array.isArray(docRes.data)) {
-      setDoctors(
-        docRes.data.map((d) => ({
-          id: d.id,
-          name: d.user?.name || 'Clinician',
-          email: d.user?.email || '—',
-          mdcnLicenseNumber: d.mdcn_license_number || 'PENDING_MDCN',
-          medicalDegree: d.medical_degree_details || 'Not submitted yet',
-          specialty: d.specialty || 'General Practice',
-          yearsExperience: typeof d.years_experience === 'number' ? d.years_experience : null,
-          submittedAt: d.user?.created_at
-            ? new Date(d.user.created_at).toLocaleString()
-            : 'Recent',
-          certificateFileName: d.license_document_url || 'Not uploaded yet',
-          status:
-            d.verification_status === 'VERIFIED'
-              ? 'VERIFIED'
-              : d.verification_status === 'REJECTED'
-              ? 'REJECTED'
-              : 'PENDING',
-          publicId: d.user?.public_id,
-        })),
-      );
-    }
+  const partners: PartnerVerificationItem[] = useMemo(() => {
+    const raw = Array.isArray(data?.partners) ? data.partners : [];
+    return raw.map((p: any) => ({
+      id: p.id,
+      facilityName: p.facility_name || p.user?.name || 'Partner Facility',
+      facilityType: p.facility_type || 'PHARMACY',
+      email: p.user?.email || '—',
+      licenseNumber: p.license_number || 'Pending License',
+      address: [p.address, p.city, p.state].filter(Boolean).join(', ') || 'Address pending',
+      status:
+        p.verification_status === 'VERIFIED'
+          ? 'VERIFIED'
+          : p.verification_status === 'REJECTED'
+          ? 'REJECTED'
+          : 'PENDING',
+      publicId: p.user?.public_id,
+    }));
+  }, [data]);
 
-    if (prtRes.ok && Array.isArray(prtRes.data)) {
-      setPartners(
-        prtRes.data.map((p) => ({
-          id: p.id,
-          facilityName: p.facility_name || p.user?.name || 'Partner Facility',
-          facilityType: p.facility_type || 'PHARMACY',
-          email: p.user?.email || '—',
-          licenseNumber: p.license_number || 'Pending License',
-          address: [p.address, p.city, p.state].filter(Boolean).join(', ') || 'Address pending',
-          status:
-            p.verification_status === 'VERIFIED'
-              ? 'VERIFIED'
-              : p.verification_status === 'REJECTED'
-              ? 'REJECTED'
-              : 'PENDING',
-          publicId: p.user?.public_id,
-        })),
-      );
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadVerifications();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void loadVerifications();
-      }
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [loadVerifications]);
+  const effectiveError = errorMessage || (queryError ? (queryError as Error).message : null);
 
   const handleApproveDoctor = async (id: string) => {
     setErrorMessage(null);
@@ -255,10 +235,10 @@ export default function AdminDoctorVettingPage() {
         ))}
       </div>
 
-      {errorMessage && (
+      {effectiveError && (
         <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
-          <span>{errorMessage}</span>
+          <span>{effectiveError}</span>
         </div>
       )}
 
