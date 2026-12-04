@@ -15,14 +15,13 @@ export function PersistentEmergencyBar({
   ambulanceNumber = '112',
   lagosEmergencyNumber = '767',
 }: PersistentEmergencyBarProps) {
-  const isTop = position === 'bottom';
+  const isTop = position === 'top';
 
   return (
     <aside
       aria-label="Emergency Ambulance Hotlines"
-      className={`fixed bottom-0 inset-x-0 z-50 bg-[#0a3922] text-white py-3 px-6 shadow-[0_-4px_16px_rgba(0,0,0,0.2)] ${
-        isTop ? 'top-0 border-b border-[#ff643b]/30' : 'bottom-0 border-t border-[#ff643b]/30'
-      }`}
+      className={`absolute bottom-0 inset-x-0 z-50 bg-[#0a3922] text-white py-3 px-6 shadow-[0_-4px_16px_rgba(0,0,0,0.2)]
+      `}
     >
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
         <div className="flex items-center gap-2.5">
