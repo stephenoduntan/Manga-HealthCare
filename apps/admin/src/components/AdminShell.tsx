@@ -131,7 +131,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   // Focused unauthenticated header on /auth or while redirecting
   if (isAuthRoute || !authChecked || !activeSession) {
     return (
-      <div className="min-h-screen flex flex-col bg-[var(--surface-canvas)] pb-16">
+      <div className="min-h-screen flex flex-col bg-[var(--surface-canvas)]">
         <header className="sticky top-0 z-40 bg-[#0a3922] text-white border-b border-[#0f3e17]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <Link href="/auth" className="flex items-center gap-2.5">
