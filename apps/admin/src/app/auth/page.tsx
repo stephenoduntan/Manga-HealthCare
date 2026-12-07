@@ -56,7 +56,7 @@ export default function AdminAuthPage() {
   } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const webBase = process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'http://localhost:3000';
+  // const webBase = process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'http://manga-health-care.app';
 
   useEffect(() => {
     const existing = getAdminSession();
@@ -229,9 +229,8 @@ export default function AdminAuthPage() {
           Manga HealthCare Admin Portal
         </h1>
         <p className="text-xs text-[#747679]">
-          Sign in with your invited 
+          Sign in with your invited email. You will be routed automatically based on your assigned role after verification.
           {/* <code className="font-mono">@mangahealthcare.com</code>  */}
-          email and 6-digit OTP. You will be routed automatically based on your assigned role.
         </p>
       </div>
 
@@ -272,20 +271,20 @@ export default function AdminAuthPage() {
           </form>
         ) : (
           <form onSubmit={handleVerify} className="space-y-4">
-            <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-1.5 text-xs text-[#0f3e17]">
+            {/* <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-1.5 text-xs text-[#0f3e17]">
               <div className="font-semibold">Welcome back!</div>
               <p>{statusMessage}</p>
-              {/* {deliveryInfo?.live_delivered && (
+              {deliveryInfo?.live_delivered && (
                 <div className="text-[11px] font-mono bg-white/80 px-2.5 py-1 rounded border border-[#b1dbb8]">
                   Delivered via Resend ({deliveryInfo.from_address || 'verified domain'})
                 </div>
-              )} */}
+              )}
               {devOtpHint && !deliveryInfo?.live_delivered && (
                 <span className="inline-block font-mono font-bold bg-white px-2 py-0.5 rounded">
                   Sandbox OTP: {devOtpHint}
                 </span>
               )}
-            </div>
+            </div> */}
 
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -339,7 +338,7 @@ export default function AdminAuthPage() {
                 disabled={isSubmitting}
                 className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <span>{isSubmitting ? 'Verifying...' : 'Verify & Open Role Dashboard'}</span>
+                <span>{isSubmitting ? 'Verifying...' : 'Verify'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -356,14 +355,14 @@ export default function AdminAuthPage() {
         </div>
       </div>
 
-      <div className="text-center text-[11px] text-[#747679] space-x-3">
+      {/* <div className="text-center text-[11px] text-[#747679] space-x-3">
         <span>Not internal staff? Go to:</span>
         <a href={webBase} className="text-[#4865ff] hover:underline">Patients</a>
         <span>•</span>
         <a href={`${webBase}/doctor`} className="text-[#4865ff] hover:underline">Doctors</a>
         <span>•</span>
         <a href={`${webBase}/partner`} className="text-[#4865ff] hover:underline">Partners</a>
-      </div>
+      </div> */}
     </div>
   );
 }

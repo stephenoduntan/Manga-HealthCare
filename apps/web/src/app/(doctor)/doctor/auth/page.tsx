@@ -189,16 +189,16 @@ export default function DoctorAuthPage() {
   return (
     <div className="w-full max-w-xl mx-auto py-4 space-y-6">
       <div className="text-center space-y-2">
-        <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+        {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           doctor.mangahealthcare.com/auth
-        </span>
+        </span> */}
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal">
-          {flow === 'SIGNUP' ? 'Clinician Registration & MDCN Application' : 'Clinician & Locum Sign In'}
+          {flow === 'SIGNUP' ? 'Clinician registration & MDCN application' : 'Clinician sign in'}
         </h1>
         <p className="text-xs sm:text-sm text-[#747679]">
           {flow === 'SIGNUP'
             ? 'Verify your clinical email via OTP, then complete your 3-step MDCN registration.'
-            : 'Sign in with your Email, Doctor ID (DOC-XXXX), or Locum ID (LOC-XXXX).'}
+            : 'Sign in with your Email or Doctor ID (DOC-XXXX)'}
         </p>
       </div>
 
@@ -220,7 +220,7 @@ export default function DoctorAuthPage() {
               flow === 'SIGNUP' ? 'bg-[#0a3922] text-white shadow-xs' : 'text-[#747679]'
             }`}
           >
-            Apply to Practice (New)
+            Create Account (New)
           </button>
         </div>
 
@@ -249,7 +249,7 @@ export default function DoctorAuthPage() {
             {flow === 'SIGNUP' && (
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                  Full Registered Medical Name *
+                  Full Registered Medical Name <span className="text-[#ff3b3b]">*</span>
                 </label>
                 <input
                   type="text"
@@ -265,8 +265,8 @@ export default function DoctorAuthPage() {
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
                 {flow === 'SIGNUP'
-                  ? 'Official Clinical Email *'
-                  : 'Email, Doctor ID (DOC-XXXX), or Locum ID (LOC-XXXX) *'}
+                  ? ' Email <span className="text-[#ff3b3b]">*</span>'
+                  : 'Email or Doctor ID (DOC-XXXX) <span className="text-[#ff3b3b]">*</span>'}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -274,7 +274,7 @@ export default function DoctorAuthPage() {
                   type={flow === 'SIGNUP' ? 'email' : 'text'}
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={flow === 'SIGNUP' ? 'dr.name@clinic.ng' : 'email, DOC-1001, or LOC-9941'}
+                  placeholder={flow === 'SIGNUP' ? 'dr.name@clinic.ng' : 'email or DOC-1001'}
                   required
                   className="w-full text-sm font-medium border border-neutral-200 rounded-xl pl-10 pr-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
                 />
@@ -290,7 +290,7 @@ export default function DoctorAuthPage() {
                 ? 'Checking Account & Sending OTP...'
                 : flow === 'SIGNUP'
                 ? 'Verify Email & Start Registration'
-                : 'Send 6-Digit Sign-In OTP'}
+                : 'Sign-In'}
             </button>
           </form>
         ) : (
@@ -310,7 +310,7 @@ export default function DoctorAuthPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-[#080331]">
-                  6-Digit Verification Code *
+                  6-Digit Verification Code <span className="text-[#ff3b3b]">*</span>
                 </label>
                 <button
                   type="button"

@@ -205,16 +205,16 @@ export default function PatientAuthPage() {
   return (
     <div className="w-full max-w-xl mx-auto py-4 space-y-6">
       <div className="text-center space-y-2">
-        <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+        {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           app.mangahealthcare.com/auth
-        </span>
+        </span> */}
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal">
-          {flow === 'SIGNUP' ? 'Create Your Patient Account' : 'Patient Portal Sign In'}
+          {flow === 'SIGNUP' ? 'Create your patient account' : 'Patient sign in'}
         </h1>
         <p className="text-xs sm:text-sm text-[#747679]">
           {flow === 'SIGNUP'
-            ? 'Verify your email with a 6-digit OTP to unlock safety triage and clinical care.'
-            : 'Sign in with your registered Email or Patient ID (PAT-XXXX) + 6-digit OTP.'}
+            ? 'Verify your email to unlock safety triage and clinical care.'
+            : 'Sign in with your registered email or patient ID (PAT-XXXX)'}
         </p>
       </div>
 
@@ -266,7 +266,7 @@ export default function PatientAuthPage() {
             {flow === 'SIGNUP' && (
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                  Full Legal Name *
+                  Full Legal Name <span className="text-[#ff3b3b]">*</span>
                 </label>
                 <input
                   type="text"
@@ -281,7 +281,7 @@ export default function PatientAuthPage() {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                {flow === 'SIGNUP' ? 'Email Address *' : 'Email Address or Patient ID (PAT-XXXX) *'}
+                {flow === 'SIGNUP' ? 'Email Address <span className="text-[#ff3b3b]">*</span>' : 'Email Address or Patient ID (PAT-XXXX) <span className="text-[#ff3b3b]">*</span>'}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -305,12 +305,12 @@ export default function PatientAuthPage() {
                 ? 'Checking Account & Sending OTP...'
                 : flow === 'SIGNUP'
                 ? 'Continue & Verify Email'
-                : 'Send Sign-In OTP'}
+                : 'Sign-In'}
             </button>
           </form>
         ) : (
           <form onSubmit={handleVerifyOtp} className="space-y-5">
-            <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-2 text-xs text-[#0f3e17]">
+            {/* <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-2 text-xs text-[#0f3e17]">
               <div className="font-semibold">
                 {flow === 'SIGNUP' ? 'Welcome aboard!' : 'Welcome back!'}
               </div>
@@ -320,12 +320,12 @@ export default function PatientAuthPage() {
                   Sandbox OTP: {devOtpHint}
                 </span>
               )}
-            </div>
+            </div> */}
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-[#080331]">
-                  6-Digit Verification OTP *
+                  6-Digit Verification OTP <span className="text-[#ff3b3b]">*</span>
                 </label>
                 <button
                   type="button"

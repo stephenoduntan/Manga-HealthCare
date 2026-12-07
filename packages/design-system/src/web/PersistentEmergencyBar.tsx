@@ -39,7 +39,7 @@ export function PersistentEmergencyBar({
           role="status"
           className="pointer-events-auto w-[340px] max-w-[calc(100vw-2.5rem)] rounded-2xl bg-[#0a3922] text-white border border-[#ff643b]/40 shadow-[0_16px_40px_rgba(8,3,49,0.28)] p-4 space-y-3"
         >
-          <div className="flex items-start justify-end gap-2">
+          <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ff643b] shadow-[0_0_10px_#ff643b] inline-block shrink-0 animate-pulse" />
               <strong className="text-xs font-semibold tracking-wide text-white truncate">

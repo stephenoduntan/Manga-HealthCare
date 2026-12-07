@@ -172,22 +172,22 @@ export default function PartnerAuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f3eb] flex flex-col justify-center px-4 py-12">
+    <div className="bg-[#f8f3eb] flex flex-col justify-center px-4 py-12">
       <div className="w-full max-w-md mx-auto space-y-6">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-full bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-xl mx-auto">
             M
           </div>
-          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             partner.mangahealthcare.com/auth
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal">
             {flow === 'SIGNUP' ? 'Partner Facility Registration' : 'Pharmacy & Lab Partner Login'}
           </h1>
           <p className="text-xs text-[#747679]">
             {flow === 'SIGNUP'
               ? 'Verify your facility email, then complete your 3-step accreditation setup.'
-              : 'Sign in with your verified Partner ID (PRT-XXXX) or official facility email.'}
+              : 'Sign in with your verified Partner ID (PRT-XXXX) or  facility email.'}
           </p>
         </div>
 
@@ -256,8 +256,8 @@ export default function PartnerAuthPage() {
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
                   {flow === 'SIGNUP'
-                    ? 'Official Facility Email *'
-                    : 'Partner Organization ID (PRT-XXXX) or Email *'}
+                    ? 'Official Facility Email <span className="text-[#ff3b3b]">*</span>'
+                    : 'Partner Organization ID (PRT-XXXX) or Email <span className="text-[#ff3b3b]">*</span>'}
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -286,7 +286,7 @@ export default function PartnerAuthPage() {
             </form>
           ) : (
             <form onSubmit={handleVerify} className="space-y-4">
-              <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-1.5 text-xs text-[#0f3e17]">
+              {/* <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-1.5 text-xs text-[#0f3e17]">
                 <div className="font-semibold">
                   {flow === 'SIGNUP' ? 'Welcome aboard Partner!' : 'Welcome back!'}
                 </div>
@@ -296,12 +296,12 @@ export default function PartnerAuthPage() {
                     Sandbox OTP: {devOtpHint}
                   </span>
                 )}
-              </div>
+              </div> */}
 
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-semibold uppercase tracking-wider text-[#080331]">
-                    6-Digit Verification OTP *
+                    6-Digit Verification OTP <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <button
                     type="button"
@@ -354,8 +354,8 @@ export default function PartnerAuthPage() {
                     {isSubmitting
                       ? 'Verifying...'
                       : flow === 'SIGNUP'
-                      ? 'Verify & Start Facility Setup'
-                      : 'Open Partner Dashboard'}
+                      ? 'Verify'
+                      : 'Open Dashboard'}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>

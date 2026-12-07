@@ -132,7 +132,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   if (isAuthRoute || !authChecked || !activeSession) {
     return (
       <div className="min-h-screen flex flex-col bg-[var(--surface-canvas)]">
-        <header className="sticky top-0 z-40 bg-[#0a3922] text-white border-b border-[#0f3e17]">
+        {/* <header className="sticky top-0 z-40 bg-[#0a3922] text-white border-b border-[#0f3e17]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <Link href="/auth" className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-full bg-white text-[#0a3922] flex items-center justify-center font-serif text-lg font-bold">
@@ -153,9 +153,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <span>NDPR Audit Trail Active</span>
             </div>
           </div>
-        </header>
+        </header> */}
 
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-16">
           {isAuthRoute ? (
             children
           ) : (
