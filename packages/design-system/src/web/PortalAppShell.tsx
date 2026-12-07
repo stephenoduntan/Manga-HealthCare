@@ -87,8 +87,7 @@ export function PortalAppShell({
   footerLinks,
   children,
 }: PortalAppShellProps) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [locationMenuOpen, setLocationMenuOpen] = useState(false);
   const [helpDrawerOpen, setHelpDrawerOpen] = useState(false);
@@ -122,6 +121,11 @@ export function PortalAppShell({
     setDraftCity(location.city || 'Lagos');
   }, [location.state, location.city]);
 
+  // Default expanded on screens >= 1600px, collapsed on smaller screens
+  useEffect(() => {
+    setSidebarCollapsed(window.innerWidth < 1600);
+  }, []);
+
   // Cmd/Ctrl + K focus shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -135,7 +139,6 @@ export function PortalAppShell({
         setProfileMenuOpen(false);
         setLocationMenuOpen(false);
         setHelpDrawerOpen(false);
-        setMobileDrawerOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -222,22 +225,26 @@ export function PortalAppShell({
     return false;
   };
 
-  const renderSidebarContent = (isMobile = false) => {
-    const compact = !isMobile && sidebarCollapsed;
-    return (
-      <div className="flex flex-col h-full bg-[var(--surface-sidebar)] text-[var(--ink-charcoal)] border-r border-[var(--border-mist)]">
-        {/* Top Brand Row */}
+  const compact = sidebarCollapsed;
+
+  return (
+    <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--ink-charcoal)]">
+      {/* Fixed Left Navigation (Always visible; Expanded >= 1600px by default, Collapsed < 1600px) */}
+      <aside
+        aria-label="Primary Sidebar Navigation"
+        className={`fixed top-0 left-0 bottom-0 z-40 h-screen bg-[var(--surface-sidebar)] text-[var(--ink-charcoal)] border-r border-[var(--border-mist)] transition-all duration-200 flex flex-col ${
+          compact ? 'w-[72px]' : 'w-[248px]'
+        }`}
+      >
+        {/* 1. Logo Mark & Brand Text */}
         <div
           className={`h-16 flex items-center border-b border-[var(--border-mist)] shrink-0 ${
-            compact ? 'justify-center px-2' : 'justify-between px-4'
+            compact ? 'justify-center px-2' : 'justify-start px-4'
           }`}
         >
           <button
             type="button"
-            onClick={() => {
-              onNavigate(navItems[0]?.href || '/');
-              if (isMobile) setMobileDrawerOpen(false);
-            }}
+            onClick={() => onNavigate(navItems[0]?.href || '/')}
             title={compact ? `MANGA • ${roleLabel}` : undefined}
             className={`flex items-center gap-2.5 text-left min-w-0 cursor-pointer ${
               compact ? 'justify-center' : ''
@@ -257,20 +264,9 @@ export function PortalAppShell({
               </div>
             )}
           </button>
-
-          {isMobile && (
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(false)}
-              aria-label="Close navigation menu"
-              className="p-1.5 rounded-lg text-[var(--ink-body-gray)] hover:bg-[var(--surface-canvas)]"
-            >
-              ✕
-            </button>
-          )}
         </div>
 
-        {/* Navigation Links (Icon-only when collapsed) */}
+        {/* 2. Navigation Items */}
         <nav
           aria-label="Portal Navigation"
           className={`flex-1 overflow-y-auto py-4 space-y-1.5 ${compact ? 'px-2' : 'px-3'}`}
@@ -281,10 +277,7 @@ export function PortalAppShell({
               <button
                 key={item.href}
                 type="button"
-                onClick={() => {
-                  onNavigate(item.href);
-                  if (isMobile) setMobileDrawerOpen(false);
-                }}
+                onClick={() => onNavigate(item.href)}
                 title={item.label}
                 aria-label={item.label}
                 className={
@@ -334,8 +327,8 @@ export function PortalAppShell({
           })}
         </nav>
 
-        {/* Bottom Section: Patient Emergency Shortcut + Collapse/Expand Toggle */}
-        <div className="p-3 border-t border-[var(--border-mist)] space-y-2.5 shrink-0">
+        {/* 3. Bottom Controls: Collapse/Expand Toggle & Account Profile Button (Drop-Side Menu) */}
+        <div className="p-2.5 border-t border-[var(--border-mist)] space-y-2 shrink-0">
           {role === 'PATIENT' && !compact && (
             <a
               href={`tel:${hotline.primary}`}
@@ -346,76 +339,125 @@ export function PortalAppShell({
             </a>
           )}
 
-          {!isMobile && (
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            title={compact ? 'Expand navigation' : 'Collapse navigation'}
+            aria-label={compact ? 'Expand navigation' : 'Collapse navigation'}
+            className={`flex items-center rounded-xl text-xs font-medium text-[var(--ink-body-gray)] hover:text-[var(--ink-deep)] hover:bg-[var(--surface-canvas)] transition cursor-pointer ${
+              compact ? 'w-11 h-10 mx-auto justify-center' : 'w-full gap-2 px-3 py-2'
+            }`}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              {compact ? (
+                <>
+                  <path d="M6 17l5-5-5-5" />
+                  <path d="M13 17l5-5-5-5" />
+                </>
+              ) : (
+                <>
+                  <path d="M11 17l-5-5 5-5" />
+                  <path d="M18 17l-5-5 5-5" />
+                </>
+              )}
+            </svg>
+            {!compact && <span>Collapse nav</span>}
+          </button>
+
+          {/* Account Profile Parent + Drop-Side Menu */}
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setSidebarCollapsed((v) => !v)}
-              title={compact ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
-              className={`hidden lg:flex items-center rounded-xl text-xs font-medium text-[var(--ink-body-gray)] hover:text-[var(--ink-deep)] hover:bg-[var(--surface-canvas)] transition cursor-pointer ${
-                compact ? 'w-11 h-10 mx-auto justify-center' : 'w-full gap-2 px-3 py-2'
-              }`}
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              title={compact ? `${user.name} (${user.publicId})` : undefined}
+              aria-expanded={profileMenuOpen}
+              className={
+                compact
+                  ? 'w-11 h-11 mx-auto flex items-center justify-center rounded-2xl bg-[var(--surface-canvas)] border border-[var(--border-mist)] hover:border-[#0a3922]/40 transition cursor-pointer'
+                  : 'w-full flex items-center gap-2.5 p-2 rounded-2xl bg-[var(--surface-canvas)] border border-[var(--border-mist)] hover:border-[#0a3922]/40 transition text-left cursor-pointer'
+              }
             >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                {compact ? (
-                  <>
-                    <path d="M6 17l5-5-5-5" />
-                    <path d="M13 17l5-5-5-5" />
-                  </>
-                ) : (
-                  <>
-                    <path d="M11 17l-5-5 5-5" />
-                    <path d="M18 17l-5-5 5-5" />
-                  </>
-                )}
-              </svg>
-              {!compact && <span>Collapse sidebar</span>}
+              <div className="w-8 h-8 rounded-full bg-[var(--surface-keylime)] text-[var(--ink-forest)] flex items-center justify-center font-bold text-xs shrink-0 border border-[#b1dbb8]">
+                {initials}
+              </div>
+              {!compact && (
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-[var(--ink-deep)] truncate leading-tight">
+                    {user.name}
+                  </p>
+                  <p className="text-[10px] font-mono text-[var(--ink-body-gray)] truncate">
+                    {user.publicId} • {user.roleBadge}
+                  </p>
+                </div>
+              )}
+              {!compact && (
+                <svg className="w-3.5 h-3.5 text-[var(--ink-body-gray)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              )}
             </button>
-          )}
-        </div>
-      </div>
-    );
-  };
 
-  return (
-    <div className="min-h-screen flex bg-[var(--surface-canvas)] text-[var(--ink-charcoal)]">
-      {/* Desktop Sticky Sidebar */}
-      <aside
-        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 ${
-          sidebarCollapsed ? 'w-[72px]' : 'w-[248px]'
-        }`}
-      >
-        {renderSidebarContent(false)}
-      </aside>
-
-      {/* Mobile Slide-Over Drawer */}
-      {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={() => setMobileDrawerOpen(false)}
-          />
-          <div className="relative z-10 w-[270px] max-w-[85vw] h-full">
-            {renderSidebarContent(true)}
+            {profileMenuOpen && (
+              <div
+                className="absolute left-full ml-2 bottom-0 z-50 w-56 rounded-2xl bg-[var(--surface-paper)] border border-[var(--border-mist)] shadow-xl p-2 space-y-1"
+                role="menu"
+              >
+                <div className="px-3 py-2 border-b border-[var(--border-mist)]">
+                  <p className="text-xs font-semibold text-[var(--ink-deep)] truncate">{user.name}</p>
+                  <p className="text-[10px] font-mono text-[var(--ink-body-gray)] truncate">
+                    {user.publicId} • {user.roleBadge}
+                  </p>
+                  {user.email && (
+                    <p className="text-[10px] text-[var(--ink-body-gray)] truncate mt-0.5">
+                      {user.email}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    onNavigate(profileHref);
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-[var(--ink-charcoal)] hover:bg-[var(--surface-canvas)] transition cursor-pointer"
+                >
+                  Profile Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    onNavigate(settingsHref);
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-[var(--ink-charcoal)] hover:bg-[var(--surface-canvas)] transition cursor-pointer"
+                >
+                  Account Settings
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    void onLogout();
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#ff643b] hover:bg-[var(--surface-peach-wash)] transition cursor-pointer"
+                >
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </aside>
 
-      {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Right Main Column Offset by Fixed Navigation Width */}
+      <div
+        className={`flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-200 ${
+          compact ? 'pl-[72px]' : 'pl-[248px]'
+        }`}
+      >
         {/* Sticky Top Header */}
-        <header className="sticky top-0 z-30 h-16 bg-[var(--surface-paper)] border-b border-[var(--border-mist)] px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 h-16 bg-[var(--surface-paper)]/95 backdrop-blur-md border-b border-[var(--border-mist)] px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden p-2 rounded-xl border border-[var(--border-mist)] text-[var(--ink-deep)]"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
 
             {/* Global Contextual Search */}
             <div className="relative flex-1 max-w-md">
@@ -629,79 +671,6 @@ export function PortalAppShell({
                 <circle cx="12" cy="17" r="0.6" fill="currentColor" />
               </svg>
             </button>
-
-            {/* User Profile Pill & Dropdown Menu (Top-Right Header) */}
-            <div className="relative pl-1">
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen((v) => !v)}
-                className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-mist)] hover:border-[#0a3922]/40 transition text-left cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-full bg-[var(--surface-keylime)] text-[var(--ink-forest)] flex items-center justify-center font-bold text-xs shrink-0 border border-[#b1dbb8]">
-                  {initials}
-                </div>
-                <div className="hidden md:block min-w-0 max-w-[140px]">
-                  <p className="text-xs font-semibold text-[var(--ink-deep)] truncate leading-tight">
-                    {user.name}
-                  </p>
-                  <p className="text-[10px] font-mono text-[var(--ink-body-gray)] truncate">
-                    {user.publicId} • {user.roleBadge}
-                  </p>
-                </div>
-                <svg className="w-3.5 h-3.5 text-[var(--ink-body-gray)] shrink-0 hidden sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-
-              {profileMenuOpen && (
-                <div
-                  className="absolute right-0 top-12 z-50 w-56 rounded-2xl bg-[var(--surface-paper)] border border-[var(--border-mist)] shadow-xl p-2 space-y-1"
-                  role="menu"
-                >
-                  <div className="px-3 py-2 border-b border-[var(--border-mist)]">
-                    <p className="text-xs font-semibold text-[var(--ink-deep)] truncate">{user.name}</p>
-                    <p className="text-[10px] font-mono text-[var(--ink-body-gray)] truncate">
-                      {user.publicId} • {user.roleBadge}
-                    </p>
-                    {user.email && (
-                      <p className="text-[10px] text-[var(--ink-body-gray)] truncate mt-0.5">
-                        {user.email}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      onNavigate(profileHref);
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-[var(--ink-charcoal)] hover:bg-[var(--surface-canvas)] transition cursor-pointer"
-                  >
-                    Profile Details
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      onNavigate(settingsHref);
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-[var(--ink-charcoal)] hover:bg-[var(--surface-canvas)] transition cursor-pointer"
-                  >
-                    Account Settings
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      void onLogout();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#ff643b] hover:bg-[var(--surface-peach-wash)] transition cursor-pointer"
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         </header>
 
