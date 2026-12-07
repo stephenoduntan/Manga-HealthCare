@@ -3,6 +3,8 @@ import React from 'react';
 import { DM_Serif_Display, DM_Sans } from 'next/font/google';
 import { AppProviders } from '@/components/AppProviders';
 import { AdminShell } from '@/components/AdminShell';
+// Next.js processes this global stylesheet; suppress TypeScript's missing side-effect module declaration.
+// @ts-ignore
 import './globals.css';
 
 const dmSerif = DM_Serif_Display({

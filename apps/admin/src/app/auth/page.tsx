@@ -199,13 +199,13 @@ export default function AdminAuthPage() {
 
   return (
     <div className="w-full max-w-lg mx-auto py-6 space-y-6">
-      <div className="bg-[#ffede8] rounded-2xl p-4 border border-[#ff643b]/35 flex items-start gap-3 text-xs text-[#080331]">
+      {/* <div className="bg-[#ffede8] rounded-2xl p-4 border border-[#ff643b]/35 flex items-start gap-3 text-xs text-[#080331]">
         <AlertTriangle className="w-4 h-4 text-[#ff643b] shrink-0 mt-0.5" />
         <div>
           <strong>Invite-Only Internal Portal:</strong> Only the bootstrapped Super Admin or staff invited by a Super Admin can sign in. All sessions are recorded in the NDPR{' '}
           <code className="font-mono bg-white px-1 rounded">audit_log</code>.
         </div>
-      </div>
+      </div> */}
 
       {existingStaffSession && (
         <div className="bg-[#e1f4df] rounded-2xl p-4 border border-[#b1dbb8] flex flex-wrap items-center justify-between gap-3 text-xs text-[#0f3e17]">
@@ -222,14 +222,16 @@ export default function AdminAuthPage() {
       )}
 
       <div className="text-center space-y-2">
-        <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+        {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           admin.mangahealthcare.com/auth
-        </span>
+        </span> */}
         <h1 className="font-serif text-3xl text-[#080331] font-normal">
-          Admin / Ops Command Login
+          Manga HealthCare Admin Portal
         </h1>
         <p className="text-xs text-[#747679]">
-          Sign in with your invited <code className="font-mono">@mangahealthcare.com</code> email and 6-digit OTP. You will be routed automatically based on your assigned role.
+          Sign in with your invited 
+          {/* <code className="font-mono">@mangahealthcare.com</code>  */}
+          email and 6-digit OTP. You will be routed automatically based on your assigned role.
         </p>
       </div>
 
@@ -245,7 +247,7 @@ export default function AdminAuthPage() {
           <form onSubmit={handleRequestOtp} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                Authorized Staff Email (@mangahealthcare.com) *
+                Staff Email <span className="text-[#ff3b3b]">*</span>
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -265,7 +267,7 @@ export default function AdminAuthPage() {
               disabled={isSubmitting}
               className="w-full bg-[#0a3922] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition disabled:opacity-50"
             >
-              {isSubmitting ? 'Checking Staff Access & Sending OTP...' : 'Continue with Email OTP'}
+              {isSubmitting ? 'Checking Staff Access & Sending OTP...' : 'Continue →'}
             </button>
           </form>
         ) : (
@@ -273,11 +275,11 @@ export default function AdminAuthPage() {
             <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-1.5 text-xs text-[#0f3e17]">
               <div className="font-semibold">Welcome back!</div>
               <p>{statusMessage}</p>
-              {deliveryInfo?.live_delivered && (
+              {/* {deliveryInfo?.live_delivered && (
                 <div className="text-[11px] font-mono bg-white/80 px-2.5 py-1 rounded border border-[#b1dbb8]">
                   Delivered via Resend ({deliveryInfo.from_address || 'verified domain'})
                 </div>
-              )}
+              )} */}
               {devOtpHint && !deliveryInfo?.live_delivered && (
                 <span className="inline-block font-mono font-bold bg-white px-2 py-0.5 rounded">
                   Sandbox OTP: {devOtpHint}
@@ -288,7 +290,7 @@ export default function AdminAuthPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-semibold uppercase tracking-wider text-[#080331]">
-                  6-Digit Staff Verification OTP *
+                  Verification OTP <span className="text-[#ff3b3b]">*</span>
                 </label>
                 <button
                   type="button"

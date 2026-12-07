@@ -29,50 +29,50 @@ import {
 
 const ADMIN_NAV_TABS = [
   {
-    label: 'Command Overview',
-    href: '/admin/live-ops',
+    label: 'Dashboard',
+    href: '/live-ops',
     aliases: ['/', '/live-ops', '/admin', '/admin/live-ops'],
     icon: <Activity className="w-4 h-4" />,
   },
   {
     label: 'Users & Onboarding',
-    href: '/admin/users',
+    href: '/users',
     aliases: ['/users', '/admin/users'],
     icon: <Users className="w-4 h-4" />,
   },
   {
     label: 'Live Activity Feed',
-    href: '/admin/activity',
+    href: '/activity',
     aliases: ['/activity', '/admin/activity'],
     icon: <Radio className="w-4 h-4" />,
   },
   {
     label: 'Verifications',
-    href: '/admin/verifications',
+    href: '/verifications',
     aliases: ['/doctors', '/verifications', '/admin/verifications'],
     icon: <ShieldCheck className="w-4 h-4" />,
   },
   {
     label: 'Compliance & Audits',
-    href: '/admin/compliance',
+    href: '/compliance',
     aliases: ['/redirects', '/compliance', '/admin/compliance'],
     icon: <FileWarning className="w-4 h-4" />,
   },
   {
     label: 'Bookings & Disputes',
-    href: '/admin/disputes',
+    href: '/disputes',
     aliases: ['/disputes', '/admin/disputes'],
     icon: <Wallet className="w-4 h-4" />,
   },
   {
     label: 'Revenue & Analytics',
-    href: '/admin/analytics',
+    href: '/analytics',
     aliases: ['/analytics', '/admin/analytics'],
     icon: <BarChart3 className="w-4 h-4" />,
   },
   {
     label: 'Team & Access',
-    href: '/admin/staff',
+    href: '/staff',
     aliases: ['/staff', '/admin/staff'],
     superAdminOnly: true,
     icon: <UserCog className="w-4 h-4" />,
@@ -167,7 +167,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 Authentication Required
               </h2>
               <p className="text-xs text-[var(--ink-body-gray)]">
-                Sign in with an invited @mangahealthcare.com staff email and 6-digit OTP to access Admin Governance &amp; Live Ops.
+                Sign in with an invited staff email to access the Admin Portal.
               </p>
               <Link
                 href="/auth"
@@ -181,7 +181,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         <PersistentEmergencyBar
           position="bottom"
-          message="Manga Operations Monitor: Telehealth is for non-emergencies. Red-flag patients are automatically diverted to 112:"
+          message="Telehealth is for non-emergencies. Red-flag patients are automatically diverted to 112:"
           ambulanceNumber="112"
           lagosEmergencyNumber="767"
         />
