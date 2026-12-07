@@ -265,8 +265,8 @@ export default function DoctorAuthPage() {
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
                 {flow === 'SIGNUP'
-                  ? ' Email <span className="text-[#ff3b3b]">*</span>'
-                  : 'Email or Doctor ID (DOC-XXXX) <span className="text-[#ff3b3b]">*</span>'}
+                  ? ' Email '
+                  : 'Email or Doctor ID (DOC-XXXX) '} <span className="text-[#ff3b3b]">*</span>
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -284,7 +284,7 @@ export default function DoctorAuthPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-[#0a3922] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition disabled:opacity-50"
+              className="w-full bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition disabled:opacity-50"
             >
               {isSubmitting
                 ? 'Checking Account & Sending OTP...'
@@ -295,7 +295,7 @@ export default function DoctorAuthPage() {
           </form>
         ) : (
           <form onSubmit={handleVerify} className="space-y-4">
-            <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-2 text-xs text-[#0f3e17]">
+            {/* <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] space-y-2 text-xs text-[#0f3e17]">
               <div className="font-semibold">
                 {flow === 'SIGNUP' ? 'Welcome aboard, Doctor!' : 'Welcome back, Doctor!'}
               </div>
@@ -305,7 +305,7 @@ export default function DoctorAuthPage() {
                   Sandbox OTP: {devOtpHint}
                 </span>
               )}
-            </div>
+            </div> */}
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
@@ -358,7 +358,7 @@ export default function DoctorAuthPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <span>
                   {isSubmitting

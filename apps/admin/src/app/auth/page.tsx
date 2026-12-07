@@ -264,7 +264,7 @@ export default function AdminAuthPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-[#0a3922] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition disabled:opacity-50"
+              className="w-full bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition disabled:opacity-50"
             >
               {isSubmitting ? 'Checking Staff Access & Sending OTP...' : 'Continue →'}
             </button>
@@ -336,7 +336,7 @@ export default function AdminAuthPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <span>{isSubmitting ? 'Verifying...' : 'Verify'}</span>
                 <ArrowRight className="w-4 h-4" />

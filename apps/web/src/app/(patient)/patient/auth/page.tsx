@@ -281,7 +281,7 @@ export default function PatientAuthPage() {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                {flow === 'SIGNUP' ? 'Email Address <span className="text-[#ff3b3b]">*</span>' : 'Email Address or Patient ID (PAT-XXXX) <span className="text-[#ff3b3b]">*</span>'}
+                {flow === 'SIGNUP' ? 'Email Address' : 'Email Address or Patient ID (PAT-XXXX)'} <span className="text-[#ff3b3b]">*</span>
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -299,7 +299,7 @@ export default function PatientAuthPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-[0_8px_20px_rgba(255,100,59,0.25)] disabled:opacity-50"
+              className="w-full bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-[0_8px_20px_rgba(255,100,59,0.25)] disabled:opacity-50"
             >
               {isSubmitting
                 ? 'Checking Account & Sending OTP...'
@@ -372,7 +372,7 @@ export default function PatientAuthPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 bg-[#0a3922] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <span>{isSubmitting ? 'Verifying Code...' : 'Verify & Open Dashboard'}</span>
                 <ArrowRight className="w-4 h-4" />
