@@ -116,21 +116,21 @@ export default function AdminDisputesPage() {
       </div>
 
       {effectiveError && (
-        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
           <span>{effectiveError}</span>
         </div>
       )}
 
       {statusMessage && (
-        <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
           <span>{statusMessage}</span>
         </div>
       )}
 
       {/* Universal Lookup Bar */}
-      <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs">
+      <div className="bg-white rounded-xl p-6 border border-[#efeeeb] shadow-xs">
         <div className="relative">
           <Search className="w-4 h-4 text-neutral-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
@@ -138,7 +138,7 @@ export default function AdminDisputesPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search Booking UUID, Patient ID (PAT-...), Doctor ID (DOC-/LOC-...), or Paystack reference..."
-            className="w-full text-xs sm:text-sm font-mono border border-neutral-200 rounded-2xl pl-11 pr-4 py-3.5 bg-[#f8f3eb]/30 focus:outline-none focus:border-[#4865ff]"
+            className="w-full text-xs sm:text-sm font-mono border border-neutral-200 rounded-lg pl-11 pr-4 py-3.5 bg-[#f8f3eb]/30 focus:outline-none focus:border-[#4865ff]"
           />
         </div>
       </div>
@@ -146,7 +146,7 @@ export default function AdminDisputesPage() {
       {/* Live Booking Inspection Cards */}
       <div className="space-y-5">
         {bookings.length === 0 ? (
-          <div className="bg-white rounded-3xl p-10 border border-[#efeeeb] text-center text-xs text-[#747679]">
+          <div className="bg-white rounded-xl p-10 border border-[#efeeeb] text-center text-xs text-[#747679]">
             {isLoading
               ? 'Loading live bookings and payment records...'
               : 'No bookings or payment transactions found yet.'}
@@ -159,7 +159,7 @@ export default function AdminDisputesPage() {
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5"
+                className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
                   <div className="space-y-1">
@@ -221,7 +221,7 @@ export default function AdminDisputesPage() {
 
                 {/* Inspection View Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Payment Status
                     </span>
@@ -238,7 +238,7 @@ export default function AdminDisputesPage() {
                       {new Date(item.created_at).toLocaleString()}
                     </strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Session Window
                     </span>
@@ -253,7 +253,7 @@ export default function AdminDisputesPage() {
                         : 'Open'}
                     </strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       SOAP Documentation
                     </span>

@@ -18,15 +18,15 @@ import { adminApiFetch, getAdminSession, saveAdminSession } from '@/lib/api-clie
 function resolveDashboardForRbacRole(rbacRole?: string): string {
   switch (rbacRole) {
     case 'CLINICAL_VERIFIER':
-      return '/admin/verifications';
+      return '/verifications';
     case 'SUPPORT_AGENT':
-      return '/admin/disputes';
+      return '/disputes';
     case 'COMPLIANCE_AUDITOR':
-      return '/admin/compliance';
+      return '/compliance';
     case 'SUPER_ADMIN':
     case 'OPS_DISPATCH':
     default:
-      return '/admin/live-ops';
+      return '/live-ops';
   }
 }
 

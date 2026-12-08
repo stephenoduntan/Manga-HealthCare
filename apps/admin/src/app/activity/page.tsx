@@ -35,7 +35,7 @@ export default function AdminActivityFeedPage() {
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
           {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Real-Time Platform Telemetry
@@ -58,7 +58,7 @@ export default function AdminActivityFeedPage() {
         </button>
       </div>
 
-      <div className="bg-white rounded-3xl p-5 border border-[#efeeeb] shadow-xs space-y-4">
+      <div className="bg-white rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((cat) => (
             <button
@@ -103,7 +103,7 @@ export default function AdminActivityFeedPage() {
           description="Platform events will stream here automatically as users register, triage, book, or dispense prescriptions."
         />
       ) : (
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#efeeeb] shadow-xs divide-y divide-[#efeeeb]">
+        <div className="bg-white rounded-xl p-5 sm:p-6 divide-y divide-[#efeeeb]">
           {filteredEvents.map((ev: any) => (
             <div key={ev.id} className="py-4 first:pt-1 last:pb-1 flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">

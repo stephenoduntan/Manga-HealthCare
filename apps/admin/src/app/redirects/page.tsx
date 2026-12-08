@@ -185,7 +185,7 @@ export default function AdminRedirectsLogPage() {
 
       {/* Tab Selector + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-neutral-200 shadow-xs w-full sm:w-auto sm:min-w-[360px]">
+        <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-neutral-200 w-full sm:w-auto sm:min-w-[440px]">
           <button
             type="button"
             onClick={() => setActiveTab('REDIRECTS')}
@@ -225,11 +225,11 @@ export default function AdminRedirectsLogPage() {
       {/* TAB 1: Emergency Redirect Log */}
       {activeTab === 'REDIRECTS' && (
         <div className="bg-[#ffede8] rounded-3xl p-6 sm:p-8 border border-[#ff643b]/20 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ff643b]/20">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
             <div>
               <div className="flex items-center gap-2">
-                {/* <AlertTriangle className="w-5 h-5 text-[#ff643b]" /> */}
-                <h2 className="font-serif text-2xl text-[#ff643b] font-normal">
+                {/* <AlertTriangle className="w-5 h-5 text-[#ff3b3b]" /> */}
+                <h2 className="font-serif text-2xl text-[#ff3b3b] font-normal">
                   Halted Booking Events 
                   {/* (<code className="font-mono text-base">emergency_redirect_log</code>) */}
                 </h2>

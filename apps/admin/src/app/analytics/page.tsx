@@ -188,14 +188,14 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {effectiveError && (
-        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
           <span>{effectiveError}</span>
         </div>
       )}
 
       {statusMessage && (
-        <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
           <span>{statusMessage}</span>
         </div>
@@ -215,7 +215,7 @@ export default function AdminAnalyticsPage() {
           </span>
         </div>
 
-        <div className="bg-[#e1f4df] p-6 rounded-3xl border border-[#b1dbb8] space-y-2">
+        <div className="bg-[#e1f4df] p-6 rounded-xl border border-[#b1dbb8] space-y-2">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#0f3e17]">
             Doctor Accrued Ledger
           </span>
@@ -225,7 +225,7 @@ export default function AdminAnalyticsPage() {
           <p className="text-[11px] text-[#747679]">Settled biweekly on 1st &amp; 15th</p>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-neutral-200 shadow-xs space-y-2">
+        <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-xs space-y-2">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#080331]">
             Completed Consultations
           </span>
@@ -239,7 +239,7 @@ export default function AdminAnalyticsPage() {
           </p>
         </div>
 
-        <div className="bg-[#f8f3eb] p-6 rounded-3xl border border-neutral-300 space-y-2">
+        <div className="bg-[#f8f3eb] p-6 rounded-xl border border-neutral-300 space-y-2">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#ff643b]">
             Follow-Up Conversion
           </span>
@@ -254,12 +254,12 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* Live Booking & Dispute Quick Lookup */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
           <div>
-            <span className="eyebrow-label text-[#ff643b] bg-[#ffede8] px-3 py-1 rounded-full">
+            {/* <span className="eyebrow-label text-[#ff643b] bg-[#ffede8] px-3 py-1 rounded-full">
               Ops Governance
-            </span>
+            </span> */}
             <h2 className="font-serif text-2xl text-[#080331] font-normal mt-2">
               Recent Bookings &amp; Dispute Intervention
             </h2>
@@ -291,7 +291,7 @@ export default function AdminAnalyticsPage() {
               return (
                 <div
                   key={item.id}
-                  className="p-5 rounded-2xl bg-[#f8f3eb]/60 border border-neutral-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  className="p-5 rounded-lg bg-[#f8f3eb]/60 border border-neutral-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -351,12 +351,12 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* Consultation Mode Breakdown */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 space-y-6">
         <h3 className="font-serif text-2xl text-[#080331] font-normal">
           Consultations by Channel Mode
         </h3>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+        <div className="border border-neutral-200 rounded-lg overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#ebf0f8] text-[#080331] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
@@ -389,7 +389,7 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* Biweekly Doctor Payout Ledger Export */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5">
+      <div className="bg-white rounded-xl p-6 sm:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-serif text-2xl text-[#080331] font-normal">
@@ -409,7 +409,7 @@ export default function AdminAnalyticsPage() {
           </button>
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+        <div className="border border-neutral-200 rounded-lg overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#e1f4df] text-[#0f3e17] font-semibold uppercase tracking-wider text-[11px]">
               <tr>

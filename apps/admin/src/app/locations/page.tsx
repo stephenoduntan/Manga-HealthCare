@@ -158,25 +158,25 @@ export default function AdminLocationsConfigPage() {
   return (
     <div className="space-y-6 pb-8">
       {/* Page Header */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Regional Dispatch &amp; Coverage Governance
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
             Platform Locations &amp; Emergency Lines
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
-            Add or activate/deactivate states and configure dedicated Emergency &amp; Ambulance numbers (or fall back automatically to the general helpline).
+            Add or activate/deactivate states and configure dedicated Emergency &amp; Ambulance numbers.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setIsAddOpen(true)}
-          className="bg-[#0a3922] text-white px-5 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#0f3e17] transition shrink-0"
+          className="bg-[#ff643b] text-white px-5 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-110 transition shrink-0"
         >
-          <Plus className="w-4 h-4 text-[#e1f4df]" />
+          <Plus className="w-4 h-4 text-white" />
           <span>Add Location</span>
         </button>
       </div>

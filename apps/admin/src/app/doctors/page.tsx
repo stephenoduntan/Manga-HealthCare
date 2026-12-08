@@ -267,13 +267,13 @@ export default function AdminDoctorVettingPage() {
 
   return (
     <div className="w-full space-y-6 pb-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Clinical &amp; Facility Vetting
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-            Doctor MDCN &amp; Partner Credential Queue
+            Clinical &amp; Facility Vetting
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
             Inspect full submitted credentials, verify licenses, or email missing-document feedback directly to applicants.
@@ -287,10 +287,10 @@ export default function AdminDoctorVettingPage() {
             className="bg-white border border-neutral-200 px-4 py-2 rounded-full text-xs font-semibold text-[#080331] hover:bg-[#f8f3eb] inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Sync</span>
+            {/* <span>Sync</span> */}
           </button>
 
-          <div className="bg-white p-1.5 rounded-2xl border border-[#efeeeb] flex gap-1 shadow-xs">
+          <div className="bg-white p-1.5 rounded-2xl border border-[#efeeeb] flex gap-1 min-w-max">
             <button
               type="button"
               onClick={() => setActiveTab('DOCTORS')}
@@ -348,7 +348,7 @@ export default function AdminDoctorVettingPage() {
       {isLoading ? (
         <WarmSkeleton variant="cards" count={3} />
       ) : activeTab === 'DOCTORS' ? (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+        <div className="bg-white rounded-3xl p-6 sm:p-8 space-y-4">
           {filteredDoctors.length === 0 ? (
             <EmptyStateCard
               title="No clinician profiles match this filter"
@@ -410,7 +410,7 @@ export default function AdminDoctorVettingPage() {
                       className="px-4 py-2 rounded-full bg-white border border-neutral-200 text-[#080331] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#f8f3eb] transition"
                     >
                       <Eye className="w-3.5 h-3.5 text-[#4865ff]" />
-                      <span>View Credentials / Message</span>
+                      <span>View Credentials</span>
                     </button>
 
                     {doc.status === 'PENDING' && (
@@ -520,9 +520,9 @@ export default function AdminDoctorVettingPage() {
           <div className="w-full max-w-2xl bg-white h-full overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="flex items-start justify-between border-b border-neutral-100 pb-4">
               <div>
-                <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
+                {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
                   {inspectedTarget.kind === 'DOCTOR' ? 'Clinician Dossier' : 'Partner Facility Dossier'}
-                </span>
+                </span> */}
                 <h2 className="font-serif text-2xl text-[#080331] mt-1">
                   {inspectedTarget.kind === 'DOCTOR'
                     ? inspectedTarget.item.name

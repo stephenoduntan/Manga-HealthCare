@@ -69,11 +69,11 @@ export default function AdminSupportInboxPage() {
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Cross-Portal Support Desk
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
             Support &amp; Help Request Inbox
           </h1>
@@ -88,7 +88,7 @@ export default function AdminSupportInboxPage() {
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#efeeeb] bg-[#f8f3eb] text-xs font-semibold text-[#080331] hover:bg-neutral-200 transition shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-          <span>{isFetching ? 'Syncing...' : 'Refresh Inbox'}</span>
+          {/* <span>{isFetching ? 'Syncing...' : 'Refresh Inbox'}</span> */}
         </button>
       </div>
 
