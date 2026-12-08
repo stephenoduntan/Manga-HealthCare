@@ -134,9 +134,9 @@ export default function AdminStaffManagementPage() {
   return (
     <div className="w-full space-y-8">
       <div>
-        <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+        {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           Super Admin Governance • /admin/staff
-        </span>
+        </span> */}
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
           Admin Team Invitations &amp; RBAC Permissions
         </h1>
@@ -196,13 +196,13 @@ export default function AdminStaffManagementPage() {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                Official Staff Email (@mangahealthcare.com) *
+                Staff Email <span className="text-[#ff3b3b]">*</span>
               </label>
               <input
                 type="email"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder="verifier@mangahealthcare.com"
+                placeholder="staff@mangahealthcare.com"
                 required
                 className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
               />
@@ -210,18 +210,18 @@ export default function AdminStaffManagementPage() {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                RBAC Role *
+                RBAC Role <span className="text-[#ff3b3b]">*</span>
               </label>
               <select
                 value={inviteRole}
                 onChange={(e) => handleRoleChange(e.target.value)}
                 className="w-full text-sm font-mono border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
               >
-                <option value="CLINICAL_VERIFIER">CLINICAL_VERIFIER (/admin/verifications)</option>
-                <option value="OPS_DISPATCH">OPS_DISPATCH (/admin/live-ops)</option>
-                <option value="SUPPORT_AGENT">SUPPORT_AGENT (/admin/disputes)</option>
-                <option value="COMPLIANCE_AUDITOR">COMPLIANCE_AUDITOR (/admin/compliance)</option>
-                <option value="SUPER_ADMIN">SUPER_ADMIN (/admin/live-ops)</option>
+                <option value="CLINICAL VERIFIER">CLINICAL VERIFIER (/verifications)</option>
+                <option value="OPS DISPATCH">OPS DISPATCH (/live-ops)</option>
+                <option value="SUPPORT AGENT">SUPPORT AGENT (/disputes)</option>
+                <option value="COMPLIANCE AUDITOR">COMPLIANCE AUDITOR (/compliance)</option>
+                <option value="SUPER ADMIN">SUPER ADMIN (/live-ops)</option>
               </select>
             </div>
           </div>
@@ -257,7 +257,7 @@ export default function AdminStaffManagementPage() {
             <button
               type="submit"
               disabled={isInviting}
-              className="bg-[#0a3922] text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] disabled:opacity-50"
+              className="bg-[#ff643b] text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 disabled:opacity-50"
             >
               {isInviting ? 'Creating Account & Emailing Invite...' : 'Send Email Invitation'}
             </button>

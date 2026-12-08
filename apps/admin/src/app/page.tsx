@@ -177,14 +177,16 @@ export default function AdminOpsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             PRD Section 4.8 Live Operations
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-            Instant Lobby &amp; Cross-Portal Live Monitor
+            Cross-Portal Live Monitor
           </h1>
-          <p className="text-xs sm:text-sm text-[#747679] mt-1">
+          <p className="text-xs sm:text-sm text-[#3d3d3d] mt-1">
             Real-time telemetry synced with Patient, Doctor, and Partner portals
+          </p>
+          <p className="text-xs sm:text-sm text-[#747679] mt-2">
             {lastUpdated ? ` • Last synced at ${lastUpdated}` : ''}.
           </p>
         </div>
@@ -210,19 +212,19 @@ export default function AdminOpsPage() {
             className="bg-white border border-neutral-200 text-[#080331] px-4 py-3 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] transition inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading || isFetching ? 'animate-spin' : ''}`} />
-            <span>Refresh Live</span>
+            {/* <span>Refresh Live</span> */}
           </button>
-          <button
+          {/* <button
             type="button"
             onClick={() => {
               setDispatchError(null);
               setIsLocumModalOpen(true);
             }}
-            className="bg-[#ff643b] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-[0_8px_20px_rgba(255,100,59,0.3)] flex items-center justify-center gap-2 active:scale-95"
+            className="bg-[#ff643b] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-[0_8px_20px_rgba(255,100,59,0.3)] flex items-center justify-center gap-2 active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>Urgent Locum Dispatch</span>
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -316,7 +318,7 @@ export default function AdminOpsPage() {
         </div>
 
         <Link
-          href="/admin/verifications"
+          href="/verifications"
           className="bg-white p-5 rounded-3xl border border-[#efeeeb] flex items-center justify-between hover:border-[#0a3922]/40 transition"
         >
           <div>
@@ -333,7 +335,7 @@ export default function AdminOpsPage() {
         </Link>
 
         <Link
-          href="/admin/verifications"
+          href="/verifications"
           className="bg-white p-5 rounded-3xl border border-[#efeeeb] flex items-center justify-between hover:border-[#0a3922]/40 transition"
         >
           <div>

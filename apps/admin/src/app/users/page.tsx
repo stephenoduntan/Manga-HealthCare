@@ -181,13 +181,13 @@ export default function AdminUsersDirectoryPage() {
   return (
     <div className="space-y-6 pb-8">
       {/* Header */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Master User Governance
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-            Platform Directory &amp; Multi-Role Onboarding
+            User Directory
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
             Manage registered Patients, MDCN Doctors, Locum shifts, Partner Pharmacies/Labs, and directly onboard verified accounts.
@@ -197,7 +197,7 @@ export default function AdminUsersDirectoryPage() {
         <button
           type="button"
           onClick={() => setIsDrawerOpen(true)}
-          className="bg-[#0a3922] text-white px-5 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#0f3e17] transition shrink-0 shadow-xs"
+          className="bg-[#ff643b] text-white px-5 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-110 transition shrink-0 shadow-xs"
         >
           <UserPlus className="w-4 h-4 text-[#e1f4df]" />
           <span>Onboard New User</span>
@@ -732,7 +732,7 @@ export default function AdminUsersDirectoryPage() {
                   onChange={(e) => setSendInviteEmail(e.target.checked)}
                   className="accent-[#0a3922]"
                 />
-                <span>Send onboarding OTP invitation email via Resend</span>
+                <span>Send onboarding OTP invitation email</span>
               </label>
 
               <div className="pt-4 flex justify-end gap-3 border-t border-neutral-100">

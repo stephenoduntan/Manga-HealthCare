@@ -164,11 +164,11 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div className="w-full space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Beta Analytics &amp; Booking Disputes (/admin/analytics)
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
             Revenue, Follow-Ups &amp; Payout Ledgers
           </h1>
@@ -183,7 +183,7 @@ export default function AdminAnalyticsPage() {
           className="bg-white border border-neutral-200 text-[#080331] px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>Refresh Metrics</span>
+          {/* <span>Refresh Metrics</span> */}
         </button>
       </div>
 

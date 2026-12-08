@@ -35,11 +35,11 @@ export default function AdminActivityFeedPage() {
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Real-Time Platform Telemetry
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
             Unified Back-Office Activity Stream
           </h1>
@@ -54,7 +54,7 @@ export default function AdminActivityFeedPage() {
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#efeeeb] bg-[#f8f3eb] text-xs font-semibold text-[#080331] hover:bg-neutral-200 transition shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-          <span>{isFetching ? 'Refreshing...' : 'Refresh Stream'}</span>
+          {/* <span>{isFetching ? 'Refreshing...' : 'Refresh Stream'}</span> */}
         </button>
       </div>
 

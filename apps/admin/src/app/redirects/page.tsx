@@ -145,9 +145,9 @@ export default function AdminRedirectsLogPage() {
     <div className="w-full space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             PRD Section 1.0 &amp; Section 6.0 Compliance Logs
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
             Emergency Divert &amp; NDPR Audit Ledgers
           </h1>
@@ -156,14 +156,14 @@ export default function AdminRedirectsLogPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 justify-end">
           <button
             type="button"
             onClick={() => void loadCompliance()}
             className="bg-white border border-neutral-200 text-[#080331] px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            {/* <span>Refresh</span> */}
           </button>
           <button
             type="button"
@@ -173,12 +173,6 @@ export default function AdminRedirectsLogPage() {
           >
             Export Live CSV
           </button>
-          <a
-            href={`${process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'http://localhost:3000'}/legal/ndpr-privacy`}
-            className="bg-white text-[#4865ff] border border-[#4865ff]/30 px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-[#ebf0f8] transition"
-          >
-            legal.mangahealthcare.com →
-          </a>
         </div>
       </div>
 
@@ -234,9 +228,10 @@ export default function AdminRedirectsLogPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ff643b]/20">
             <div>
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-[#ff643b]" />
-                <h2 className="font-serif text-2xl text-[#080331] font-normal">
-                  Halted Booking Events (<code className="font-mono text-base">emergency_redirect_log</code>)
+                {/* <AlertTriangle className="w-5 h-5 text-[#ff643b]" /> */}
+                <h2 className="font-serif text-2xl text-[#ff643b] font-normal">
+                  Halted Booking Events 
+                  {/* (<code className="font-mono text-base">emergency_redirect_log</code>) */}
                 </h2>
               </div>
               <p className="text-xs text-[#222326] mt-0.5">
@@ -309,9 +304,10 @@ export default function AdminRedirectsLogPage() {
           <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
             <div>
               <div className="flex items-center gap-2">
-                <Lock className="w-5 h-5 text-[#4865ff]" />
+                {/* <Lock className="w-5 h-5 text-[#4865ff]" /> */}
                 <h2 className="font-serif text-2xl text-[#080331] font-normal">
-                  Immutable Data Access Log (<code className="font-mono text-base">audit_log</code>)
+                  Immutable Data Access Log 
+                  {/* (<code className="font-mono text-base">audit_log</code>) */}
                 </h2>
               </div>
               <p className="text-xs text-[#747679] mt-0.5">
