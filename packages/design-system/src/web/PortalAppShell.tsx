@@ -56,6 +56,8 @@ export interface PortalAppShellProps {
   }) => Promise<{ ok: boolean; message?: string }>;
   helpUrl?: string;
   showEmergencyBar?: boolean;
+  showLocationPicker?: boolean;
+  showHelpButton?: boolean;
   emergencyBarMessage?: string;
   breadcrumbs?: PortalBreadcrumb[];
   headerExtras?: React.ReactNode;
@@ -81,6 +83,8 @@ export function PortalAppShell({
   onSubmitSupportTicket,
   helpUrl = 'https://help.mangahealthcare.com',
   showEmergencyBar = false,
+  showLocationPicker = true,
+  showHelpButton = true,
   emergencyBarMessage,
   breadcrumbs,
   headerExtras,
@@ -238,7 +242,7 @@ export function PortalAppShell({
       >
         {/* 1. Logo Mark & Brand Text */}
         <div
-          className={`h-16 flex items-center border-b border-[var(--border-mist)] shrink-0 ${
+          className={`h-16 flex items-center shrink-0 ${
             compact ? 'justify-center px-2' : 'justify-start px-4'
           }`}
         >
@@ -553,89 +557,91 @@ export function PortalAppShell({
             {headerExtras}
 
             {/* Location Config Popover */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setLocationMenuOpen((v) => !v)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-mist)] text-xs font-medium text-[var(--ink-deep)] hover:border-[#4865ff]/40 transition"
-                title="Configure active state/city for emergency routing & local facilities"
-              >
-                <svg className="w-3.5 h-3.5 text-[#ff643b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z" />
-                  <circle cx="12" cy="11" r="2.5" />
-                </svg>
-                <span className="hidden sm:inline truncate max-w-[130px]">
-                  {location.city}, {location.state}
-                </span>
-              </button>
-
-              {locationMenuOpen && (
-                <form
-                  onSubmit={handleSaveLocation}
-                  className="absolute right-0 top-11 z-50 w-72 rounded-2xl bg-[var(--surface-paper)] border border-[var(--border-mist)] shadow-xl p-4 space-y-3"
+            {showLocationPicker && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setLocationMenuOpen((v) => !v)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-mist)] text-xs font-medium text-[var(--ink-deep)] hover:border-[#4865ff]/40 transition"
+                  title="Configure active state/city for emergency routing & local facilities"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[var(--ink-deep)]">
-                      Location Configuration
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setLocationMenuOpen(false)}
-                      className="text-xs text-[var(--ink-body-gray)]"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-[var(--ink-body-gray)]">
-                    Updates regional emergency dispatch numbers and nearest facilities.
-                  </p>
-                  <div>
-                    <label className="block text-[10px] uppercase font-semibold text-[var(--ink-body-gray)] mb-1">
-                      Nigerian State
-                    </label>
-                    <select
-                      value={draftState}
-                      onChange={(e) => {
-                        const nextState = e.target.value;
-                        setDraftState(nextState);
-                        const match = NIGERIA_LOCATIONS.find((l) => l.state === nextState);
-                        setDraftCity(match?.cities[0] || nextState);
-                      }}
-                      className="w-full text-xs rounded-xl border border-[var(--border-mist)] px-3 py-2"
-                    >
-                      {NIGERIA_LOCATIONS.map((loc) => (
-                        <option key={loc.state} value={loc.state}>
-                          {loc.state}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] uppercase font-semibold text-[var(--ink-body-gray)] mb-1">
-                      City / Area
-                    </label>
-                    <select
-                      value={draftCity}
-                      onChange={(e) => setDraftCity(e.target.value)}
-                      className="w-full text-xs rounded-xl border border-[var(--border-mist)] px-3 py-2"
-                    >
-                      {selectedStateCities.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={savingLocation}
-                    className="w-full py-2 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f3e17] transition disabled:opacity-50"
+                  <svg className="w-3.5 h-3.5 text-[#ff643b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z" />
+                    <circle cx="12" cy="11" r="2.5" />
+                  </svg>
+                  <span className="hidden sm:inline truncate max-w-[130px]">
+                    {location.city}, {location.state}
+                  </span>
+                </button>
+
+                {locationMenuOpen && (
+                  <form
+                    onSubmit={handleSaveLocation}
+                    className="absolute right-0 top-11 z-50 w-72 rounded-2xl bg-[var(--surface-paper)] border border-[var(--border-mist)] shadow-xl p-4 space-y-3"
                   >
-                    {savingLocation ? 'Saving...' : 'Save Location'}
-                  </button>
-                </form>
-              )}
-            </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[var(--ink-deep)]">
+                        Location Configuration
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setLocationMenuOpen(false)}
+                        className="text-xs text-[var(--ink-body-gray)]"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-[var(--ink-body-gray)]">
+                      Updates regional emergency dispatch numbers and nearest facilities.
+                    </p>
+                    <div>
+                      <label className="block text-[10px] uppercase font-semibold text-[var(--ink-body-gray)] mb-1">
+                        Nigerian State
+                      </label>
+                      <select
+                        value={draftState}
+                        onChange={(e) => {
+                          const nextState = e.target.value;
+                          setDraftState(nextState);
+                          const match = NIGERIA_LOCATIONS.find((l) => l.state === nextState);
+                          setDraftCity(match?.cities[0] || nextState);
+                        }}
+                        className="w-full text-xs rounded-xl border border-[var(--border-mist)] px-3 py-2"
+                      >
+                        {NIGERIA_LOCATIONS.map((loc) => (
+                          <option key={loc.state} value={loc.state}>
+                            {loc.state}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase font-semibold text-[var(--ink-body-gray)] mb-1">
+                        City / Area
+                      </label>
+                      <select
+                        value={draftCity}
+                        onChange={(e) => setDraftCity(e.target.value)}
+                        className="w-full text-xs rounded-xl border border-[var(--border-mist)] px-3 py-2"
+                      >
+                        {selectedStateCities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingLocation}
+                      className="w-full py-2 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f3e17] transition disabled:opacity-50"
+                    >
+                      {savingLocation ? 'Saving...' : 'Save Location'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
 
             {/* Light/Dark Theme Toggle */}
             <button
@@ -658,19 +664,21 @@ export function PortalAppShell({
             </button>
 
             {/* Help & Support Drawer Trigger */}
-            <button
-              type="button"
-              onClick={() => setHelpDrawerOpen(true)}
-              title="Help & Support"
-              aria-label="Open Help & Support drawer"
-              className="p-2 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-mist)] text-[var(--ink-deep)] hover:border-[#4865ff]/40 transition cursor-pointer"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3" />
-                <circle cx="12" cy="17" r="0.6" fill="currentColor" />
-              </svg>
-            </button>
+            {showHelpButton && (
+              <button
+                type="button"
+                onClick={() => setHelpDrawerOpen(true)}
+                title="Help & Support"
+                aria-label="Open Help & Support drawer"
+                className="p-2 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-mist)] text-[var(--ink-deep)] hover:border-[#4865ff]/40 transition cursor-pointer"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3" />
+                  <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+                </svg>
+              </button>
+            )}
           </div>
         </header>
 
@@ -703,7 +711,7 @@ export function PortalAppShell({
         {/* Portal Footer */}
         <footer className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 border-t border-[var(--border-mist)] text-xs text-[var(--ink-body-gray)] flex flex-wrap items-center justify-between gap-3">
           <span>Manga Healthcare • {roleLabel}</span>
-          {footerLinks && footerLinks.length > 0 && (
+          {/* {footerLinks && footerLinks.length > 0 && (
             <div className="flex flex-wrap items-center gap-4">
               {footerLinks.map((fl) => (
                 <a key={fl.href} href={fl.href} className="hover:text-[var(--ink-deep)] transition">
@@ -711,7 +719,7 @@ export function PortalAppShell({
                 </a>
               ))}
             </div>
-          )}
+          )} */}
         </footer>
       </div>
 
@@ -770,7 +778,7 @@ export function PortalAppShell({
                 rel="noreferrer"
                 className="flex items-center justify-between p-3.5 rounded-2xl bg-[var(--surface-canvas)] border border-[var(--border-mist)] font-semibold text-[var(--ink-deep)] no-underline hover:border-[#4865ff]/40"
               >
-                <span>Browse Knowledge Base (help.mangahealthcare.com)</span>
+                <span>Browse Knowledge Base</span>
                 <span>→</span>
               </a>
             </div>

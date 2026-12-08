@@ -190,5 +190,33 @@ describe('Admin & Partners Modules (MDCN Approval, Locum ID & Partner Lookup)', 
       { category: 'TECHNICAL', subject: 'Audio test', message: 'Cannot hear mic echo test' },
     );
     expect(ticketRes.success).toBe(true);
+
+    // Admin Location & General Emergency Fallback Governance
+    await adminService.updateGeneralEmergencyLines('admin-001', {
+      emergency_number: '112',
+      ambulance_number: '999',
+    });
+    await adminService.createServiceLocation('admin-001', {
+      state: 'Oyo',
+      cities: ['Ibadan', 'Ogbomoso'],
+      is_active: true,
+    });
+    const locList = await adminService.listServiceLocations();
+    const oyo = locList.locations.find((l: any) => l.state === 'Oyo');
+    expect(oyo).toBeDefined();
+    expect(oyo?.uses_general_fallback).toBe(true);
+    expect(oyo?.effective_ambulance_number).toBe('999');
+
+    const deactivated = await adminService.updateServiceLocation(oyo!.id, 'admin-001', {
+      is_active: false,
+    });
+    expect(deactivated.location.is_active).toBe(false);
+
+    const ticketReply = await adminService.replySupportTicket('tkt-test-001', 'admin-001', {
+      message: 'Please allow microphone permission in browser settings.',
+      status: 'RESOLVED',
+    });
+    expect(ticketReply.success).toBe(true);
+    expect(ticketReply.status).toBe('RESOLVED');
   });
 });

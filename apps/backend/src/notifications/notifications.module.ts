@@ -376,6 +376,72 @@ export class NotificationsService {
       purpose: 'app',
     });
   }
+
+  async sendVerificationFeedbackEmail(params: {
+    email?: string | null;
+    name: string;
+    entityType: 'DOCTOR' | 'PARTNER';
+    publicId?: string;
+    subject?: string;
+    message: string;
+  }) {
+    if (!params.email) {
+      return { delivered: false, reason: 'Recipient has no email address on file.' };
+    }
+    const roleTitle = params.entityType === 'DOCTOR' ? 'Clinician MDCN' : 'Partner Facility';
+    const subject =
+      params.subject?.trim() ||
+      `Action Required: ${roleTitle} Credential Feedback (${params.publicId || 'Application'})`;
+    const html = `<div style="font-family:sans-serif;max-width:560px;margin:auto;color:#222326">
+      <h2 style="color:#0a3922">Credential Review Feedback</h2>
+      <p>Hello <strong>${params.name}</strong>${params.publicId ? ` (${params.publicId})` : ''},</p>
+      <p>Our Admin Clinical Verification Desk reviewed your ${roleTitle} submission and sent the feedback below:</p>
+      <div style="background:#f8f3eb;border-left:4px solid #ff643b;padding:14px 18px;border-radius:10px;margin:16px 0;white-space:pre-line">${params.message}</div>
+      <p style="font-size:13px;color:#747679">Please sign back in to your onboarding portal to update or re-upload any requested credentials.</p>
+    </div>`;
+
+    return this.resend.sendEmail({
+      to: params.email,
+      subject,
+      html,
+      idempotencyKey: `verify-feedback/${params.entityType}/${params.publicId || params.email}/${Date.now()}`,
+      tags: [{ name: 'category', value: 'verification_feedback' }],
+      purpose: 'app',
+    });
+  }
+
+  async sendSupportTicketReplyEmail(params: {
+    email?: string | null;
+    name: string;
+    ticketId: string;
+    subject: string;
+    originalMessage: string;
+    replyMessage: string;
+    status: string;
+  }) {
+    if (!params.email) {
+      return { delivered: false, reason: 'User has no email address on file.' };
+    }
+    const html = `<div style="font-family:sans-serif;max-width:560px;margin:auto;color:#222326">
+      <h2 style="color:#0a3922">Manga Healthcare Support Response</h2>
+      <p>Hi <strong>${params.name}</strong>,</p>
+      <p>We have an update regarding your support request (Ticket <code>#${params.ticketId.slice(0, 8).toUpperCase()}</code> — Status: <strong>${params.status}</strong>):</p>
+      <div style="background:#e1f4df;border-left:4px solid #0a3922;padding:14px 18px;border-radius:10px;margin:16px 0;white-space:pre-line">${params.replyMessage}</div>
+      <div style="background:#f8f3eb;padding:12px 16px;border-radius:10px;font-size:12px;color:#747679">
+        <strong>Your original ticket (${params.subject}):</strong><br/>
+        ${params.originalMessage}
+      </div>
+    </div>`;
+
+    return this.resend.sendEmail({
+      to: params.email,
+      subject: `Re: [Manga Support #${params.ticketId.slice(0, 8).toUpperCase()}] ${params.subject}`,
+      html,
+      idempotencyKey: `support-reply/${params.ticketId}/${Date.now()}`,
+      tags: [{ name: 'category', value: 'support_reply' }],
+      purpose: 'app',
+    });
+  }
 }
 
 @Global()

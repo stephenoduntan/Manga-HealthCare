@@ -1,37 +1,21 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { NIGERIA_LOCATIONS } from '@manga/design-system';
-import { Sun, Moon, MapPin, ShieldCheck, LogOut } from 'lucide-react';
+import { Sun, Moon, MapPin, ShieldCheck, LogOut, ArrowRight } from 'lucide-react';
 import { clearAdminSession, getAdminSession } from '@/lib/api-client';
 import { useAdminPreferences } from '@/components/AppProviders';
 
 export default function AdminSettingsPage() {
   const router = useRouter();
-  const { theme, setTheme, location, updateLocation } = useAdminPreferences();
+  const { theme, setTheme } = useAdminPreferences();
   const [adminUser, setAdminUser] = useState<any>(null);
-  const [selectedState, setSelectedState] = useState(location.state || 'Lagos');
-  const [selectedCity, setSelectedCity] = useState(location.city || 'Lagos');
   const [savedNotice, setSavedNotice] = useState('');
 
   useEffect(() => {
     setAdminUser(getAdminSession()?.user || null);
   }, []);
-
-  useEffect(() => {
-    setSelectedState(location.state || 'Lagos');
-    setSelectedCity(location.city || 'Lagos');
-  }, [location]);
-
-  const activeStateObj =
-    NIGERIA_LOCATIONS.find((s) => s.state === selectedState) || NIGERIA_LOCATIONS[0];
-
-  const handleSaveLocation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await updateLocation({ state: selectedState, city: selectedCity });
-    setSavedNotice(`Admin regional dispatch focus updated to ${selectedCity}, ${selectedState}.`);
-  };
 
   const handleLogout = () => {
     clearAdminSession();
@@ -48,7 +32,7 @@ export default function AdminSettingsPage() {
           Control Center Preferences &amp; Session
         </h1>
         <p className="text-xs sm:text-sm text-[#747679]">
-          Configure clinical night lighting, primary operational hub location, and manage your staff credential session.
+          Configure clinical display lighting and manage your staff credential session.
         </p>
       </div>
 
@@ -106,64 +90,29 @@ export default function AdminSettingsPage() {
           </div>
         </div>
 
-        <form
-          onSubmit={handleSaveLocation}
-          className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs space-y-4"
-        >
-          <div className="flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-[#0a3922]" />
-            <h2 className="font-serif text-xl text-[#080331]">Operational Hub Location</h2>
+        <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-[#0a3922]" />
+              <h2 className="font-serif text-xl text-[#080331]">
+                Service Locations &amp; Emergency Lines
+              </h2>
+            </div>
+            <p className="text-xs text-[#747679] leading-relaxed">
+              Add states, toggle location availability across Patient/Doctor/Partner portals, and configure custom or fallback emergency &amp; ambulance dispatch numbers.
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
-                State
-              </label>
-              <select
-                value={selectedState}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setSelectedState(next);
-                  const found = NIGERIA_LOCATIONS.find((s) => s.state === next);
-                  if (found && found.cities.length > 0) setSelectedCity(found.cities[0] ?? next);
-                }}
-                className="w-full text-xs border border-neutral-200 rounded-xl px-3 py-2.5 bg-white"
-              >
-                {NIGERIA_LOCATIONS.map((loc) => (
-                  <option key={loc.state} value={loc.state}>
-                    {loc.state}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
-                City
-              </label>
-              <select
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                className="w-full text-xs border border-neutral-200 rounded-xl px-3 py-2.5 bg-white"
-              >
-                {(activeStateObj?.cities || [selectedState]).map((city) => (
-                  <option key={city} value={city}>
-                    {city}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold hover:bg-[#0f3e17] transition"
+          <div>
+            <Link
+              href="/locations"
+              className="inline-flex items-center gap-2 bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold hover:bg-[#0f3e17] transition"
             >
-              Save Hub Preference
-            </button>
+              <span>Open Locations &amp; Emergency Lines Config</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
-        </form>
+        </div>
       </div>
 
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -180,7 +129,7 @@ export default function AdminSettingsPage() {
           </p>
           <p className="text-xs text-[#747679]">
             {adminUser?.email || 'No email'} • Access Tier:{' '}
-            {adminUser?.staff_role || adminUser?.role || 'ADMIN'}
+            {adminUser?.admin_profile?.rbac_role || adminUser?.staff_role || adminUser?.role || 'ADMIN'}
           </p>
         </div>
 

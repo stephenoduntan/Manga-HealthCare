@@ -212,4 +212,76 @@ export class AdminController {
   ) {
     return this.adminService.getActivityFeed(category, limit ? Number(limit) : 50);
   }
+
+  @Post('verifications/:profileId/feedback')
+  @HttpCode(HttpStatus.OK)
+  async sendVerificationFeedback(
+    @Param('profileId') profileId: string,
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { entity_type: 'DOCTOR' | 'PARTNER'; subject?: string; message: string },
+  ) {
+    return this.adminService.sendVerificationFeedback(profileId, adminUserId, body);
+  }
+
+  @Get('locations')
+  async listLocations() {
+    return this.adminService.listServiceLocations();
+  }
+
+  @Post('locations')
+  @HttpCode(HttpStatus.CREATED)
+  async createLocation(
+    @CurrentUser('id') adminUserId: string,
+    @Body()
+    body: {
+      state: string;
+      cities?: string[] | string;
+      is_active?: boolean;
+      emergency_number?: string;
+      ambulance_number?: string;
+    },
+  ) {
+    return this.adminService.createServiceLocation(adminUserId, body);
+  }
+
+  @Patch('locations/general')
+  async updateGeneralEmergencyLines(
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { emergency_number: string; ambulance_number: string },
+  ) {
+    return this.adminService.updateGeneralEmergencyLines(adminUserId, body);
+  }
+
+  @Patch('locations/:locationId')
+  async updateLocation(
+    @Param('locationId') locationId: string,
+    @CurrentUser('id') adminUserId: string,
+    @Body()
+    body: {
+      is_active?: boolean;
+      cities?: string[] | string;
+      emergency_number?: string | null;
+      ambulance_number?: string | null;
+    },
+  ) {
+    return this.adminService.updateServiceLocation(locationId, adminUserId, body);
+  }
+
+  @Get('support/tickets')
+  async listSupportTickets(
+    @Query('status') status?: string,
+    @Query('q') q?: string,
+  ) {
+    return this.adminService.listSupportTickets(status, q);
+  }
+
+  @Post('support/tickets/:ticketId/reply')
+  @HttpCode(HttpStatus.OK)
+  async replySupportTicket(
+    @Param('ticketId') ticketId: string,
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { message: string; status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' },
+  ) {
+    return this.adminService.replySupportTicket(ticketId, adminUserId, body);
+  }
 }

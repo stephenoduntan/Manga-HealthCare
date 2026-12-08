@@ -7,7 +7,9 @@ import {
   Activity,
   BarChart3,
   FileWarning,
+  Inbox,
   Lock,
+  MapPin,
   Radio,
   ShieldCheck,
   UserCog,
@@ -22,10 +24,7 @@ import {
   logoutAdminSession,
 } from '@/lib/api-client';
 import { useAdminPreferences } from '@/components/AppProviders';
-import {
-  runAdminGlobalSearch,
-  submitAdminSupportTicket,
-} from '@/hooks/use-admin-queries';
+import { runAdminGlobalSearch } from '@/hooks/use-admin-queries';
 
 const ADMIN_NAV_TABS = [
   {
@@ -63,6 +62,18 @@ const ADMIN_NAV_TABS = [
     href: '/disputes',
     aliases: ['/disputes', '/admin/disputes'],
     icon: <Wallet className="w-4 h-4" />,
+  },
+  {
+    label: 'Support & Tickets',
+    href: '/support',
+    aliases: ['/support', '/admin/support'],
+    icon: <Inbox className="w-4 h-4" />,
+  },
+  {
+    label: 'Locations & Lines',
+    href: '/locations',
+    aliases: ['/locations', '/admin/locations'],
+    icon: <MapPin className="w-4 h-4" />,
   },
   {
     label: 'Revenue & Analytics',
@@ -200,14 +211,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       activePath={pathname}
       onNavigate={(href) => router.push(href)}
       onLogout={handleLogout}
-      profileHref="/admin/settings"
-      settingsHref="/admin/settings"
+      profileHref="/settings"
+      settingsHref="/settings"
       location={location}
       onLocationChange={updateLocation}
       theme={theme}
       onThemeToggle={toggleTheme}
       onSearch={runAdminGlobalSearch}
-      onSubmitSupportTicket={submitAdminSupportTicket}
+      showLocationPicker={false}
+      showHelpButton={false}
       showEmergencyBar={true}
       emergencyBarMessage="Manga Operations Monitor: Telehealth is for non-emergencies. Red-flag patients are automatically diverted to 112:"
       user={{

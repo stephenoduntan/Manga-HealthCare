@@ -206,3 +206,158 @@ export async function submitAdminSupportTicket(payload: {
     message: res.ok ? res.data?.message : res.errorMessage,
   };
 }
+
+export function useAdminLocations() {
+  return useQuery({
+    queryKey: ['admin', 'locations'],
+    queryFn: async () => {
+      const res = await adminApiFetch<{
+        general_emergency: { emergency_number: string; ambulance_number: string };
+        locations: any[];
+      }>('/api/v1/admin/locations');
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load locations');
+      return res.data;
+    },
+  });
+}
+
+export function useAdminCreateLocation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      state: string;
+      cities: string[];
+      is_active?: boolean;
+      emergency_number?: string;
+      ambulance_number?: string;
+    }) => {
+      const res = await adminApiFetch('/api/v1/admin/locations', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to add location');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'locations'] });
+    },
+  });
+}
+
+export function useAdminUpdateGeneralEmergency() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { emergency_number: string; ambulance_number: string }) => {
+      const res = await adminApiFetch('/api/v1/admin/locations/general', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to update general emergency lines');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'locations'] });
+    },
+  });
+}
+
+export function useAdminUpdateLocation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      locationId,
+      ...patch
+    }: {
+      locationId: string;
+      is_active?: boolean;
+      cities?: string[];
+      emergency_number?: string | null;
+      ambulance_number?: string | null;
+    }) => {
+      const res = await adminApiFetch(`/api/v1/admin/locations/${encodeURIComponent(locationId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to update location');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'locations'] });
+    },
+  });
+}
+
+export function useAdminSupportTickets(status = 'ALL', q = '') {
+  return useQuery({
+    queryKey: ['admin', 'support-tickets', status, q],
+    refetchInterval: 20_000,
+    queryFn: async () => {
+      const qs = new URLSearchParams();
+      if (status && status !== 'ALL') qs.set('status', status);
+      if (q.trim()) qs.set('q', q.trim());
+      const res = await adminApiFetch<any[]>(`/api/v1/admin/support/tickets?${qs.toString()}`);
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load support tickets');
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+}
+
+export function useAdminReplySupportTicket() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      ticketId,
+      message,
+      status,
+    }: {
+      ticketId: string;
+      message: string;
+      status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
+    }) => {
+      const res = await adminApiFetch<{ message?: string }>(
+        `/api/v1/admin/support/tickets/${encodeURIComponent(ticketId)}/reply`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ message, status }),
+        },
+      );
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to send ticket reply');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'support-tickets'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'activity-feed'] });
+    },
+  });
+}
+
+export function useAdminSendVerificationFeedback() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      profileId,
+      entity_type,
+      subject,
+      message,
+    }: {
+      profileId: string;
+      entity_type: 'DOCTOR' | 'PARTNER';
+      subject?: string;
+      message: string;
+    }) => {
+      const res = await adminApiFetch<{ message?: string }>(
+        `/api/v1/admin/verifications/${encodeURIComponent(profileId)}/feedback`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ entity_type, subject, message }),
+        },
+      );
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to send credential feedback email');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'verifications'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'activity-feed'] });
+    },
+  });
+}

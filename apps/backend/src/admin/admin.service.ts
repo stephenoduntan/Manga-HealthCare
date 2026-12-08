@@ -239,7 +239,12 @@ export class AdminService {
    * cross-portal user counts & recent portal registrations.
    */
   async getLiveOps() {
-    const queue = await this.queueService.getQueueStatus();
+    let queue = {
+      queue_length: 0,
+      estimated_wait_minutes: 0,
+      is_surge: false,
+      items: [] as any[],
+    };
     let activeConsultations: any[] = [];
     let onlineClinicians: any[] = [];
     let recentRegistrations: any[] = [];
@@ -289,16 +294,17 @@ export class AdminService {
           where: { verification_status: VerificationStatus.VERIFIED, is_online: true },
           include: { user: { select: { id: true, public_id: true, name: true, role: true } } },
         }),
-        queue.items.length === 0
-          ? this.prisma.booking.findMany({
-              where: { status: BookingStatus.IN_QUEUE },
-              include: {
-                patient: { select: { id: true, public_id: true, name: true, phone: true } },
-              },
-              orderBy: { created_at: 'asc' },
-              take: 50,
-            })
-          : Promise.resolve([]),
+        this.prisma.booking.findMany({
+          where: {
+            status: BookingStatus.IN_QUEUE,
+            patient: { role: Role.PATIENT },
+          },
+          include: {
+            patient: { select: { id: true, public_id: true, name: true, phone: true } },
+          },
+          orderBy: { created_at: 'asc' },
+          take: 50,
+        }),
         this.prisma.user.count({ where: { role: Role.PATIENT } }),
         this.prisma.doctorProfile.count(),
         this.prisma.doctorProfile.count({
@@ -358,8 +364,11 @@ export class AdminService {
         emergency_redirects_today: emergencyToday,
       };
 
-      if (queue.items.length === 0 && inQueueBookings.length > 0) {
-        queue.items = inQueueBookings.map((b, idx) => ({
+      queue = {
+        queue_length: inQueueBookings.length,
+        estimated_wait_minutes: inQueueBookings.length * 4,
+        is_surge: inQueueBookings.length > 3 || inQueueBookings.length * 4 > 7,
+        items: inQueueBookings.map((b, idx) => ({
           booking_id: b.id,
           patient_id: b.patient?.public_id || b.patient_id,
           patient_name: b.patient?.name || 'Patient',
@@ -368,11 +377,10 @@ export class AdminService {
           enqueued_at: b.created_at.toISOString(),
           priority: 1,
           current_position: idx + 1,
-        }));
-        queue.queue_length = queue.items.length;
-        queue.estimated_wait_minutes = queue.items.length * 4;
-        queue.is_surge = queue.items.length > 3 || queue.estimated_wait_minutes > 7;
-      }
+        })),
+      };
+    } else {
+      queue = await this.queueService.getQueueStatus();
     }
 
     const nowMs = Date.now();
@@ -1751,6 +1759,545 @@ export class AdminService {
       total: events.length,
       events: events.slice(0, safeLimit),
       server_timestamp: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * Send direct email feedback regarding verification credentials (Doctor or Partner)
+   */
+  async sendVerificationFeedback(
+    profileId: string,
+    adminUserId: string,
+    body: { entity_type: 'DOCTOR' | 'PARTNER'; subject?: string; message: string },
+  ) {
+    const messageText = body?.message?.trim();
+    if (!messageText) {
+      throw new BadRequestException('Feedback message is required.');
+    }
+
+    const entityType = body.entity_type === 'PARTNER' ? 'PARTNER' : 'DOCTOR';
+    let recipientEmail: string | null = null;
+    let recipientName = 'Applicant';
+    let publicId: string | undefined;
+
+    if (this.prisma.isConnected) {
+      if (entityType === 'DOCTOR') {
+        const doc = await this.prisma.doctorProfile.findFirst({
+          where: { OR: [{ id: profileId }, { user_id: profileId }] },
+          include: { user: true },
+        });
+        if (!doc) throw new NotFoundException(`Doctor verification record ${profileId} not found.`);
+        recipientEmail = doc.user?.email || null;
+        recipientName = doc.user?.name || 'Clinician';
+        publicId = doc.user?.public_id;
+      } else {
+        const prt = await this.prisma.partnerProfile.findFirst({
+          where: { OR: [{ id: profileId }, { user_id: profileId }] },
+          include: { user: true },
+        });
+        if (!prt) throw new NotFoundException(`Partner verification record ${profileId} not found.`);
+        recipientEmail = prt.user?.email || null;
+        recipientName = prt.facility_name || prt.user?.name || 'Partner Facility';
+        publicId = prt.user?.public_id;
+      }
+
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: adminUserId,
+            action: 'VERIFICATION_CREDENTIAL_FEEDBACK_SENT',
+            target_record: `${entityType}:${publicId || profileId}`,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    if (!recipientEmail) {
+      throw new BadRequestException(
+        'Cannot send email feedback: applicant does not have an email address on record.',
+      );
+    }
+
+    await this.notifications?.sendVerificationFeedbackEmail({
+      email: recipientEmail,
+      name: recipientName,
+      entityType,
+      publicId,
+      subject: body.subject,
+      message: messageText,
+    });
+
+    return {
+      success: true,
+      recipient_email: recipientEmail,
+      message: `Credential feedback emailed to ${recipientEmail}.`,
+    };
+  }
+
+  /**
+   * Platform Location & State Emergency Line Governance
+   */
+  private memoryLocations: Array<{
+    id: string;
+    state: string;
+    cities: string[];
+    is_active: boolean;
+    emergency_number: string | null;
+    ambulance_number: string | null;
+    is_general_fallback: boolean;
+  }> = [
+    {
+      id: 'general-default',
+      state: '__GENERAL_DEFAULT__',
+      cities: [],
+      is_active: true,
+      emergency_number: '112',
+      ambulance_number: '112',
+      is_general_fallback: true,
+    },
+    {
+      id: 'loc-lagos',
+      state: 'Lagos',
+      cities: ['Lagos', 'Ikeja', 'Victoria Island', 'Lekki', 'Surulere'],
+      is_active: true,
+      emergency_number: '112',
+      ambulance_number: '767',
+      is_general_fallback: false,
+    },
+    {
+      id: 'loc-abuja',
+      state: 'FCT Abuja',
+      cities: ['Abuja', 'Garki', 'Wuse', 'Maitama', 'Gwarinpa'],
+      is_active: true,
+      emergency_number: null,
+      ambulance_number: null,
+      is_general_fallback: false,
+    },
+  ];
+
+  private async ensureDefaultLocationsSeeded() {
+    if (!this.prisma.isConnected) return;
+    const count = await this.prisma.serviceLocation.count();
+    if (count > 0) return;
+
+    await this.prisma.serviceLocation.createMany({
+      data: [
+        {
+          state: '__GENERAL_DEFAULT__',
+          cities: [],
+          is_active: true,
+          emergency_number: '112',
+          ambulance_number: '112',
+          is_general_fallback: true,
+        },
+        {
+          state: 'Lagos',
+          cities: ['Lagos', 'Ikeja', 'Victoria Island', 'Lekki', 'Surulere', 'Ikoyi'],
+          is_active: true,
+          emergency_number: '112',
+          ambulance_number: '767',
+          is_general_fallback: false,
+        },
+        {
+          state: 'FCT Abuja',
+          cities: ['Abuja', 'Garki', 'Wuse', 'Maitama', 'Gwarinpa'],
+          is_active: true,
+          emergency_number: null,
+          ambulance_number: null,
+          is_general_fallback: false,
+        },
+        {
+          state: 'Rivers',
+          cities: ['Port Harcourt', 'Obio-Akpor', 'Eleme'],
+          is_active: true,
+          emergency_number: null,
+          ambulance_number: null,
+          is_general_fallback: false,
+        },
+      ],
+      skipDuplicates: true,
+    });
+  }
+
+  async listServiceLocations() {
+    if (!this.prisma.isConnected) {
+      const general = this.memoryLocations.find((l) => l.is_general_fallback);
+      const genEmerg = general?.emergency_number || '112';
+      const genAmb = general?.ambulance_number || '112';
+      return {
+        general_emergency: {
+          emergency_number: genEmerg,
+          ambulance_number: genAmb,
+        },
+        locations: this.memoryLocations
+          .filter((l) => !l.is_general_fallback)
+          .map((loc) => ({
+            ...loc,
+            effective_emergency_number: loc.emergency_number || genEmerg,
+            effective_ambulance_number: loc.ambulance_number || genAmb,
+            uses_general_fallback: !loc.emergency_number && !loc.ambulance_number,
+          })),
+      };
+    }
+
+    await this.ensureDefaultLocationsSeeded();
+    const rows = await this.prisma.serviceLocation.findMany({
+      orderBy: [{ is_general_fallback: 'desc' }, { state: 'asc' }],
+    });
+    const generalRow = rows.find((r) => r.is_general_fallback || r.state === '__GENERAL_DEFAULT__');
+    const genEmerg = generalRow?.emergency_number || '112';
+    const genAmb = generalRow?.ambulance_number || '112';
+
+    return {
+      general_emergency: {
+        emergency_number: genEmerg,
+        ambulance_number: genAmb,
+      },
+      locations: rows
+        .filter((r) => !r.is_general_fallback && r.state !== '__GENERAL_DEFAULT__')
+        .map((loc) => ({
+          id: loc.id,
+          state: loc.state,
+          cities: Array.isArray(loc.cities) ? loc.cities : [],
+          is_active: loc.is_active,
+          emergency_number: loc.emergency_number,
+          ambulance_number: loc.ambulance_number,
+          effective_emergency_number: loc.emergency_number || genEmerg,
+          effective_ambulance_number: loc.ambulance_number || genAmb,
+          uses_general_fallback: !loc.emergency_number && !loc.ambulance_number,
+          updated_at: loc.updated_at,
+        })),
+    };
+  }
+
+  async createServiceLocation(
+    adminUserId: string,
+    body: {
+      state: string;
+      cities?: string[] | string;
+      is_active?: boolean;
+      emergency_number?: string;
+      ambulance_number?: string;
+    },
+  ) {
+    const stateName = body?.state?.trim();
+    if (!stateName || stateName === '__GENERAL_DEFAULT__') {
+      throw new BadRequestException('A valid state or region name is required.');
+    }
+    const cityList = Array.isArray(body.cities)
+      ? body.cities.map((c) => String(c).trim()).filter(Boolean)
+      : typeof body.cities === 'string'
+      ? body.cities
+          .split(',')
+          .map((c) => c.trim())
+          .filter(Boolean)
+      : [stateName];
+
+    const emergNum = body.emergency_number?.trim() || null;
+    const ambNum = body.ambulance_number?.trim() || null;
+    const isActive = body.is_active ?? true;
+
+    if (!this.prisma.isConnected) {
+      const created = {
+        id: `loc-${Date.now()}`,
+        state: stateName,
+        cities: cityList,
+        is_active: isActive,
+        emergency_number: emergNum,
+        ambulance_number: ambNum,
+        is_general_fallback: false,
+      };
+      this.memoryLocations.push(created);
+      return { success: true, location: created };
+    }
+
+    const existing = await this.prisma.serviceLocation.findUnique({ where: { state: stateName } });
+    if (existing) {
+      throw new ConflictException(`Location for state ${stateName} already exists.`);
+    }
+
+    const created = await this.prisma.serviceLocation.create({
+      data: {
+        state: stateName,
+        cities: cityList,
+        is_active: isActive,
+        emergency_number: emergNum,
+        ambulance_number: ambNum,
+        is_general_fallback: false,
+      },
+    });
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          user_id: adminUserId,
+          action: 'ADMIN_LOCATION_CREATED',
+          target_record: `LOCATION:${created.state}`,
+        },
+      })
+      .catch(() => undefined);
+
+    return { success: true, location: created };
+  }
+
+  async updateGeneralEmergencyLines(
+    adminUserId: string,
+    body: { emergency_number: string; ambulance_number: string },
+  ) {
+    const emergencyNumber = body?.emergency_number?.trim();
+    const ambulanceNumber = body?.ambulance_number?.trim();
+    if (!emergencyNumber || !ambulanceNumber) {
+      throw new BadRequestException('Both general emergency and ambulance numbers are required.');
+    }
+
+    if (!this.prisma.isConnected) {
+      const entry = this.memoryLocations.find((l) => l.is_general_fallback);
+      if (entry) {
+        entry.emergency_number = emergencyNumber;
+        entry.ambulance_number = ambulanceNumber;
+      }
+      return {
+        success: true,
+        general_emergency: {
+          emergency_number: emergencyNumber,
+          ambulance_number: ambulanceNumber,
+        },
+      };
+    }
+
+    await this.prisma.serviceLocation.upsert({
+      where: { state: '__GENERAL_DEFAULT__' },
+      update: {
+        emergency_number: emergencyNumber,
+        ambulance_number: ambulanceNumber,
+        is_general_fallback: true,
+      },
+      create: {
+        state: '__GENERAL_DEFAULT__',
+        cities: [],
+        is_active: true,
+        emergency_number: emergencyNumber,
+        ambulance_number: ambulanceNumber,
+        is_general_fallback: true,
+      },
+    });
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          user_id: adminUserId,
+          action: 'ADMIN_GENERAL_EMERGENCY_LINES_UPDATED',
+          target_record: `EMERGENCY:${emergencyNumber}:AMB:${ambulanceNumber}`,
+        },
+      })
+      .catch(() => undefined);
+
+    return {
+      success: true,
+      general_emergency: {
+        emergency_number: emergencyNumber,
+        ambulance_number: ambulanceNumber,
+      },
+    };
+  }
+
+  async updateServiceLocation(
+    locationId: string,
+    adminUserId: string,
+    body: {
+      is_active?: boolean;
+      cities?: string[] | string;
+      emergency_number?: string | null;
+      ambulance_number?: string | null;
+    },
+  ) {
+    if (!this.prisma.isConnected) {
+      const item = this.memoryLocations.find((l) => l.id === locationId);
+      if (!item) throw new NotFoundException(`Location ${locationId} not found.`);
+      if (typeof body.is_active === 'boolean') item.is_active = body.is_active;
+      if (body.cities !== undefined) {
+        item.cities = Array.isArray(body.cities)
+          ? body.cities
+          : String(body.cities)
+              .split(',')
+              .map((c) => c.trim())
+              .filter(Boolean);
+      }
+      if (body.emergency_number !== undefined) {
+        item.emergency_number = body.emergency_number?.trim() || null;
+      }
+      if (body.ambulance_number !== undefined) {
+        item.ambulance_number = body.ambulance_number?.trim() || null;
+      }
+      return { success: true, location: item };
+    }
+
+    const existing = await this.prisma.serviceLocation.findUnique({ where: { id: locationId } });
+    if (!existing) {
+      throw new NotFoundException(`Location ${locationId} not found.`);
+    }
+
+    const updateData: any = {};
+    if (typeof body.is_active === 'boolean') {
+      updateData.is_active = body.is_active;
+    }
+    if (body.cities !== undefined) {
+      updateData.cities = Array.isArray(body.cities)
+        ? body.cities.map((c) => String(c).trim()).filter(Boolean)
+        : String(body.cities)
+            .split(',')
+            .map((c) => c.trim())
+            .filter(Boolean);
+    }
+    if (body.emergency_number !== undefined) {
+      updateData.emergency_number = body.emergency_number?.trim() || null;
+    }
+    if (body.ambulance_number !== undefined) {
+      updateData.ambulance_number = body.ambulance_number?.trim() || null;
+    }
+
+    const updated = await this.prisma.serviceLocation.update({
+      where: { id: locationId },
+      data: updateData,
+    });
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          user_id: adminUserId,
+          action:
+            typeof body.is_active === 'boolean'
+              ? body.is_active
+                ? 'ADMIN_LOCATION_ACTIVATED'
+                : 'ADMIN_LOCATION_DEACTIVATED'
+              : 'ADMIN_LOCATION_UPDATED',
+          target_record: `LOCATION:${updated.state}`,
+        },
+      })
+      .catch(() => undefined);
+
+    return { success: true, location: updated };
+  }
+
+  /**
+   * Admin Support Inbox & Email Response Workflow
+   */
+  async listSupportTickets(statusFilter = 'ALL', q = '') {
+    if (!this.prisma.isConnected) {
+      return [];
+    }
+
+    const normalizedStatus = (statusFilter || 'ALL').toUpperCase();
+    const search = (q || '').trim();
+
+    const where: any = {};
+    if (normalizedStatus !== 'ALL') {
+      where.status = normalizedStatus;
+    }
+    if (search) {
+      where.OR = [
+        { subject: { contains: search, mode: 'insensitive' } },
+        { message: { contains: search, mode: 'insensitive' } },
+        { user: { name: { contains: search, mode: 'insensitive' } } },
+        { user: { public_id: { contains: search.toUpperCase() } } },
+        { user: { email: { contains: search, mode: 'insensitive' } } },
+      ];
+    }
+
+    return this.prisma.supportTicket.findMany({
+      where,
+      include: {
+        user: {
+          select: {
+            id: true,
+            public_id: true,
+            name: true,
+            email: true,
+            phone: true,
+            role: true,
+          },
+        },
+      },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  }
+
+  async replySupportTicket(
+    ticketId: string,
+    adminUserId: string,
+    body: { message: string; status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' },
+  ) {
+    const replyMessage = body?.message?.trim();
+    if (!replyMessage) {
+      throw new BadRequestException('Support feedback message cannot be empty.');
+    }
+
+    const nextStatus = body.status || 'RESOLVED';
+
+    if (!this.prisma.isConnected) {
+      return {
+        success: true,
+        ticket_id: ticketId,
+        status: nextStatus,
+        admin_reply: replyMessage,
+        emailed: false,
+      };
+    }
+
+    const ticket = await this.prisma.supportTicket.findUnique({
+      where: { id: ticketId },
+      include: {
+        user: { select: { id: true, public_id: true, name: true, email: true, role: true } },
+      },
+    });
+    if (!ticket) {
+      throw new NotFoundException(`Support ticket ${ticketId} not found.`);
+    }
+
+    const updated = await this.prisma.supportTicket.update({
+      where: { id: ticketId },
+      data: {
+        admin_reply: replyMessage,
+        replied_by_id: adminUserId,
+        replied_at: new Date(),
+        status: nextStatus,
+      },
+      include: {
+        user: { select: { id: true, public_id: true, name: true, email: true, role: true } },
+      },
+    });
+
+    if (ticket.user?.email) {
+      await this.notifications?.sendSupportTicketReplyEmail({
+        email: ticket.user.email,
+        name: ticket.user.name || 'Member',
+        ticketId: ticket.id,
+        subject: ticket.subject,
+        originalMessage: ticket.message,
+        replyMessage,
+        status: nextStatus,
+      });
+    }
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          user_id: adminUserId,
+          action: 'ADMIN_SUPPORT_TICKET_REPLIED',
+          target_record: `SUPPORT_TICKET:${ticket.id}:${nextStatus}`,
+        },
+      })
+      .catch(() => undefined);
+
+    return {
+      success: true,
+      ticket: updated,
+      emailed: Boolean(ticket.user?.email),
+      recipient_email: ticket.user?.email || null,
+      message: ticket.user?.email
+        ? `Response sent to ${ticket.user.email} and ticket marked ${nextStatus}.`
+        : `Ticket updated to ${nextStatus} (no email address on user account).`,
     };
   }
 }
