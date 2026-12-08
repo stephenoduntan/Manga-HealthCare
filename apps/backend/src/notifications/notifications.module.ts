@@ -442,6 +442,41 @@ export class NotificationsService {
       purpose: 'app',
     });
   }
+
+  async sendBroadcastEmail(params: {
+    email: string;
+    name: string;
+    title: string;
+    message: string;
+    type: string;
+    announcementId: string;
+  }) {
+    const label =
+      params.type === 'ALERT'
+        ? 'Platform Alert'
+        : params.type === 'NOTIFICATION'
+        ? 'Platform Notification'
+        : 'Manga Healthcare Announcement';
+
+    const accentColor = params.type === 'ALERT' ? '#ff643b' : '#0a3922';
+
+    const html = `<div style="font-family:sans-serif;max-width:560px;margin:auto;color:#222326">
+      <span style="display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${accentColor};background:#f8f3eb;padding:4px 10px;border-radius:999px">${label}</span>
+      <h2 style="color:#080331;margin-top:12px">${params.title}</h2>
+      <p>Hello <strong>${params.name || 'Member'}</strong>,</p>
+      <div style="background:#f8f3eb;border-left:4px solid ${accentColor};padding:14px 18px;border-radius:10px;margin:16px 0;white-space:pre-line">${params.message}</div>
+      <p style="font-size:12px;color:#747679">Sent by Manga Healthcare Operations Center.</p>
+    </div>`;
+
+    return this.resend.sendEmail({
+      to: params.email,
+      subject: `[${label}] ${params.title}`,
+      html,
+      idempotencyKey: `broadcast/${params.announcementId}/${params.email}`,
+      tags: [{ name: 'category', value: 'platform_broadcast' }],
+      purpose: 'app',
+    });
+  }
 }
 
 @Global()

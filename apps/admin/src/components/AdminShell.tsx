@@ -10,6 +10,7 @@ import {
   Inbox,
   Lock,
   MapPin,
+  Megaphone,
   Radio,
   ShieldCheck,
   UserCog,
@@ -58,9 +59,9 @@ const ADMIN_NAV_TABS = [
     icon: <FileWarning className="w-4 h-4" />,
   },
   {
-    label: 'Bookings & Disputes',
-    href: '/disputes',
-    aliases: ['/disputes', '/admin/disputes'],
+    label: 'Bookings Management',
+    href: '/bookings',
+    aliases: ['/bookings', '/admin/bookings'],
     icon: <Wallet className="w-4 h-4" />,
   },
   {
@@ -74,6 +75,12 @@ const ADMIN_NAV_TABS = [
     href: '/locations',
     aliases: ['/locations', '/admin/locations'],
     icon: <MapPin className="w-4 h-4" />,
+  },
+  {
+    label: 'Communications',
+    href: '/communications',
+    aliases: ['/communications', '/admin/communications'],
+    icon: <Megaphone className="w-4 h-4" />,
   },
   {
     label: 'Revenue & Analytics',

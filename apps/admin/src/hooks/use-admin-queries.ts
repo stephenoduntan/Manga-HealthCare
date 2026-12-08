@@ -361,3 +361,81 @@ export function useAdminSendVerificationFeedback() {
     },
   });
 }
+
+export function useAdminCommunications(audience = 'ALL_FILTER', type = 'ALL') {
+  return useQuery({
+    queryKey: ['admin', 'communications', audience, type],
+    queryFn: async () => {
+      const qs = new URLSearchParams({ audience, type });
+      const res = await adminApiFetch<any[]>(`/api/v1/admin/communications?${qs.toString()}`);
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load communications');
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+}
+
+export function useAdminCreateCommunication() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      title: string;
+      message: string;
+      type: 'ANNOUNCEMENT' | 'ALERT' | 'NOTIFICATION';
+      target_audience: 'ALL' | 'PATIENT' | 'DOCTOR' | 'PARTNER';
+      send_email: boolean;
+      is_active: boolean;
+    }) => {
+      const res = await adminApiFetch('/api/v1/admin/communications', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to publish communication');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'communications'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'activity-feed'] });
+    },
+  });
+}
+
+export function useAdminUpdateCommunication() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...patch
+    }: {
+      id: string;
+      is_active?: boolean;
+      title?: string;
+      message?: string;
+    }) => {
+      const res = await adminApiFetch(`/api/v1/admin/communications/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to update communication');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'communications'] });
+    },
+  });
+}
+
+export function useAdminDeleteCommunication() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await adminApiFetch(`/api/v1/admin/communications/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to delete communication');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'communications'] });
+    },
+  });
+}

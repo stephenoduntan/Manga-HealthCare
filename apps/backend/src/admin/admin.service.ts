@@ -2300,4 +2300,226 @@ export class AdminService {
         : `Ticket updated to ${nextStatus} (no email address on user account).`,
     };
   }
+
+  /**
+   * Admin Communications & Broadcast Management (Announcements / Alerts / Notifications)
+   */
+  private memoryAnnouncements: Array<{
+    id: string;
+    title: string;
+    message: string;
+    type: string;
+    target_audience: string;
+    send_email: boolean;
+    is_active: boolean;
+    created_by_id: string | null;
+    delivered_count: number;
+    created_at: string;
+    updated_at: string;
+  }> = [];
+
+  async listCommunications(audienceFilter = 'ALL_FILTER', typeFilter = 'ALL') {
+    const audience = (audienceFilter || 'ALL_FILTER').toUpperCase();
+    const type = (typeFilter || 'ALL').toUpperCase();
+
+    if (!this.prisma.isConnected) {
+      return this.memoryAnnouncements
+        .filter((a) => (audience === 'ALL_FILTER' || audience === 'ALL_AUDIENCES' ? true : a.target_audience === audience))
+        .filter((a) => (type === 'ALL' ? true : a.type === type))
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    }
+
+    const where: any = {};
+    if (audience !== 'ALL_FILTER' && audience !== 'ALL_AUDIENCES') {
+      where.target_audience = audience;
+    }
+    if (type !== 'ALL') {
+      where.type = type;
+    }
+
+    return this.prisma.platformAnnouncement.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  }
+
+  async createCommunication(
+    adminUserId: string,
+    body: {
+      title: string;
+      message: string;
+      type?: 'ANNOUNCEMENT' | 'ALERT' | 'NOTIFICATION';
+      target_audience?: 'ALL' | 'PATIENT' | 'DOCTOR' | 'PARTNER';
+      send_email?: boolean;
+      is_active?: boolean;
+    },
+  ) {
+    const title = body?.title?.trim();
+    const messageText = body?.message?.trim();
+    if (!title || !messageText) {
+      throw new BadRequestException('Announcement title and message are required.');
+    }
+
+    const commType = body.type || 'ANNOUNCEMENT';
+    const audience = (body.target_audience || 'ALL').toUpperCase();
+    const sendEmail = Boolean(body.send_email);
+    const isActive = body.is_active ?? true;
+
+    if (!this.prisma.isConnected) {
+      const memCount = Array.from(this.memoryOnboardedUsers.values()).filter((u) => {
+        if (audience === 'ALL') return u.role !== 'ADMIN';
+        if (audience === 'DOCTOR') return ['DOCTOR', 'THERAPIST', 'LOCUM'].includes(u.role);
+        return u.role === audience;
+      }).length;
+
+      const created = {
+        id: `comm-${Date.now()}`,
+        title,
+        message: messageText,
+        type: commType,
+        target_audience: audience,
+        send_email: sendEmail,
+        is_active: isActive,
+        created_by_id: adminUserId || null,
+        delivered_count: memCount,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      this.memoryAnnouncements.unshift(created);
+      return {
+        success: true,
+        communication: created,
+        delivered_count: memCount,
+        emails_sent: 0,
+        message: `Broadcast published to ${audience} audience.`,
+      };
+    }
+
+    const roleCondition: Role[] =
+      audience === 'PATIENT'
+        ? [Role.PATIENT]
+        : audience === 'DOCTOR'
+        ? [Role.DOCTOR, Role.THERAPIST, Role.LOCUM]
+        : audience === 'PARTNER'
+        ? [Role.PARTNER]
+        : [Role.PATIENT, Role.DOCTOR, Role.THERAPIST, Role.LOCUM, Role.PARTNER];
+
+    const recipients = await this.prisma.user.findMany({
+      where: {
+        role: { in: roleCondition },
+        is_suspended: false,
+      },
+      select: { id: true, name: true, email: true },
+    });
+
+    const created = await this.prisma.platformAnnouncement.create({
+      data: {
+        title,
+        message: messageText,
+        type: commType,
+        target_audience: audience,
+        send_email: sendEmail,
+        is_active: isActive,
+        created_by_id: adminUserId,
+        delivered_count: recipients.length,
+      },
+    });
+
+    let emailsSent = 0;
+    if (sendEmail && this.notifications) {
+      const emailRecipients = recipients.filter((r) => Boolean(r.email));
+      for (const recipient of emailRecipients) {
+        await this.notifications
+          .sendBroadcastEmail({
+            email: recipient.email!,
+            name: recipient.name || 'Member',
+            title,
+            message: messageText,
+            type: commType,
+            announcementId: created.id,
+          })
+          .then((res) => {
+            if (res?.delivered) emailsSent += 1;
+          })
+          .catch(() => undefined);
+      }
+    }
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          user_id: adminUserId,
+          action: 'ADMIN_COMMUNICATION_BROADCAST',
+          target_record: `${commType}:${audience}:COUNT=${recipients.length}`,
+        },
+      })
+      .catch(() => undefined);
+
+    return {
+      success: true,
+      communication: created,
+      delivered_count: recipients.length,
+      emails_sent: emailsSent,
+      message: sendEmail
+        ? `Published ${commType} to ${recipients.length} account(s) in ${audience} (${emailsSent} email(s) dispatched via Resend).`
+        : `Published ${commType} to ${recipients.length} account(s) in ${audience}.`,
+    };
+  }
+
+  async updateCommunication(
+    id: string,
+    adminUserId: string,
+    body: { is_active?: boolean; title?: string; message?: string },
+  ) {
+    if (!this.prisma.isConnected) {
+      const item = this.memoryAnnouncements.find((c) => c.id === id);
+      if (!item) throw new NotFoundException(`Communication ${id} not found.`);
+      if (typeof body.is_active === 'boolean') item.is_active = body.is_active;
+      if (body.title?.trim()) item.title = body.title.trim();
+      if (body.message?.trim()) item.message = body.message.trim();
+      item.updated_at = new Date().toISOString();
+      return { success: true, communication: item };
+    }
+
+    const existing = await this.prisma.platformAnnouncement.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(`Communication ${id} not found.`);
+
+    const updateData: any = {};
+    if (typeof body.is_active === 'boolean') updateData.is_active = body.is_active;
+    if (body.title?.trim()) updateData.title = body.title.trim();
+    if (body.message?.trim()) updateData.message = body.message.trim();
+
+    const updated = await this.prisma.platformAnnouncement.update({
+      where: { id },
+      data: updateData,
+    });
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          user_id: adminUserId,
+          action: 'ADMIN_COMMUNICATION_UPDATED',
+          target_record: `ANNOUNCEMENT:${updated.id}`,
+        },
+      })
+      .catch(() => undefined);
+
+    return { success: true, communication: updated };
+  }
+
+  async deleteCommunication(id: string) {
+    if (!this.prisma.isConnected) {
+      const idx = this.memoryAnnouncements.findIndex((c) => c.id === id);
+      if (idx < 0) throw new NotFoundException(`Communication ${id} not found.`);
+      this.memoryAnnouncements.splice(idx, 1);
+      return { success: true, deleted_id: id };
+    }
+
+    const existing = await this.prisma.platformAnnouncement.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(`Communication ${id} not found.`);
+
+    await this.prisma.platformAnnouncement.delete({ where: { id } });
+    return { success: true, deleted_id: id };
+  }
 }

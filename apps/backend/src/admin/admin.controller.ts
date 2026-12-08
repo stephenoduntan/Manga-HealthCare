@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -283,5 +284,44 @@ export class AdminController {
     @Body() body: { message: string; status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' },
   ) {
     return this.adminService.replySupportTicket(ticketId, adminUserId, body);
+  }
+
+  @Get('communications')
+  async listCommunications(
+    @Query('audience') audience?: string,
+    @Query('type') type?: string,
+  ) {
+    return this.adminService.listCommunications(audience, type);
+  }
+
+  @Post('communications')
+  @HttpCode(HttpStatus.CREATED)
+  async createCommunication(
+    @CurrentUser('id') adminUserId: string,
+    @Body()
+    body: {
+      title: string;
+      message: string;
+      type?: 'ANNOUNCEMENT' | 'ALERT' | 'NOTIFICATION';
+      target_audience?: 'ALL' | 'PATIENT' | 'DOCTOR' | 'PARTNER';
+      send_email?: boolean;
+      is_active?: boolean;
+    },
+  ) {
+    return this.adminService.createCommunication(adminUserId, body);
+  }
+
+  @Patch('communications/:id')
+  async updateCommunication(
+    @Param('id') id: string,
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { is_active?: boolean; title?: string; message?: string },
+  ) {
+    return this.adminService.updateCommunication(id, adminUserId, body);
+  }
+
+  @Delete('communications/:id')
+  async deleteCommunication(@Param('id') id: string) {
+    return this.adminService.deleteCommunication(id);
   }
 }

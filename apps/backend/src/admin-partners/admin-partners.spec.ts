@@ -218,5 +218,29 @@ describe('Admin & Partners Modules (MDCN Approval, Locum ID & Partner Lookup)', 
     });
     expect(ticketReply.success).toBe(true);
     expect(ticketReply.status).toBe('RESOLVED');
+
+    // Admin Communications Broadcast (Announcements / Alerts / Notifications)
+    const commCreated = await adminService.createCommunication('admin-001', {
+      title: 'Scheduled Maintenance Window',
+      message: 'Systems will undergo brief maintenance on Sunday 02:00 WAT.',
+      type: 'ALERT',
+      target_audience: 'DOCTOR',
+      send_email: false,
+    });
+    expect(commCreated.success).toBe(true);
+    expect(commCreated.communication.target_audience).toBe('DOCTOR');
+
+    const commList = await adminService.listCommunications('DOCTOR', 'ALERT');
+    expect(commList.length).toBeGreaterThanOrEqual(1);
+
+    const commUpdated = await adminService.updateCommunication(
+      commCreated.communication.id,
+      'admin-001',
+      { is_active: false },
+    );
+    expect(commUpdated.communication.is_active).toBe(false);
+
+    const commDeleted = await adminService.deleteCommunication(commCreated.communication.id);
+    expect(commDeleted.success).toBe(true);
   });
 });

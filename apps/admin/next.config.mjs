@@ -17,7 +17,7 @@ const nextConfig = {
       { source: '/verifications', destination: '/doctors' },
       { source: '/admin/compliance', destination: '/redirects' },
       { source: '/compliance', destination: '/redirects' },
-      { source: '/admin/disputes', destination: '/disputes' },
+      { source: '/admin/bookings', destination: '/bookings' },
       { source: '/admin/analytics', destination: '/analytics' },
       { source: '/admin/staff', destination: '/staff' },
       { source: '/admin/auth', destination: '/auth' },
@@ -26,6 +26,7 @@ const nextConfig = {
       { source: '/admin/settings', destination: '/settings' },
       { source: '/admin/locations', destination: '/locations' },
       { source: '/admin/support', destination: '/support' },
+      { source: '/admin/communications', destination: '/communications' },
     ];
   },
   webpack(config) {

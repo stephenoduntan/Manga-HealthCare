@@ -359,3 +359,22 @@ model ServiceLocation {
   @@index([is_active])
   @@map("service_locations")
 }
+
+model PlatformAnnouncement {
+  id              String   @id @default(uuid()) @db.Uuid
+  title           String
+  message         String   @db.Text
+  type            String   @default("ANNOUNCEMENT")
+  target_audience String   @default("ALL")
+  send_email      Boolean  @default(false)
+  is_active       Boolean  @default(true)
+  created_by_id   String?  @db.Uuid
+  delivered_count Int      @default(0)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([target_audience])
+  @@index([is_active])
+  @@index([created_at])
+  @@map("platform_announcements")
+}
