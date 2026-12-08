@@ -3,8 +3,8 @@ services:
     name: manga-healthcare-api
     runtime: node
     plan: starter
-    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @manga/api-contract build && pnpm --filter @manga/backend exec npx prisma migrate deploy && pnpm --filter @manga/backend build
-    startCommand: pnpm --filter @manga/backend start:prod
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @manga/api-contract build && pnpm --filter @manga/backend build
+    startCommand: pnpm --filter @manga/backend exec npx prisma migrate deploy && pnpm --filter @manga/backend start:prod
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV

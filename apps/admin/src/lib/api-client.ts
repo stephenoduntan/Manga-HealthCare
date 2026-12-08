@@ -70,6 +70,15 @@ export interface AdminApiResponse<T = any> {
 }
 
 function extractAdminError(data: any, status: number): string {
+  const baseUrl = getAdminApiBaseUrl();
+  if (status === 404) {
+    const raw = data?.message
+      ? Array.isArray(data.message)
+        ? data.message.join(', ')
+        : String(data.message)
+      : 'Endpoint not found';
+    return `${raw} (API target: ${baseUrl} may be running an older build — restart or redeploy @manga/backend).`;
+  }
   if (data?.message) {
     return Array.isArray(data.message) ? data.message.join(', ') : String(data.message);
   }
