@@ -15,6 +15,7 @@ import {
 import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
 import {
   useDoctorSlots,
+  usePatientProfile,
   useQueueStatus,
   useVerifiedDoctors,
 } from '@/hooks/use-portal-queries';
@@ -22,6 +23,7 @@ import {
   EmergencyTriageHaltModal,
   PatientEmergencyScreening,
 } from '@/components/patient/PatientEmergencyScreening';
+import { PatientConsentForm } from '@/components/patient/PatientConsentForm';
 import {
   PhoneCall,
   Calendar,
@@ -29,6 +31,7 @@ import {
   ArrowRight,
   HelpCircle,
   Lock,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function PatientBookPage() {
@@ -56,7 +59,9 @@ export default function PatientBookPage() {
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
+  const [localConsented, setLocalConsented] = useState(false);
 
+  const { data: patientProfileData } = usePatientProfile(true);
   const { data: doctors = [], isLoading: doctorsLoading } = useVerifiedDoctors(
     specialty === 'THERAPY' ? 'Therapy' : undefined,
     step >= 2,
@@ -72,6 +77,9 @@ export default function PatientBookPage() {
     if (session?.user?.public_id) {
       setPatientId(session.user.public_id);
     }
+    if (session?.user?.ndpr_consent && session?.user?.telemedicine_consent) {
+      setLocalConsented(true);
+    }
     if (params.get('triage') === 'cleared') {
       setStep(2);
     }
@@ -79,7 +87,40 @@ export default function PatientBookPage() {
     if (storedToken) {
       setTriageClearanceToken(storedToken);
     }
-  }, []);
+
+    // Handle Paystack redirect callback verification (?reference=... or ?trxref=...)
+    const psRef = params.get('reference') || params.get('trxref');
+    if (psRef) {
+      setStep(3);
+      setIsProcessingPayment(true);
+      void (async () => {
+        const verifyRes = await authorizedApiFetch(
+          `/api/v1/payments/verify/${encodeURIComponent(psRef)}`,
+        );
+        setIsProcessingPayment(false);
+        if (verifyRes.ok && (verifyRes.data?.verified || verifyRes.data?.status === 'SUCCESS')) {
+          setPaymentSuccess(true);
+          const pendingId = window.sessionStorage.getItem('manga_pending_booking_id');
+          window.sessionStorage.removeItem('manga_pending_booking_id');
+          setTimeout(() => {
+            router.push(
+              pendingId
+                ? `/patient/consultation/${encodeURIComponent(pendingId)}`
+                : '/patient/records',
+            );
+          }, 900);
+        } else {
+          setBookingError(
+            verifyRes.errorMessage || 'Payment verification failed. Please retry or contact support.',
+          );
+        }
+      })();
+    }
+  }, [router]);
+
+  const hasConsented =
+    localConsented ||
+    Boolean(patientProfileData?.ndpr_consent && patientProfileData?.telemedicine_consent);
 
   useEffect(() => {
     if (!selectedDoctorId && Array.isArray(doctors) && doctors.length > 0) {
@@ -202,6 +243,7 @@ export default function PatientBookPage() {
     }
 
     if (payInit.data?.authorization_url && !payInit.data.authorization_url.includes('sandbox')) {
+      window.sessionStorage.setItem('manga_pending_booking_id', bookingId);
       window.location.href = payInit.data.authorization_url;
       return;
     }
@@ -254,7 +296,7 @@ export default function PatientBookPage() {
       {/* STEP 1 */}
       {step === 1 && (
         <div className="space-y-6">
-          <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
+          {/* <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
             <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331]">
               Primary Reason for Consultation / Chief Complaint <span className="text-[#ff3b3b]">*</span>
             </label>
@@ -265,7 +307,7 @@ export default function PatientBookPage() {
               placeholder="Describe your symptoms (e.g. fever for 2 days, skin rash on arm, headache)"
               className="w-full text-sm border border-neutral-200 rounded-xl p-3 focus:outline-none focus:border-[#4865ff] bg-[#f8f3eb]/20"
             />
-          </div>
+          </div> */}
 
           {clarificationQuestion && (
             <form
@@ -551,6 +593,34 @@ export default function PatientBookPage() {
             ))}
           </div>
 
+          {!hasConsented && (
+            <div className="p-5 sm:p-6 rounded-2xl bg-[#ffede8]/65 border-2 border-[#ff643b]/40 space-y-4">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-[#ff643b] shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#ff643b] block">
+                    Mandatory Final Step Gate
+                  </span>
+                  <h3 className="font-serif text-xl text-[#080331] font-normal">
+                    Accept NDPR &amp; Telemedicine Consent to Complete Booking
+                  </h3>
+                  <p className="text-xs text-[#222326] mt-1">
+                    You deferred consent during onboarding. Please review and select &ldquo;I
+                    Agree&rdquo; below to unlock checkout and finalize your consultation booking.
+                  </p>
+                </div>
+              </div>
+
+              <PatientConsentForm
+                agreeLabel="I Agree & Unlock Checkout"
+                onConsented={() => {
+                  setLocalConsented(true);
+                  setBookingError(null);
+                }}
+              />
+            </div>
+          )}
+
           {paymentSuccess ? (
             <div className="p-4 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-semibold text-[#0f3e17] flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-[#31ce01]" />
@@ -563,11 +633,17 @@ export default function PatientBookPage() {
               </span>
               <button
                 type="button"
-                disabled={isProcessingPayment}
+                disabled={isProcessingPayment || !hasConsented}
                 onClick={handlePay}
-                className="bg-[#0a3922] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] disabled:opacity-50 inline-flex items-center gap-2"
+                className="bg-[#0a3922] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-2"
               >
-                <span>{isProcessingPayment ? 'Processing Payment...' : `Pay ₦${formatNgn(getFee())} Now`}</span>
+                <span>
+                  {!hasConsented
+                    ? 'Accept Consent Above to Pay'
+                    : isProcessingPayment
+                    ? 'Processing Payment...'
+                    : `Pay ₦${formatNgn(getFee())} Now`}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

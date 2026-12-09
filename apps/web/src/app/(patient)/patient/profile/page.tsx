@@ -28,6 +28,7 @@ import {
   useUpdatePatientProfile,
 } from '@/hooks/use-portal-queries';
 import { usePortalPreferences } from '@/components/AppProviders';
+import { PatientConsentForm } from '@/components/patient/PatientConsentForm';
 import { getAuthSession, saveAuthSession } from '@/lib/api-client';
 
 type ProfileSectionKey =
@@ -36,7 +37,8 @@ type ProfileSectionKey =
   | 'allergies'
   | 'chronic'
   | 'medications'
-  | 'emergency';
+  | 'emergency'
+  | 'consent';
 
 const PROFILE_SECTIONS: Array<{
   key: ProfileSectionKey;
@@ -48,7 +50,8 @@ const PROFILE_SECTIONS: Array<{
   { key: 'allergies', title: 'Allergies', subtitle: 'Drug, food & environmental' },
   { key: 'chronic', title: 'Chronic Conditions', subtitle: 'Ongoing clinical history' },
   { key: 'medications', title: 'Medications & Surgeries', subtitle: 'Daily prescriptions & ops' },
-  { key: 'emergency', title: 'Emergency Contact & NDPR', subtitle: 'Next of kin & privacy consent' },
+  { key: 'emergency', title: 'Emergency Contact & Kin', subtitle: 'Emergency contact details' },
+  { key: 'consent', title: 'NDPR & Telemedicine Consent', subtitle: 'Data privacy & clinical consent' },
 ];
 
 interface AllergyEntry {
@@ -153,6 +156,22 @@ export default function PatientProfileWizardPage() {
   const { data: locData } = useServiceLocations(true);
   const { updateLocation } = usePortalPreferences();
   const [activeSection, setActiveSection] = useState<ProfileSectionKey>('personal');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const secParam = new URLSearchParams(window.location.search).get('section');
+    if (
+      secParam === 'personal' ||
+      secParam === 'vitals' ||
+      secParam === 'allergies' ||
+      secParam === 'chronic' ||
+      secParam === 'medications' ||
+      secParam === 'emergency' ||
+      secParam === 'consent'
+    ) {
+      setActiveSection(secParam);
+    }
+  }, []);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -561,11 +580,11 @@ export default function PatientProfileWizardPage() {
           aria-label="Health Profile Sections"
           className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl p-3 border border-[#efeeeb] shadow-xs lg:sticky lg:top-20"
         >
-          <div className="px-3 py-2 border-b border-[#efeeeb] mb-2 hidden lg:block">
+          {/* <div className="px-3 py-2 border-b border-[#efeeeb] mb-2 hidden lg:block">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679]">
               Health Profile Sections
             </span>
-          </div>
+          </div> */}
           <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
             {PROFILE_SECTIONS.map((sec, idx) => {
               const isActive = activeSection === sec.key;
@@ -580,7 +599,9 @@ export default function PatientProfileWizardPage() {
                 (sec.key === 'chronic' && chronicConditions.length > 0) ||
                 (sec.key === 'medications' && (medications.length > 0 || surgeries.length > 0)) ||
                 (sec.key === 'emergency' &&
-                  Boolean(emergencyName.trim() && emergencyPhone.trim()));
+                  Boolean(emergencyName.trim() && emergencyPhone.trim())) ||
+                (sec.key === 'consent' &&
+                  Boolean(data?.ndpr_consent && data?.telemedicine_consent));
 
               const Icon =
                 sec.key === 'personal'
@@ -607,14 +628,15 @@ export default function PatientProfileWizardPage() {
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon
+                    {/* <Icon
                       className={`w-4 h-4 shrink-0 ${
                         isActive ? 'text-[#e1f4df]' : 'text-[#0a3922]'
                       }`}
-                    />
+                    /> */}
                     <div className="min-w-0">
                       <span className="text-xs font-semibold block truncate">
-                        {idx + 1}. {sec.title}
+                        {/* {idx + 1}.  */}
+                        {sec.title}
                       </span>
                       <span
                         className={`text-[10px] hidden lg:block truncate ${
@@ -638,13 +660,66 @@ export default function PatientProfileWizardPage() {
           </nav>
         </aside>
 
-        <form onSubmit={handleSave} className="lg:col-span-8 xl:col-span-9 space-y-6">
+        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
+          {activeSection === 'consent' ? (
+            <div className="space-y-6">
+              <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#0a3922]" />
+                    <h2 className="font-serif text-xl text-[#080331]">
+                      NDPR &amp; Telemedicine Consent Statement
+                    </h2>
+                  </div>
+                  <span
+                    className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                      data?.ndpr_consent && data?.telemedicine_consent
+                        ? 'bg-[#e1f4df] text-[#0f3e17]'
+                        : 'bg-[#ffede8] text-[#ff643b]'
+                    }`}
+                  >
+                    {data?.ndpr_consent && data?.telemedicine_consent
+                      ? 'Consent Accepted'
+                      : 'Action Required Before Booking'}
+                  </span>
+                </div>
+
+                <PatientConsentForm
+                  agreeLabel="I Agree & Save Consent"
+                  isAlreadyConsented={Boolean(data?.ndpr_consent && data?.telemedicine_consent)}
+                  consentAcceptedAt={data?.consent_accepted_at}
+                  onConsented={() =>
+                    setSaveFeedback({
+                      type: 'success',
+                      message:
+                        'NDPR & Telemedicine Consent accepted and saved to your medical profile.',
+                    })
+                  }
+                />
+              </section>
+
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#efeeeb] flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('emergency')}
+                  className="px-3.5 py-2 rounded-full border border-[#efeeeb] bg-[#f8f3eb]/60 text-xs font-semibold text-[#080331] inline-flex items-center gap-1"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Previous</span>
+                </button>
+                <span className="text-xs text-[#747679]">
+                  Section 7 of 7 • Legal &amp; NDPR Consent
+                </span>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSave} className="space-y-6">
           {/* Section 1: Personal Bio-Data */}
           {activeSection === 'personal' && (
             <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <User className="w-4 h-4 text-[#0a3922]" />
-            <h2 className="font-serif text-xl text-[#080331]">1. Personal Bio-Data &amp; Location</h2>
+            <h2 className="font-serif text-xl text-[#080331]">Personal Bio-Data &amp; Location</h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
@@ -695,7 +770,7 @@ export default function PatientProfileWizardPage() {
 
             <div>
               <label className="block font-semibold text-[#080331] mb-1">
-                Residential State (Admin Active Locations)
+                Residential State
               </label>
               <select
                 value={residentialState}
@@ -776,7 +851,7 @@ export default function PatientProfileWizardPage() {
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#0a3922]" />
               <h2 className="font-serif text-xl text-[#080331]">
-                2. Vitals, Blood Group &amp; Genotype
+                Vitals, Blood Group &amp; Genotype
               </h2>
             </div>
             {bmiValue && (
@@ -854,7 +929,7 @@ export default function PatientProfileWizardPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-[#ff643b]" />
-              <h2 className="font-serif text-xl text-[#080331]">3. Categorized Allergies</h2>
+              <h2 className="font-serif text-xl text-[#080331]">Categorized Allergies</h2>
             </div>
 
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#080331] cursor-pointer bg-[#f8f3eb] px-3 py-1.5 rounded-full border border-[#efeeeb]">
@@ -902,7 +977,7 @@ export default function PatientProfileWizardPage() {
             <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <HeartPulse className="w-4 h-4 text-[#0a3922]" />
-            <h2 className="font-serif text-xl text-[#080331]">4. Chronic Medical Conditions</h2>
+            <h2 className="font-serif text-xl text-[#080331]">Chronic Medical Conditions</h2>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -965,7 +1040,7 @@ export default function PatientProfileWizardPage() {
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <Pill className="w-4 h-4 text-[#0a3922]" />
             <h2 className="font-serif text-xl text-[#080331]">
-              5. Current Medications &amp; Surgical History
+              Current Medications &amp; Surgical History
             </h2>
           </div>
 
@@ -1109,7 +1184,7 @@ export default function PatientProfileWizardPage() {
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <PhoneCall className="w-4 h-4 text-[#ff643b]" />
             <h2 className="font-serif text-xl text-[#080331]">
-              6. Emergency Contact &amp; NDPR Consent
+              Emergency Contact &amp; NDPR Consent
             </h2>
           </div>
 
@@ -1202,10 +1277,12 @@ export default function PatientProfileWizardPage() {
               disabled={updateProfile.isPending}
               className="bg-[#0a3922] text-white px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition shadow-xs disabled:opacity-60"
             >
-              {updateProfile.isPending ? 'Saving Medical Bio-Data...' : 'Save Medical Bio-Data'}
+              {updateProfile.isPending ? 'Saving Bio-Data...' : 'Save Bio-Data'}
             </button>
           </div>
-        </form>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

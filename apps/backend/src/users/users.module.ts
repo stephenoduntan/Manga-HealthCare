@@ -19,6 +19,7 @@ import { Role } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.module';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import {
   IsBoolean,
@@ -884,10 +885,12 @@ export class UsersService {
   }
 }
 
+@Public()
 @Controller('api/v1/locations')
 export class LocationsPublicController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Public()
   @Get()
   async listActiveLocations() {
     return this.usersService.listActiveLocations();
