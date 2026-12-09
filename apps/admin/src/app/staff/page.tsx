@@ -275,7 +275,7 @@ export default function AdminStaffManagementPage() {
               >
                 {AdminRoleEnum.options.map((roleKey) => (
                   <option key={roleKey} value={roleKey}>
-                    {roleKey} — {ADMIN_ROLE_METADATA[roleKey].shortLabel}
+                    {ADMIN_ROLE_METADATA[roleKey].displayName}
                   </option>
                 ))}
               </select>
@@ -292,7 +292,7 @@ export default function AdminStaffManagementPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331]">
-                Granular Permissions ({invitePermissions.length} selected)
+                Permissions ({invitePermissions.length} selected)
               </label>
               <button
                 type="button"

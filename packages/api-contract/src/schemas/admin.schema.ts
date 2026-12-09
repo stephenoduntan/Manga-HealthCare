@@ -4,7 +4,6 @@ export const AdminOnboardRoleEnum = z.enum([
   'PATIENT',
   'DOCTOR',
   'THERAPIST',
-  'LOCUM',
   'PARTNER',
 ]);
 export type AdminOnboardRole = z.infer<typeof AdminOnboardRoleEnum>;

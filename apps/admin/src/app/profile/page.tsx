@@ -26,7 +26,6 @@ const GENDER_OPTIONS = [
   { value: '', label: 'Select gender...' },
   { value: 'MALE', label: 'Male' },
   { value: 'FEMALE', label: 'Female' },
-  { value: 'NON_BINARY', label: 'Non-binary' },
   { value: 'PREFER_NOT_TO_SAY', label: 'Prefer not to say' },
 ] as const;
 
@@ -102,11 +101,11 @@ export default function AdminProfileDetailsPage() {
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Personal Identity • {profile.public_id}
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
             Admin Profile Details
           </h1>
@@ -149,9 +148,9 @@ export default function AdminProfileDetailsPage() {
         {/* Read-Only Identity Fields */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-            <Lock className="w-4 h-4 text-[#747679]" />
+            {/* <Lock className="w-4 h-4 text-[#747679]" /> */}
             <h2 className="font-serif text-xl text-[#080331] font-normal">
-              Verified Identity &amp; Role (Locked)
+              Verified Identity &amp; Role
             </h2>
           </div>
 
@@ -197,7 +196,7 @@ export default function AdminProfileDetailsPage() {
               </label>
               <input
                 type="text"
-                value={`${normalizedRole} — ${roleMeta?.displayName || ''}`}
+                value={`${roleMeta?.displayName || ''}`}
                 disabled
                 readOnly
                 className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-neutral-100 font-semibold text-[#0f3e17] cursor-not-allowed"
@@ -213,24 +212,24 @@ export default function AdminProfileDetailsPage() {
         </div>
 
         {/* Editable Fields: Phone Number & Gender Only */}
-        <div className="space-y-4 pt-2 border-t border-neutral-100">
-          <div className="flex items-center gap-2">
+        <div>
+          {/* <div className="flex items-center gap-2">
             <User className="w-4 h-4 text-[#0a3922]" />
             <h2 className="font-serif text-xl text-[#080331] font-normal">
               Editable Contact Details
             </h2>
-          </div>
+          </div> */}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
               <label className="block font-semibold text-[#080331] mb-1 flex items-center gap-1">
-                <Phone className="w-3.5 h-3.5 text-[#0a3922]" />
-                <span>Phone Number *</span>
+                {/* <Phone className="w-3.5 h-3.5 text-[#0a3922]" /> */}
+                <span>Phone Number</span>
               </label>
               <input
                 type="tel"
                 required
-                value={phone}
+                // value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+2348000000000"
                 className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff] font-mono"
@@ -258,7 +257,7 @@ export default function AdminProfileDetailsPage() {
           <button
             type="submit"
             disabled={updateProfile.isPending}
-            className="bg-[#0a3922] text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition disabled:opacity-50"
+            className="bg-[#ff643b] text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition disabled:opacity-50"
           >
             {updateProfile.isPending ? 'Saving...' : 'Save Personal Details'}
           </button>

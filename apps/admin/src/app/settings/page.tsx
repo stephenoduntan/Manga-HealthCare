@@ -122,11 +122,11 @@ export default function AdminAccountSettingsPage() {
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Workspace Controls &amp; Alerts
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
             Account Settings
           </h1>
@@ -183,7 +183,7 @@ export default function AdminAccountSettingsPage() {
           <button
             type="submit"
             disabled={updateNotifs.isPending}
-            className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold hover:bg-[#0f3e17] transition disabled:opacity-50"
+            className="bg-[#ff643b] text-white px-5 py-2.5 rounded-full text-xs font-semibold hover:brightness-110 transition disabled:opacity-50"
           >
             {updateNotifs.isPending ? 'Saving...' : 'Save Notification Settings'}
           </button>
