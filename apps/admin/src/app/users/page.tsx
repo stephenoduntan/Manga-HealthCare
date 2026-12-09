@@ -124,8 +124,17 @@ export default function AdminUsersDirectoryPage() {
     }
   };
 
-  const items = useMemo(() => (Array.isArray(data?.items) ? data.items : []), [data]);
-  const total = Number(data?.total || items.length);
+  const { items, total } = useMemo(() => {
+    const raw = Array.isArray(data?.items) ? data.items : [];
+    const filtered = raw.filter((u: any) => {
+      const role = String(u?.role || '').toUpperCase();
+      const pid = String(u?.public_id || '').toUpperCase();
+      return role !== 'ADMIN' && !pid.startsWith('ADM-') && !u?.admin_profile;
+    });
+    const removedCount = raw.length - filtered.length;
+    const computedTotal = Math.max(0, Number(data?.total ?? raw.length) - removedCount);
+    return { items: filtered, total: computedTotal };
+  }, [data]);
   const totalPages = Math.max(1, Math.ceil(total / 20));
   const activeStateObj =
     NIGERIA_LOCATIONS.find((s) => s.state === locState) || NIGERIA_LOCATIONS[0];
@@ -516,14 +525,14 @@ export default function AdminUsersDirectoryPage() {
           <div className="w-full max-w-xl bg-white h-full overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="flex items-start justify-between border-b border-neutral-100 pb-4">
               <div>
-                <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
+                {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
                   Admin Direct Onboarding
-                </span>
+                </span> */}
                 <h2 className="font-serif text-2xl text-[#080331] mt-1">
                   Onboard New User Account
                 </h2>
                 <p className="text-xs text-[#747679]">
-                  Auto-generates PAT / DOC / LOC / PRT Public ID and records NDPR audit trail.
+                  Auto-generates PAT / DOC / PRT Public ID and records NDPR audit trail.
                 </p>
               </div>
               <button
@@ -541,12 +550,12 @@ export default function AdminUsersDirectoryPage() {
                   Account Portal Role
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {(['PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'PARTNER'] as const).map((r) => (
+                  {(['PATIENT', 'DOCTOR', 'THERAPIST', 'PARTNER'] as const).map((r) => (
                     <button
                       key={r}
                       type="button"
                       onClick={() => setOnboardRole(r)}
-                      className={`py-2 px-2 rounded-xl border font-semibold transition flex flex-col items-center gap-1 ${
+                      className={`py-2 px-2 rounded-lg border font-semibold transition flex flex-col items-center gap-1 ${
                         onboardRole === r
                           ? 'bg-[#0a3922] text-white border-[#0a3922]'
                           : 'bg-[#f8f3eb]/50 text-[#080331] border-neutral-200'
@@ -806,7 +815,7 @@ export default function AdminUsersDirectoryPage() {
                 <button
                   type="submit"
                   disabled={onboardMutation.isPending}
-                  className="bg-[#0a3922] text-white px-6 py-2.5 rounded-full font-semibold inline-flex items-center gap-1.5 hover:bg-[#0f3e17] transition disabled:opacity-60"
+                  className="bg-[#ff643b] text-white px-6 py-2.5 rounded-full font-semibold inline-flex items-center gap-1.5 hover:brightness-110 transition disabled:opacity-60"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#e1f4df]" />
                   <span>
@@ -825,9 +834,9 @@ export default function AdminUsersDirectoryPage() {
           <div className="w-full max-w-2xl bg-white h-full overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="flex items-start justify-between border-b border-neutral-100 pb-4">
               <div>
-                <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
+                {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
                   Account Profile &amp; Telemetry
-                </span>
+                </span> */}
                 <h2 className="font-serif text-2xl text-[#080331] mt-1">
                   {userDetails?.user?.name || 'Loading User...'}
                 </h2>
@@ -855,7 +864,7 @@ export default function AdminUsersDirectoryPage() {
             ) : (
               <div className="space-y-6 text-xs">
                 {/* Identity & Governance CTAs */}
-                <div className="p-4 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
+                <div className="p-4 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
                     <p className="text-[#080331]">
                       <strong>Email:</strong> {userDetails.user.email || '—'} •{' '}
@@ -869,7 +878,7 @@ export default function AdminUsersDirectoryPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {['DOCTOR', 'THERAPIST', 'LOCUM'].includes(userDetails.user.role) &&
+                    {['DOCTOR', 'THERAPIST', 'PARTNER'].includes(userDetails.user.role) &&
                       userDetails.user.doctor_profile?.verification_status === 'PENDING' && (
                         <button
                           type="button"
@@ -916,7 +925,7 @@ export default function AdminUsersDirectoryPage() {
                 {/* Role-Specific Analytics Grid */}
                 {userDetails.user.role === 'PATIENT' ? (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3.5 rounded-2xl bg-[#e1f4df]/50 border border-[#b1dbb8]">
+                    <div className="p-3.5 rounded-lg bg-[#e1f4df]/50 border border-[#b1dbb8]">
                       <span className="text-[10px] uppercase font-semibold text-[#0f3e17] block">
                         Total Spendings
                       </span>
@@ -924,7 +933,7 @@ export default function AdminUsersDirectoryPage() {
                         ₦{Number(userDetails.analytics?.total_spend_ngn || 0).toLocaleString()}
                       </strong>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#ebf0f8]/60 border border-[#4865ff]/20">
+                    <div className="p-3.5 rounded-lg bg-[#ebf0f8]/60 border border-[#4865ff]/20">
                       <span className="text-[10px] uppercase font-semibold text-[#4865ff] block">
                         Consultations Booked
                       </span>
@@ -932,7 +941,7 @@ export default function AdminUsersDirectoryPage() {
                         {userDetails.analytics?.bookings_count || 0}
                       </strong>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb]">
+                    <div className="p-3.5 rounded-lg bg-[#f8f3eb] border border-[#efeeeb]">
                       <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                         Completed Visits
                       </span>
@@ -940,7 +949,7 @@ export default function AdminUsersDirectoryPage() {
                         {userDetails.analytics?.completed_consultations_count || 0}
                       </strong>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb]">
+                    <div className="p-3.5 rounded-lg bg-[#f8f3eb] border border-[#efeeeb]">
                       <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                         Prescriptions
                       </span>
@@ -949,9 +958,9 @@ export default function AdminUsersDirectoryPage() {
                       </strong>
                     </div>
                   </div>
-                ) : ['DOCTOR', 'THERAPIST', 'LOCUM'].includes(userDetails.user.role) ? (
+                ) : ['DOCTOR', 'THERAPIST', 'PARTNER'].includes(userDetails.user.role) ? (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3.5 rounded-2xl bg-[#e1f4df]/50 border border-[#b1dbb8]">
+                    <div className="p-3.5 rounded-lg bg-[#e1f4df]/50 border border-[#b1dbb8]">
                       <span className="text-[10px] uppercase font-semibold text-[#0f3e17] block">
                         Total Earnings
                       </span>
@@ -959,7 +968,7 @@ export default function AdminUsersDirectoryPage() {
                         ₦{Number(userDetails.analytics?.total_earnings_ngn || 0).toLocaleString()}
                       </strong>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#ebf0f8]/60 border border-[#4865ff]/20">
+                    <div className="p-3.5 rounded-lg bg-[#ebf0f8]/60 border border-[#4865ff]/20">
                       <span className="text-[10px] uppercase font-semibold text-[#4865ff] block">
                         Accrued Unpaid
                       </span>
@@ -967,7 +976,7 @@ export default function AdminUsersDirectoryPage() {
                         ₦{Number(userDetails.analytics?.accrued_payout_ngn || 0).toLocaleString()}
                       </strong>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb]">
+                    <div className="p-3.5 rounded-lg bg-[#f8f3eb] border border-[#efeeeb]">
                       <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                         Consultations
                       </span>
@@ -976,7 +985,7 @@ export default function AdminUsersDirectoryPage() {
                         {userDetails.analytics?.bookings_count || 0}
                       </strong>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb]">
+                    <div className="p-3.5 rounded-lg bg-[#f8f3eb] border border-[#efeeeb]">
                       <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                         Consultancy Rating
                       </span>
@@ -988,7 +997,7 @@ export default function AdminUsersDirectoryPage() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-2xl bg-[#e1f4df]/50 border border-[#b1dbb8]">
+                    <div className="p-3.5 rounded-lg bg-[#e1f4df]/50 border border-[#b1dbb8]">
                       <span className="text-[10px] uppercase font-semibold text-[#0f3e17] block">
                         Prescriptions Dispensed
                       </span>
@@ -996,7 +1005,7 @@ export default function AdminUsersDirectoryPage() {
                         {userDetails.analytics?.fulfilled_prescriptions_count || 0}
                       </strong>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#ebf0f8]/60 border border-[#4865ff]/20">
+                    <div className="p-3.5 rounded-lg bg-[#ebf0f8]/60 border border-[#4865ff]/20">
                       <span className="text-[10px] uppercase font-semibold text-[#4865ff] block">
                         Patient Record Lookups
                       </span>
@@ -1009,7 +1018,7 @@ export default function AdminUsersDirectoryPage() {
 
                 {/* Bio-Data / Clinical / Facility Snapshot */}
                 {userDetails.user.patient_profile && (
-                  <div className="p-4 rounded-2xl border border-[#efeeeb] space-y-1.5">
+                  <div className="p-4 rounded-lg border border-[#efeeeb] space-y-1.5">
                     <strong className="text-[#080331] block">Patient Bio-Data Summary</strong>
                     <p className="text-[#747679]">
                       Blood Group: <strong>{userDetails.user.patient_profile.blood_group || '—'}</strong> • Genotype:{' '}
@@ -1087,7 +1096,7 @@ export default function AdminUsersDirectoryPage() {
                 {/* Direct Email Message to User */}
                 <form
                   onSubmit={handleSendDirectMessage}
-                  className="p-5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb] space-y-3"
+                  className="p-5 rounded-lg bg-[#f8f3eb] border border-[#efeeeb] space-y-3"
                 >
                   <div className="flex items-center gap-2">
                     <Mail className="w-4 h-4 text-[#0a3922]" />

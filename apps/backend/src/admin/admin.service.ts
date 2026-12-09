@@ -1359,7 +1359,10 @@ export class AdminService {
 
     if (!this.prisma.isConnected) {
       const items = Array.from(this.memoryOnboardedUsers.values()).filter((u) => {
-        if (u.role === Role.ADMIN || u.role === 'ADMIN') return false;
+        const pid = String(u.public_id || '').toUpperCase();
+        if (u.role === Role.ADMIN || u.role === 'ADMIN' || u.admin_profile || pid.startsWith('ADM-')) {
+          return false;
+        }
         if (roleFilter !== 'ALL' && roleFilter !== 'ADMIN' && u.role !== roleFilter) return false;
         if (q && !`${u.name} ${u.public_id} ${u.email || ''}`.toLowerCase().includes(q)) {
           return false;
@@ -1371,6 +1374,8 @@ export class AdminService {
 
     const where: any = {
       role: { not: Role.ADMIN },
+      admin_profile: null,
+      NOT: { public_id: { startsWith: 'ADM-' } },
     };
     if (roleFilter === 'CLINICIANS') {
       where.role = { in: [Role.DOCTOR, Role.THERAPIST, Role.LOCUM] };
