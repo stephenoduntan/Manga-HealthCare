@@ -195,3 +195,165 @@ export async function submitPortalSupportTicket(payload: {
     message: res.ok ? res.data?.message : res.errorMessage,
   };
 }
+
+export interface ActiveServiceLocation {
+  id: string;
+  state: string;
+  cities: string[];
+  is_active: boolean;
+  emergency_number?: string | null;
+  ambulance_number?: string | null;
+  effective_emergency_number: string;
+  effective_ambulance_number: string;
+  uses_general_fallback?: boolean;
+}
+
+export function useServiceLocations(enabled = true) {
+  return useQuery<{
+    general_emergency: { emergency_number: string; ambulance_number: string };
+    locations: ActiveServiceLocation[];
+  }>({
+    queryKey: ['public', 'service-locations'],
+    enabled,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await authorizedApiFetch<{
+        general_emergency?: { emergency_number: string; ambulance_number: string };
+        locations?: ActiveServiceLocation[];
+      }>('/api/v1/locations');
+      if (!res.ok || !res.data) {
+        return {
+          general_emergency: { emergency_number: '112', ambulance_number: '767' },
+          locations: [],
+        };
+      }
+      return {
+        general_emergency: res.data.general_emergency || {
+          emergency_number: '112',
+          ambulance_number: '767',
+        },
+        locations: Array.isArray(res.data.locations) ? res.data.locations : [],
+      };
+    },
+  });
+}
+
+export function usePlatformAnnouncements(enabled = true) {
+  return useQuery({
+    queryKey: ['user', 'announcements'],
+    enabled,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await authorizedApiFetch('/api/v1/users/me/announcements');
+      if (!res.ok) return [];
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+}
+
+export function useMySupportTickets(enabled = true) {
+  return useQuery({
+    queryKey: ['support', 'my-tickets'],
+    enabled,
+    queryFn: async () => {
+      const res = await authorizedApiFetch('/api/v1/support/tickets');
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load support tickets');
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+}
+
+export function useUserPreferences(enabled = true) {
+  return useQuery({
+    queryKey: ['user', 'preferences'],
+    enabled,
+    queryFn: async () => {
+      const res = await authorizedApiFetch('/api/v1/users/me/preferences');
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load user preferences');
+      return res.data;
+    },
+  });
+}
+
+export function useUpdateUserPreferences() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Record<string, any>) => {
+      const res = await authorizedApiFetch('/api/v1/users/me/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to update preferences');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['user', 'preferences'] });
+    },
+  });
+}
+
+export function usePatientSessions(enabled = true) {
+  return useQuery({
+    queryKey: ['user', 'sessions'],
+    enabled,
+    queryFn: async () => {
+      const res = await authorizedApiFetch('/api/v1/users/me/sessions');
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load active sessions');
+      return res.data;
+    },
+  });
+}
+
+export function useRevokeOtherSessions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await authorizedApiFetch('/api/v1/users/me/sessions/revoke-others', {
+        method: 'POST',
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to sign out other devices');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['user', 'sessions'] });
+    },
+  });
+}
+
+export function useDeactivateAccount() {
+  return useMutation({
+    mutationFn: async (payload: { confirm: boolean; reason?: string }) => {
+      const res = await authorizedApiFetch('/api/v1/users/me/deactivate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to deactivate account');
+      return res.data;
+    },
+  });
+}
+
+export function useRequestDeleteOtp() {
+  return useMutation({
+    mutationFn: async () => {
+      const res = await authorizedApiFetch('/api/v1/users/me/delete/request-otp', {
+        method: 'POST',
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to send deletion verification OTP');
+      return res.data;
+    },
+  });
+}
+
+export function useConfirmDeleteAccount() {
+  return useMutation({
+    mutationFn: async (payload: { otp: string; confirmation_phrase: string; reason?: string }) => {
+      const res = await authorizedApiFetch('/api/v1/users/me/delete/confirm', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to verify OTP or delete account');
+      return res.data;
+    },
+  });
+}

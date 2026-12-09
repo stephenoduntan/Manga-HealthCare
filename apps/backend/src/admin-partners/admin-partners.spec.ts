@@ -271,5 +271,47 @@ describe('Admin & Partners Modules (MDCN Approval, Locum ID & Partner Lookup)', 
     });
     expect(notifUpdated.success).toBe(true);
     expect(notifUpdated.notification_preferences.payout_finance_alerts).toBe(false);
+
+    // Patient Portal Settings: Locations feed, Notifications Prefs, Sessions, Deactivation & OTP Deletion
+    const activeLocs = await usersService.listActiveLocations();
+    expect(Array.isArray(activeLocs.locations)).toBe(true);
+    expect(activeLocs.general_emergency.emergency_number).toBeDefined();
+
+    const patNotifPref = await usersService.updatePreferences(patOnboard.user.id, {
+      notification_preferences: {
+        email_consultation_reminders: true,
+        push_consultation_reminders: false,
+      },
+    });
+    expect((patNotifPref.preferences as any).notification_preferences.push_consultation_reminders).toBe(false);
+
+    const sessionRes = await usersService.getDeviceSessions(
+      patOnboard.user.id,
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36',
+    );
+    expect(sessionRes.current_session.device_label).toContain('Google Chrome');
+
+    const revokeRes = await usersService.revokeOtherSessions(patOnboard.user.id);
+    expect(revokeRes.success).toBe(true);
+
+    const delOtpRes = await usersService.requestAccountDeletionOtp({
+      id: patOnboard.user.id,
+      email: 'patient.test@example.com',
+      name: 'Test Patient',
+    } as any);
+    expect(delOtpRes.success).toBe(true);
+    if ((delOtpRes as any).sandbox_otp) {
+      const delConfirm = await usersService.confirmAccountDeletion(patOnboard.user.id, {
+        otp: (delOtpRes as any).sandbox_otp,
+        confirmation_phrase: 'DELETE MY ACCOUNT',
+      });
+      expect(delConfirm.status).toBe('DELETED');
+    }
+
+    const deactRes = await usersService.deactivateAccount(patOnboard.user.id, {
+      confirm: true,
+      reason: 'Temporary pause',
+    });
+    expect(deactRes.status).toBe('DEACTIVATED');
   });
 });

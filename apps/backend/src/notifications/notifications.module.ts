@@ -477,6 +477,33 @@ export class NotificationsService {
       purpose: 'app',
     });
   }
+
+  async sendAccountDeletionOtpEmail(params: {
+    email?: string | null;
+    name?: string | null;
+    otp: string;
+  }) {
+    if (!params.email) {
+      return { live: false, delivered: false, errorMessage: 'No email address registered on account.' };
+    }
+    const html = `<div style="font-family:sans-serif;max-width:540px;margin:auto;color:#222326">
+      <h2 style="color:#ff643b">Confirm Permanent Account Deletion</h2>
+      <p>Hi <strong>${params.name || 'Patient'}</strong>,</p>
+      <p>We received a request to permanently delete your Manga Healthcare account and scrub your personal profile information.</p>
+      <p>Enter the 6-digit security verification code below to finalize account deletion:</p>
+      <p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#ff643b;background:#ffede8;padding:12px 18px;border-radius:12px;display:inline-block">${params.otp}</p>
+      <p style="font-size:12px;color:#747679">This code expires in 10 minutes. If you did not initiate this request, sign in immediately and revoke other device sessions in Settings.</p>
+    </div>`;
+
+    return this.resend.sendEmail({
+      to: params.email,
+      subject: 'Manga Healthcare — Security Code to Confirm Account Deletion',
+      html,
+      idempotencyKey: `acct-delete-otp/${params.email}/${params.otp}`,
+      tags: [{ name: 'category', value: 'account_deletion_otp' }],
+      purpose: 'app',
+    });
+  }
 }
 
 @Global()

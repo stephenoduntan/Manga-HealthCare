@@ -3,11 +3,13 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Injectable,
   Logger,
   Module,
+  Optional,
   Patch,
   Post,
   Query,
@@ -15,10 +17,41 @@ import {
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.module';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import * as crypto from 'crypto';
+
+export interface PatientNotificationPreferences {
+  email_consultation_reminders: boolean;
+  push_consultation_reminders: boolean;
+  email_prescriptions_labs: boolean;
+  push_prescriptions_labs: boolean;
+  email_queue_alerts: boolean;
+  push_queue_alerts: boolean;
+  email_announcements: boolean;
+  push_announcements: boolean;
+}
+
+const DEFAULT_NOTIFICATION_PREFS: PatientNotificationPreferences = {
+  email_consultation_reminders: true,
+  push_consultation_reminders: true,
+  email_prescriptions_labs: true,
+  push_prescriptions_labs: true,
+  email_queue_alerts: true,
+  push_queue_alerts: true,
+  email_announcements: true,
+  push_announcements: false,
+};
 
 export class UpdatePreferencesDto {
   @IsOptional()
@@ -34,6 +67,37 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsIn(['LIGHT', 'DARK'])
   theme_preference?: 'LIGHT' | 'DARK';
+
+  @IsOptional()
+  @IsObject()
+  notification_preferences?: Partial<PatientNotificationPreferences>;
+}
+
+export class DeactivateAccountDto {
+  @IsBoolean()
+  confirm!: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  reason?: string;
+}
+
+export class ConfirmDeleteAccountDto {
+  @IsString()
+  @MinLength(6)
+  @MaxLength(8)
+  otp!: string;
+
+  @IsString()
+  @MinLength(6)
+  @MaxLength(40)
+  confirmation_phrase!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  reason?: string;
 }
 
 export class CreateSupportTicketDto {
@@ -56,14 +120,124 @@ export class CreateSupportTicketDto {
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
   private memoryPrefs = new Map<string, UpdatePreferencesDto>();
+  private memoryNotificationPrefs = new Map<string, PatientNotificationPreferences>();
   private memoryTickets = new Map<string, any>();
+  private memoryDeleteOtps = new Map<
+    string,
+    { otp: string; expiresAt: number; attempts: number }
+  >();
+  private memoryRevokedOtherAt = new Map<string, string>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notifications?: NotificationsService,
+  ) {}
+
+  private normalizeNotificationPrefs(
+    incoming?: Partial<PatientNotificationPreferences> | null,
+    base: PatientNotificationPreferences = DEFAULT_NOTIFICATION_PREFS,
+  ): PatientNotificationPreferences {
+    return {
+      email_consultation_reminders:
+        typeof incoming?.email_consultation_reminders === 'boolean'
+          ? incoming.email_consultation_reminders
+          : base.email_consultation_reminders,
+      push_consultation_reminders:
+        typeof incoming?.push_consultation_reminders === 'boolean'
+          ? incoming.push_consultation_reminders
+          : base.push_consultation_reminders,
+      email_prescriptions_labs:
+        typeof incoming?.email_prescriptions_labs === 'boolean'
+          ? incoming.email_prescriptions_labs
+          : base.email_prescriptions_labs,
+      push_prescriptions_labs:
+        typeof incoming?.push_prescriptions_labs === 'boolean'
+          ? incoming.push_prescriptions_labs
+          : base.push_prescriptions_labs,
+      email_queue_alerts:
+        typeof incoming?.email_queue_alerts === 'boolean'
+          ? incoming.email_queue_alerts
+          : base.email_queue_alerts,
+      push_queue_alerts:
+        typeof incoming?.push_queue_alerts === 'boolean'
+          ? incoming.push_queue_alerts
+          : base.push_queue_alerts,
+      email_announcements:
+        typeof incoming?.email_announcements === 'boolean'
+          ? incoming.email_announcements
+          : base.email_announcements,
+      push_announcements:
+        typeof incoming?.push_announcements === 'boolean'
+          ? incoming.push_announcements
+          : base.push_announcements,
+    };
+  }
+
+  async getPreferences(userId: string) {
+    let basePrefs = this.memoryNotificationPrefs.get(userId) || DEFAULT_NOTIFICATION_PREFS;
+    let locationState = this.memoryPrefs.get(userId)?.location_state || 'Lagos';
+    let locationCity = this.memoryPrefs.get(userId)?.location_city || 'Lagos';
+    let themePreference = this.memoryPrefs.get(userId)?.theme_preference || 'LIGHT';
+
+    if (this.prisma.isConnected) {
+      const [userRow, latestPrefAudit] = await Promise.all([
+        this.prisma.user.findUnique({
+          where: { id: userId },
+          select: {
+            id: true,
+            public_id: true,
+            location_state: true,
+            location_city: true,
+            theme_preference: true,
+          },
+        }),
+        this.prisma.auditLog
+          .findFirst({
+            where: { user_id: userId, action: 'PATIENT_NOTIFICATION_PREFS_UPDATED' },
+            orderBy: { timestamp: 'desc' },
+          })
+          .catch(() => null),
+      ]);
+
+      if (userRow) {
+        locationState = userRow.location_state || locationState;
+        locationCity = userRow.location_city || locationCity;
+        themePreference = (userRow.theme_preference as 'LIGHT' | 'DARK') || themePreference;
+      }
+
+      if (latestPrefAudit?.target_record) {
+        try {
+          const parsed = JSON.parse(latestPrefAudit.target_record);
+          basePrefs = this.normalizeNotificationPrefs(parsed, DEFAULT_NOTIFICATION_PREFS);
+          this.memoryNotificationPrefs.set(userId, basePrefs);
+        } catch {
+          // ignore malformed log
+        }
+      }
+    }
+
+    return {
+      location_state: locationState,
+      location_city: locationCity,
+      theme_preference: themePreference,
+      notification_preferences: basePrefs,
+    };
+  }
 
   async updatePreferences(userId: string, dto: UpdatePreferencesDto) {
     const cleanState = dto.location_state?.trim();
     const cleanCity = dto.location_city?.trim();
     const theme = dto.theme_preference;
+    let nextNotifPrefs: PatientNotificationPreferences | undefined;
+
+    if (dto.notification_preferences) {
+      const current = await this.getPreferences(userId);
+      nextNotifPrefs = this.normalizeNotificationPrefs(
+        dto.notification_preferences,
+        current.notification_preferences,
+      );
+      this.memoryNotificationPrefs.set(userId, nextNotifPrefs);
+    }
 
     if (this.prisma.isConnected) {
       try {
@@ -82,7 +256,28 @@ export class UsersService {
             theme_preference: true,
           },
         });
-        return { success: true, preferences: updated };
+
+        if (nextNotifPrefs) {
+          await this.prisma.auditLog
+            .create({
+              data: {
+                user_id: userId,
+                action: 'PATIENT_NOTIFICATION_PREFS_UPDATED',
+                target_record: JSON.stringify(nextNotifPrefs),
+              },
+            })
+            .catch(() => undefined);
+        }
+
+        const currentNotif =
+          nextNotifPrefs || (await this.getPreferences(userId)).notification_preferences;
+        return {
+          success: true,
+          preferences: {
+            ...updated,
+            notification_preferences: currentNotif,
+          },
+        };
       } catch (err: any) {
         this.logger.warn(`Failed updating preferences in DB: ${err?.message}`);
       }
@@ -93,9 +288,349 @@ export class UsersService {
       location_state: cleanState || prev.location_state || 'Lagos',
       location_city: cleanCity || prev.location_city || 'Lagos',
       theme_preference: theme || prev.theme_preference || 'LIGHT',
+      notification_preferences:
+        nextNotifPrefs || this.memoryNotificationPrefs.get(userId) || DEFAULT_NOTIFICATION_PREFS,
     };
     this.memoryPrefs.set(userId, next);
     return { success: true, preferences: next };
+  }
+
+  async listActiveLocations() {
+    const FALLBACK_GENERAL = {
+      emergency_number: '112',
+      ambulance_number: '767',
+    };
+    const FALLBACK_LOCATIONS = [
+      {
+        id: 'default-lagos',
+        state: 'Lagos',
+        cities: ['Lagos', 'Ikeja', 'Lekki', 'Victoria Island', 'Yaba', 'Surulere'],
+        is_active: true,
+        emergency_number: '112',
+        ambulance_number: '767',
+        effective_emergency_number: '112',
+        effective_ambulance_number: '767',
+        uses_general_fallback: false,
+      },
+      {
+        id: 'default-abuja',
+        state: 'FCT Abuja',
+        cities: ['Abuja', 'Garki', 'Wuse', 'Maitama', 'Gwarinpa'],
+        is_active: true,
+        emergency_number: '112',
+        ambulance_number: '112',
+        effective_emergency_number: '112',
+        effective_ambulance_number: '112',
+        uses_general_fallback: false,
+      },
+      {
+        id: 'default-rivers',
+        state: 'Rivers',
+        cities: ['Port Harcourt', 'Obio-Akpor'],
+        is_active: true,
+        emergency_number: null,
+        ambulance_number: null,
+        effective_emergency_number: '112',
+        effective_ambulance_number: '767',
+        uses_general_fallback: true,
+      },
+    ];
+
+    if (!this.prisma.isConnected) {
+      return { general_emergency: FALLBACK_GENERAL, locations: FALLBACK_LOCATIONS };
+    }
+
+    try {
+      const rows = await this.prisma.serviceLocation.findMany({
+        orderBy: [{ is_general_fallback: 'desc' }, { state: 'asc' }],
+      });
+      const generalRow = rows.find(
+        (r) => r.is_general_fallback || r.state === '__GENERAL_DEFAULT__',
+      );
+      const genEmerg = generalRow?.emergency_number || '112';
+      const genAmb = generalRow?.ambulance_number || '767';
+      const activeLocations = rows
+        .filter((r) => r.is_active && !r.is_general_fallback && r.state !== '__GENERAL_DEFAULT__')
+        .map((loc) => ({
+          id: loc.id,
+          state: loc.state,
+          cities: Array.isArray(loc.cities) ? (loc.cities as string[]) : [],
+          is_active: loc.is_active,
+          emergency_number: loc.emergency_number,
+          ambulance_number: loc.ambulance_number,
+          effective_emergency_number: loc.emergency_number || genEmerg,
+          effective_ambulance_number: loc.ambulance_number || genAmb,
+          uses_general_fallback: !loc.emergency_number && !loc.ambulance_number,
+        }));
+
+      if (activeLocations.length === 0) {
+        return {
+          general_emergency: { emergency_number: genEmerg, ambulance_number: genAmb },
+          locations: FALLBACK_LOCATIONS,
+        };
+      }
+
+      return {
+        general_emergency: { emergency_number: genEmerg, ambulance_number: genAmb },
+        locations: activeLocations,
+      };
+    } catch (err: any) {
+      this.logger.warn(`Failed loading active service locations: ${err?.message}`);
+      return { general_emergency: FALLBACK_GENERAL, locations: FALLBACK_LOCATIONS };
+    }
+  }
+
+  async listActiveAnnouncementsForUser(user: AuthenticatedUser) {
+    if (!this.prisma.isConnected) {
+      return [];
+    }
+    try {
+      return await this.prisma.platformAnnouncement.findMany({
+        where: {
+          is_active: true,
+          target_audience: { in: ['ALL', user.role] },
+        },
+        orderBy: { created_at: 'desc' },
+        take: 10,
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  private parseUserAgent(ua: string) {
+    const clean = ua || 'Web Browser';
+    let browser = 'Browser';
+    if (clean.includes('Edg/')) browser = 'Microsoft Edge';
+    else if (clean.includes('Chrome/') && !clean.includes('Chromium')) browser = 'Google Chrome';
+    else if (clean.includes('Firefox/')) browser = 'Mozilla Firefox';
+    else if (clean.includes('Safari/') && !clean.includes('Chrome/')) browser = 'Apple Safari';
+
+    let os = 'Desktop Device';
+    if (/iPhone|iPad|iPod/i.test(clean)) os = 'iOS';
+    else if (/Android/i.test(clean)) os = 'Android';
+    else if (/Windows/i.test(clean)) os = 'Windows';
+    else if (/Mac OS X|Macintosh/i.test(clean)) os = 'macOS';
+    else if (/Linux/i.test(clean)) os = 'Linux';
+
+    return { label: `${browser} on ${os}`, browser, os, raw: clean };
+  }
+
+  async getDeviceSessions(userId: string, userAgent = '') {
+    const current = this.parseUserAgent(userAgent);
+    let lastRevokedAt: string | null = this.memoryRevokedOtherAt.get(userId) || null;
+    let recentEvents: Array<{ id: string; action: string; timestamp: string }> = [];
+
+    if (this.prisma.isConnected) {
+      const logs = await this.prisma.auditLog
+        .findMany({
+          where: { user_id: userId },
+          orderBy: { timestamp: 'desc' },
+          take: 12,
+        })
+        .catch(() => []);
+
+      const revokeLog = logs.find((l) => l.action === 'USER_SESSIONS_REVOKED');
+      if (revokeLog) {
+        lastRevokedAt = revokeLog.timestamp.toISOString();
+      }
+      recentEvents = logs.slice(0, 6).map((l) => ({
+        id: l.id,
+        action: l.action,
+        timestamp: l.timestamp.toISOString(),
+      }));
+    }
+
+    return {
+      current_session: {
+        id: 'current-browser-session',
+        device_label: current.label,
+        browser: current.browser,
+        os: current.os,
+        is_current: true,
+        status: 'ACTIVE',
+        last_active_at: new Date().toISOString(),
+      },
+      last_revoked_other_at: lastRevokedAt,
+      recent_security_events: recentEvents,
+    };
+  }
+
+  async revokeOtherSessions(userId: string) {
+    const timestamp = new Date().toISOString();
+    this.memoryRevokedOtherAt.set(userId, timestamp);
+
+    if (this.prisma.isConnected) {
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'USER_SESSIONS_REVOKED',
+            target_record: `SESSIONS:${userId}:REVOKED_OTHERS`,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    return {
+      success: true,
+      revoked_at: timestamp,
+      message: 'All other device sessions have been signed out and security audit logged.',
+    };
+  }
+
+  async deactivateAccount(userId: string, dto: DeactivateAccountDto) {
+    if (!dto?.confirm) {
+      throw new BadRequestException('Explicit confirmation is required to deactivate your account.');
+    }
+    const reason = dto.reason?.trim() || 'User-requested temporary deactivation';
+
+    if (this.prisma.isConnected) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { is_suspended: true, fcm_token: null },
+      });
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'ACCOUNT_DEACTIVATED',
+            target_record: `USER:${userId}:${reason.slice(0, 120)}`,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    return {
+      success: true,
+      status: 'DEACTIVATED',
+      message:
+        'Your Manga Healthcare account has been deactivated. Contact Support or an Admin if you wish to reactivate later.',
+    };
+  }
+
+  async requestAccountDeletionOtp(user: AuthenticatedUser) {
+    let targetEmail = user.email || null;
+    let targetName = user.name || 'Patient';
+
+    if (this.prisma.isConnected) {
+      const dbUser = await this.prisma.user.findUnique({
+        where: { id: user.id },
+        select: { email: true, name: true },
+      });
+      if (dbUser) {
+        targetEmail = dbUser.email;
+        targetName = dbUser.name;
+      }
+    }
+
+    if (!targetEmail) {
+      throw new BadRequestException(
+        'An email address must be on file to receive a permanent account deletion OTP.',
+      );
+    }
+
+    const otp = String(crypto.randomInt(100000, 999999));
+    this.memoryDeleteOtps.set(user.id, {
+      otp,
+      expiresAt: Date.now() + 10 * 60 * 1000,
+      attempts: 0,
+    });
+
+    const mailRes = await this.notifications?.sendAccountDeletionOtpEmail({
+      email: targetEmail,
+      name: targetName,
+      otp,
+    });
+
+    if (this.prisma.isConnected) {
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: user.id,
+            action: 'ACCOUNT_DELETE_OTP_REQUESTED',
+            target_record: `USER:${user.id}`,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    const liveDelivered = Boolean(mailRes?.live && mailRes?.delivered);
+    const [localPart, domain] = targetEmail.split('@');
+    const maskedEmail =
+      localPart && domain
+        ? `${localPart.slice(0, 2)}${'*'.repeat(Math.max(1, localPart.length - 2))}@${domain}`
+        : targetEmail;
+
+    return {
+      success: true,
+      masked_email: maskedEmail,
+      live_delivered: liveDelivered,
+      expires_in_seconds: 600,
+      message: liveDelivered
+        ? `A 6-digit security verification OTP has been sent to ${maskedEmail}.`
+        : `Verification OTP generated for ${maskedEmail}. (${mailRes?.errorMessage || 'Sandbox delivery active in this environment'})`,
+      ...(!liveDelivered && process.env.NODE_ENV !== 'production' ? { sandbox_otp: otp } : {}),
+    };
+  }
+
+  async confirmAccountDeletion(userId: string, dto: ConfirmDeleteAccountDto) {
+    const phrase = (dto.confirmation_phrase || '').trim().toUpperCase();
+    if (phrase !== 'DELETE MY ACCOUNT') {
+      throw new BadRequestException('Type "DELETE MY ACCOUNT" exactly to confirm permanent deletion.');
+    }
+
+    const record = this.memoryDeleteOtps.get(userId);
+    if (!record) {
+      throw new BadRequestException('No active deletion OTP found. Request a new verification code.');
+    }
+    if (Date.now() > record.expiresAt) {
+      this.memoryDeleteOtps.delete(userId);
+      throw new BadRequestException('Your deletion verification OTP has expired. Request a new code.');
+    }
+    if (record.attempts >= 5) {
+      this.memoryDeleteOtps.delete(userId);
+      throw new BadRequestException('Too many incorrect OTP attempts. Request a new code.');
+    }
+    if (record.otp !== (dto.otp || '').trim()) {
+      record.attempts += 1;
+      throw new BadRequestException('Invalid 6-digit verification OTP.');
+    }
+
+    this.memoryDeleteOtps.delete(userId);
+    const reason = dto.reason?.trim() || 'User-requested permanent deletion';
+
+    if (this.prisma.isConnected) {
+      const anonymizedSuffix = `${userId.replace(/-/g, '').slice(0, 8)}${Date.now()
+        .toString(36)
+        .slice(-4)}`;
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          name: 'Deleted Account',
+          email: null,
+          phone: `DEL-${anonymizedSuffix}`,
+          gender: null,
+          fcm_token: null,
+          is_suspended: true,
+        },
+      });
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'ACCOUNT_DELETED',
+            target_record: `USER:${userId}:ANONYMIZED:${reason.slice(0, 100)}`,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    return {
+      success: true,
+      status: 'DELETED',
+      message: 'Your account has been permanently anonymized and closed.',
+    };
   }
 
   async globalSearch(user: AuthenticatedUser, rawQuery: string) {
@@ -349,10 +884,25 @@ export class UsersService {
   }
 }
 
+@Controller('api/v1/locations')
+export class LocationsPublicController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Get()
+  async listActiveLocations() {
+    return this.usersService.listActiveLocations();
+  }
+}
+
 @Controller('api/v1/users')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @Get('me/preferences')
+  async getPreferences(@CurrentUser('id') userId: string) {
+    return this.usersService.getPreferences(userId);
+  }
 
   @Patch('me/preferences')
   @HttpCode(HttpStatus.OK)
@@ -361,6 +911,49 @@ export class UsersController {
     @Body() dto: UpdatePreferencesDto,
   ) {
     return this.usersService.updatePreferences(userId, dto);
+  }
+
+  @Get('me/announcements')
+  async getAnnouncements(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.listActiveAnnouncementsForUser(user);
+  }
+
+  @Get('me/sessions')
+  async getSessions(
+    @CurrentUser('id') userId: string,
+    @Headers('user-agent') userAgent = '',
+  ) {
+    return this.usersService.getDeviceSessions(userId, userAgent);
+  }
+
+  @Post('me/sessions/revoke-others')
+  @HttpCode(HttpStatus.OK)
+  async revokeOtherSessions(@CurrentUser('id') userId: string) {
+    return this.usersService.revokeOtherSessions(userId);
+  }
+
+  @Post('me/deactivate')
+  @HttpCode(HttpStatus.OK)
+  async deactivateAccount(
+    @CurrentUser('id') userId: string,
+    @Body() dto: DeactivateAccountDto,
+  ) {
+    return this.usersService.deactivateAccount(userId, dto);
+  }
+
+  @Post('me/delete/request-otp')
+  @HttpCode(HttpStatus.OK)
+  async requestDeletionOtp(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.requestAccountDeletionOtp(user);
+  }
+
+  @Post('me/delete/confirm')
+  @HttpCode(HttpStatus.OK)
+  async confirmDeletion(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ConfirmDeleteAccountDto,
+  ) {
+    return this.usersService.confirmAccountDeletion(userId, dto);
   }
 }
 
@@ -396,7 +989,7 @@ export class SupportController {
 }
 
 @Module({
-  controllers: [UsersController, SearchController, SupportController],
+  controllers: [LocationsPublicController, UsersController, SearchController, SupportController],
   providers: [UsersService],
   exports: [UsersService],
 })

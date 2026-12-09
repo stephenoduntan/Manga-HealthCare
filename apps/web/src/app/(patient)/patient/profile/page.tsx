@@ -18,12 +18,38 @@ import {
   ShieldCheck,
   Plus,
   Trash2,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
 } from 'lucide-react';
 import {
   usePatientProfile,
+  useServiceLocations,
   useUpdatePatientProfile,
 } from '@/hooks/use-portal-queries';
+import { usePortalPreferences } from '@/components/AppProviders';
 import { getAuthSession, saveAuthSession } from '@/lib/api-client';
+
+type ProfileSectionKey =
+  | 'personal'
+  | 'vitals'
+  | 'allergies'
+  | 'chronic'
+  | 'medications'
+  | 'emergency';
+
+const PROFILE_SECTIONS: Array<{
+  key: ProfileSectionKey;
+  title: string;
+  subtitle: string;
+}> = [
+  { key: 'personal', title: 'Personal Data & Location', subtitle: 'Name, DOB, state & languages' },
+  { key: 'vitals', title: 'Vitals, Blood & Genotype', subtitle: 'Blood group, genotype, BMI' },
+  { key: 'allergies', title: 'Allergies', subtitle: 'Drug, food & environmental' },
+  { key: 'chronic', title: 'Chronic Conditions', subtitle: 'Ongoing clinical history' },
+  { key: 'medications', title: 'Medications & Surgeries', subtitle: 'Daily prescriptions & ops' },
+  { key: 'emergency', title: 'Emergency Contact & NDPR', subtitle: 'Next of kin & privacy consent' },
+];
 
 interface AllergyEntry {
   substance: string;
@@ -124,6 +150,9 @@ function normalizeSurgeryList(raw: unknown): SurgeryEntry[] {
 export default function PatientProfileWizardPage() {
   const { data, isLoading, error } = usePatientProfile();
   const updateProfile = useUpdatePatientProfile();
+  const { data: locData } = useServiceLocations(true);
+  const { updateLocation } = usePortalPreferences();
+  const [activeSection, setActiveSection] = useState<ProfileSectionKey>('personal');
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -255,8 +284,33 @@ export default function PatientProfileWizardPage() {
     emergencyPhone,
   ]);
 
-  const activeStateObj =
-    NIGERIA_LOCATIONS.find((loc) => loc.state === residentialState) || NIGERIA_LOCATIONS[0];
+  const availableLocations = useMemo(() => {
+    const adminLocs = Array.isArray(locData?.locations) ? locData.locations : [];
+    if (adminLocs.length > 0) {
+      return adminLocs.map((l) => ({
+        state: l.state,
+        cities: l.cities && l.cities.length > 0 ? l.cities : [l.state],
+        emergencyNumber:
+          l.effective_emergency_number || locData?.general_emergency?.emergency_number || '112',
+        ambulanceNumber:
+          l.effective_ambulance_number || locData?.general_emergency?.ambulance_number || '767',
+      }));
+    }
+    return NIGERIA_LOCATIONS.map((l) => ({
+      state: l.state,
+      cities: [...l.cities],
+      emergencyNumber: '112',
+      ambulanceNumber: '767',
+    }));
+  }, [locData]);
+
+  const activeStateObj = useMemo(() => {
+    return (
+      availableLocations.find(
+        (loc) => loc.state.toLowerCase() === (residentialState || '').toLowerCase(),
+      ) || availableLocations[0]
+    );
+  }, [availableLocations, residentialState]);
 
   const toggleLanguage = (lang: string) => {
     setPreferredLanguages((prev) =>
@@ -285,7 +339,7 @@ export default function PatientProfileWizardPage() {
     setter: React.Dispatch<React.SetStateAction<AllergyEntry[]>>,
     placeholder: string,
   ) => (
-    <div className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3">
+    <div className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3">
       <div className="flex items-center justify-between gap-2">
         <strong className="text-xs text-[#080331] uppercase tracking-wider">{title}</strong>
         <button
@@ -399,6 +453,7 @@ export default function PatientProfileWizardPage() {
       };
 
       await updateProfile.mutateAsync(payload);
+      await updateLocation({ state: residentialState, city: residentialCity });
 
       const session = getAuthSession();
       if (session?.user && fullName.trim()) {
@@ -447,12 +502,12 @@ export default function PatientProfileWizardPage() {
   return (
     <div className="space-y-6 pb-10">
       {/* Header + Completion Bar */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+            {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
               Patient Health Profile • {data?.public_id || 'Verified Account'}
-            </span>
+            </span> */}
             <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
               Comprehensive Medical Bio-Data
             </h1>
@@ -468,7 +523,7 @@ export default function PatientProfileWizardPage() {
           </Link>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-2">
+        <div className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[#080331]">Bio-Data Completion</span>
             <span className="font-mono font-bold text-[#0f3e17]">{completionReport.pct}%</span>
@@ -489,7 +544,7 @@ export default function PatientProfileWizardPage() {
 
       {saveFeedback && (
         <div
-          className={`p-4 rounded-2xl border text-xs flex items-center gap-2 ${
+          className={`p-4 rounded-lg border text-xs flex items-center gap-2 ${
             saveFeedback.type === 'success'
               ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
               : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
@@ -500,9 +555,93 @@ export default function PatientProfileWizardPage() {
         </div>
       )}
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Section 1: Personal Bio-Data */}
-        <section className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Mini Side Navigation */}
+        <aside
+          aria-label="Health Profile Sections"
+          className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl p-3 border border-[#efeeeb] shadow-xs lg:sticky lg:top-20"
+        >
+          <div className="px-3 py-2 border-b border-[#efeeeb] mb-2 hidden lg:block">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679]">
+              Health Profile Sections
+            </span>
+          </div>
+          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+            {PROFILE_SECTIONS.map((sec, idx) => {
+              const isActive = activeSection === sec.key;
+              const isDone =
+                (sec.key === 'personal' && Boolean(fullName.trim() && phone.trim() && dateOfBirth)) ||
+                (sec.key === 'vitals' && bloodGroup !== 'UNKNOWN' && genotype !== 'UNKNOWN') ||
+                (sec.key === 'allergies' &&
+                  (noKnownAllergies ||
+                    drugAllergies.length > 0 ||
+                    foodAllergies.length > 0 ||
+                    envAllergies.length > 0)) ||
+                (sec.key === 'chronic' && chronicConditions.length > 0) ||
+                (sec.key === 'medications' && (medications.length > 0 || surgeries.length > 0)) ||
+                (sec.key === 'emergency' &&
+                  Boolean(emergencyName.trim() && emergencyPhone.trim()));
+
+              const Icon =
+                sec.key === 'personal'
+                  ? User
+                  : sec.key === 'vitals'
+                  ? Activity
+                  : sec.key === 'allergies'
+                  ? AlertTriangle
+                  : sec.key === 'chronic'
+                  ? HeartPulse
+                  : sec.key === 'medications'
+                  ? Pill
+                  : PhoneCall;
+
+              return (
+                <button
+                  key={sec.key}
+                  type="button"
+                  onClick={() => setActiveSection(sec.key)}
+                  className={`shrink-0 lg:w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 transition border ${
+                    isActive
+                      ? 'bg-[#0a3922] text-white border-[#0a3922] shadow-xs'
+                      : 'bg-transparent text-[#080331] border-transparent hover:bg-[#f8f3eb]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isActive ? 'text-[#e1f4df]' : 'text-[#0a3922]'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold block truncate">
+                        {idx + 1}. {sec.title}
+                      </span>
+                      <span
+                        className={`text-[10px] hidden lg:block truncate ${
+                          isActive ? 'text-[#cfe7d3]' : 'text-[#747679]'
+                        }`}
+                      >
+                        {sec.subtitle}
+                      </span>
+                    </div>
+                  </div>
+                  {isDone && (
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isActive ? 'text-[#31ce01]' : 'text-[#0f3e17]'
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <form onSubmit={handleSave} className="lg:col-span-8 xl:col-span-9 space-y-6">
+          {/* Section 1: Personal Bio-Data */}
+          {activeSection === 'personal' && (
+            <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <User className="w-4 h-4 text-[#0a3922]" />
             <h2 className="font-serif text-xl text-[#080331]">1. Personal Bio-Data &amp; Location</h2>
@@ -550,24 +689,25 @@ export default function PatientProfileWizardPage() {
               >
                 <option value="FEMALE">Female</option>
                 <option value="MALE">Male</option>
-                <option value="INTERSEX">Intersex</option>
                 <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
               </select>
             </div>
 
             <div>
-              <label className="block font-semibold text-[#080331] mb-1">Residential State</label>
+              <label className="block font-semibold text-[#080331] mb-1">
+                Residential State (Admin Active Locations)
+              </label>
               <select
                 value={residentialState}
                 onChange={(e) => {
                   const next = e.target.value;
                   setResidentialState(next);
-                  const found = NIGERIA_LOCATIONS.find((s) => s.state === next);
+                  const found = availableLocations.find((s) => s.state === next);
                   if (found && found.cities.length > 0) setResidentialCity(found.cities[0] ?? next);
                 }}
                 className="w-full border border-neutral-200 rounded-xl px-3 py-2.5 bg-white"
               >
-                {NIGERIA_LOCATIONS.map((loc) => (
+                {availableLocations.map((loc) => (
                   <option key={loc.state} value={loc.state}>
                     {loc.state}
                   </option>
@@ -591,6 +731,20 @@ export default function PatientProfileWizardPage() {
             </div>
           </div>
 
+          {activeStateObj && (
+            <div className="p-3.5 rounded-xl bg-[#f8f3eb]/70 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-[#080331]">
+                <MapPin className="w-3.5 h-3.5 text-[#ff643b]" />
+                <span>
+                  Emergency Dispatch ({activeStateObj.state}):{' '}
+                  <strong className="font-mono">{activeStateObj.emergencyNumber}</strong> •
+                  Ambulance:{' '}
+                  <strong className="font-mono">{activeStateObj.ambulanceNumber}</strong>
+                </span>
+              </span>
+            </div>
+          )}
+
           <div className="pt-1">
             <span className="block text-xs font-semibold text-[#080331] mb-2">
               Preferred Consultation Languages
@@ -612,10 +766,12 @@ export default function PatientProfileWizardPage() {
               ))}
             </div>
           </div>
-        </section>
+            </section>
+          )}
 
-        {/* Section 2: Vitals & Clinical Identifiers */}
-        <section className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+          {/* Section 2: Vitals & Clinical Identifiers */}
+          {activeSection === 'vitals' && (
+            <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#0a3922]" />
@@ -689,10 +845,12 @@ export default function PatientProfileWizardPage() {
               />
             </div>
           </div>
-        </section>
+            </section>
+          )}
 
-        {/* Section 3: Categorized Allergies */}
-        <section className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+          {/* Section 3: Categorized Allergies */}
+          {activeSection === 'allergies' && (
+            <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-[#ff643b]" />
@@ -711,7 +869,7 @@ export default function PatientProfileWizardPage() {
           </div>
 
           {noKnownAllergies ? (
-            <div className="p-4 rounded-2xl bg-[#e1f4df]/70 border border-[#b1dbb8] text-xs text-[#0f3e17]">
+            <div className="p-4 rounded-lg bg-[#e1f4df]/70 border border-[#b1dbb8] text-xs text-[#0f3e17]">
               Confirmed: No known drug, food, or environmental allergies. Uncheck NKA above if you need to declare an allergy.
             </div>
           ) : (
@@ -736,10 +894,12 @@ export default function PatientProfileWizardPage() {
               )}
             </div>
           )}
-        </section>
+            </section>
+          )}
 
-        {/* Section 4: Chronic Conditions */}
-        <section className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+          {/* Section 4: Chronic Conditions */}
+          {activeSection === 'chronic' && (
+            <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <HeartPulse className="w-4 h-4 text-[#0a3922]" />
             <h2 className="font-serif text-xl text-[#080331]">4. Chronic Medical Conditions</h2>
@@ -796,10 +956,12 @@ export default function PatientProfileWizardPage() {
               Add Tag
             </button>
           </div>
-        </section>
+            </section>
+          )}
 
-        {/* Section 5: Current Medications & Surgical History */}
-        <section className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-5">
+          {/* Section 5: Current Medications & Surgical History */}
+          {activeSection === 'medications' && (
+            <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <Pill className="w-4 h-4 text-[#0a3922]" />
             <h2 className="font-serif text-xl text-[#080331]">
@@ -938,10 +1100,12 @@ export default function PatientProfileWizardPage() {
               ))
             )}
           </div>
-        </section>
+            </section>
+          )}
 
-        {/* Section 6: Emergency Contact & NDPR Consent */}
-        <section className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+          {/* Section 6: Emergency Contact & NDPR Consent */}
+          {activeSection === 'emergency' && (
+            <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <PhoneCall className="w-4 h-4 text-[#ff643b]" />
             <h2 className="font-serif text-xl text-[#080331]">
@@ -982,7 +1146,7 @@ export default function PatientProfileWizardPage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#ebf0f8] border border-[#4865ff]/20 text-xs flex items-start gap-3">
+          <div className="p-4 rounded-lg bg-[#ebf0f8] border border-[#4865ff]/20 text-xs flex items-start gap-3">
             <ShieldCheck className="w-4 h-4 text-[#4865ff] shrink-0 mt-0.5" />
             <div>
               <strong className="text-[#080331] block">NDPR Clinical Data Protection</strong>
@@ -995,18 +1159,54 @@ export default function PatientProfileWizardPage() {
               </span>
             </div>
           </div>
+            </section>
+          )}
 
-          <div className="flex justify-end pt-2">
+          {/* Persistent Section Stepper & Save Bar */}
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              {(() => {
+                const currentIdx = PROFILE_SECTIONS.findIndex((s) => s.key === activeSection);
+                const prevSec = currentIdx > 0 ? PROFILE_SECTIONS[currentIdx - 1] : null;
+                const nextSec =
+                  currentIdx < PROFILE_SECTIONS.length - 1
+                    ? PROFILE_SECTIONS[currentIdx + 1]
+                    : null;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      disabled={!prevSec}
+                      onClick={() => prevSec && setActiveSection(prevSec.key)}
+                      className="px-3.5 py-2 rounded-full border border-[#efeeeb] bg-[#f8f3eb]/60 text-xs font-semibold text-[#080331] inline-flex items-center gap-1 disabled:opacity-40"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Previous</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!nextSec}
+                      onClick={() => nextSec && setActiveSection(nextSec.key)}
+                      className="px-3.5 py-2 rounded-full border border-[#efeeeb] bg-[#f8f3eb]/60 text-xs font-semibold text-[#080331] inline-flex items-center gap-1 disabled:opacity-40"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                );
+              })()}
+            </div>
+
             <button
               type="submit"
               disabled={updateProfile.isPending}
-              className="bg-[#0a3922] text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition shadow-xs disabled:opacity-60"
+              className="bg-[#0a3922] text-white px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition shadow-xs disabled:opacity-60"
             >
               {updateProfile.isPending ? 'Saving Medical Bio-Data...' : 'Save Medical Bio-Data'}
             </button>
           </div>
-        </section>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { AlertTriangle, PhoneCall, MapPin, ShieldAlert } from 'lucide-react';
 import { RED_FLAG_SYMPTOMS } from '@manga/api-contract';
 import { getEmergencyHotlineForState } from '@manga/design-system';
 import { usePortalPreferences } from '@/components/AppProviders';
+import { useServiceLocations } from '@/hooks/use-portal-queries';
 
 const REGIONAL_EMERGENCY_FACILITIES: Record<
   string,
@@ -53,7 +54,22 @@ const REGIONAL_EMERGENCY_FACILITIES: Record<
 function EmergencyRedirectContent() {
   const searchParams = useSearchParams();
   const { location } = usePortalPreferences();
-  const hotline = useMemo(() => getEmergencyHotlineForState(location.state), [location.state]);
+  const { data: locData } = useServiceLocations(true);
+  const hotline = useMemo(() => {
+    const base = getEmergencyHotlineForState(location.state);
+    const list = Array.isArray(locData?.locations) ? locData.locations : [];
+    const matched = list.find(
+      (l) => l.state.toLowerCase() === (location.state || 'Lagos').toLowerCase(),
+    );
+    const genEmerg = locData?.general_emergency?.emergency_number || base.primary;
+    const genAmb = locData?.general_emergency?.ambulance_number || base.secondaryNumber;
+    return {
+      state: matched?.state || base.state,
+      primary: matched?.effective_emergency_number || genEmerg,
+      secondaryNumber: matched?.effective_ambulance_number || genAmb,
+      secondaryLabel: matched?.uses_general_fallback ? 'General Ambulance' : 'State Ambulance',
+    };
+  }, [location.state, locData]);
 
   const rawFlags = searchParams.get('flags') || '';
   const flaggedCodes = rawFlags ? rawFlags.split(',').filter(Boolean) : [];
@@ -88,7 +104,7 @@ function EmergencyRedirectContent() {
         </div>
 
         {flaggedCodes.length > 0 && (
-          <div className="bg-white/85 rounded-2xl p-4 border border-[#ff643b]/25 space-y-2">
+          <div className="bg-white/85 rounded-lg p-4 border border-[#ff643b]/25 space-y-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#ff643b] block">
               Flagged Red-Flag Symptoms:
             </span>
@@ -112,7 +128,7 @@ function EmergencyRedirectContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <a
             href={`tel:${hotline.primary}`}
-            className="bg-[#ff643b] text-white p-5 rounded-2xl flex items-center justify-between shadow-[0_8px_20px_rgba(255,100,59,0.3)] hover:brightness-105 transition"
+            className="bg-[#ff643b] text-white p-5 rounded-lg flex items-center justify-between shadow-[0_8px_20px_rgba(255,100,59,0.3)] hover:brightness-105 transition"
           >
             <div>
               <span className="text-[10px] uppercase font-semibold text-white/85 block">
@@ -125,7 +141,7 @@ function EmergencyRedirectContent() {
 
           <a
             href={`tel:${hotline.secondaryNumber}`}
-            className="bg-[#0a3922] text-white p-5 rounded-2xl flex items-center justify-between hover:bg-[#0f3e17] transition"
+            className="bg-[#0a3922] text-white p-5 rounded-lg flex items-center justify-between hover:bg-[#0f3e17] transition"
           >
             <div>
               <span className="text-[10px] uppercase font-semibold text-[#d2f2e3] block">
@@ -138,7 +154,7 @@ function EmergencyRedirectContent() {
         </div>
 
         {/* Regional Nearest Emergency Facilities */}
-        <div className="bg-white rounded-2xl p-5 border border-[#efeeeb] space-y-3">
+        <div className="bg-white rounded-lg p-5 border border-[#efeeeb] space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
             <MapPin className="w-4 h-4 text-[#ff643b]" />
             <span>Emergency &amp; Trauma Centers ({hotline.state})</span>

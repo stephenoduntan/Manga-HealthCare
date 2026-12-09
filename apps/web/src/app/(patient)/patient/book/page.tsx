@@ -4,29 +4,28 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  EmergencyTriageChecklist,
   EmptyStateCard,
   TalkToDoctorLobbyCard,
   WarmSkeleton,
-  getEmergencyHotlineForState,
 } from '@manga/design-system';
 import {
   evaluateTriage,
   RedFlagCode,
-  RED_FLAG_SYMPTOMS,
 } from '@manga/api-contract';
 import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
-import { usePortalPreferences } from '@/components/AppProviders';
 import {
   useDoctorSlots,
   useQueueStatus,
   useVerifiedDoctors,
 } from '@/hooks/use-portal-queries';
 import {
+  EmergencyTriageHaltModal,
+  PatientEmergencyScreening,
+} from '@/components/patient/PatientEmergencyScreening';
+import {
   PhoneCall,
   Calendar,
   CheckCircle2,
-  AlertTriangle,
   ArrowRight,
   HelpCircle,
   Lock,
@@ -34,16 +33,16 @@ import {
 
 export default function PatientBookPage() {
   const router = useRouter();
-  const { location } = usePortalPreferences();
-  const hotline = getEmergencyHotlineForState(location.state);
 
-  const [step, setStep] = useState<1 | 1.5 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [triageClearanceToken, setTriageClearanceToken] = useState<string | null>(null);
   const [patientId, setPatientId] = useState('');
   const [chiefComplaint, setChiefComplaint] = useState('');
   const [clarificationQuestion, setClarificationQuestion] = useState<string | null>(null);
   const [clarificationAnswer, setClarificationAnswer] = useState('');
   const [flaggedSymptoms, setFlaggedSymptoms] = useState<string[]>([]);
+  const [haltModalOpen, setHaltModalOpen] = useState(false);
+  const [isEvaluatingTriage, setIsEvaluatingTriage] = useState(false);
 
   // Specialty & Mode
   const [specialty, setSpecialty] = useState<'GENERAL' | 'THERAPY'>('GENERAL');
@@ -99,35 +98,40 @@ export default function PatientBookPage() {
 
   const runEvaluation = async (selectedCodes: string[]) => {
     setBookingError(null);
-    const activePatientId = getAuthSession()?.user?.public_id || patientId || 'PATIENT';
-    const payload = {
-      patient_id: activePatientId,
-      selected_red_flags: selectedCodes as RedFlagCode[],
-      chief_complaint: chiefComplaint.trim() || 'General clinical consultation request',
-      clarification_response: clarificationAnswer || undefined,
-    };
+    setIsEvaluatingTriage(true);
+    try {
+      const activePatientId = getAuthSession()?.user?.public_id || patientId || 'PATIENT';
+      const payload = {
+        patient_id: activePatientId,
+        selected_red_flags: selectedCodes as RedFlagCode[],
+        chief_complaint: chiefComplaint.trim() || 'General clinical consultation request',
+        clarification_response: clarificationAnswer || undefined,
+      };
 
-    const apiRes = await authorizedApiFetch('/api/v1/triage/evaluate', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+      const apiRes = await authorizedApiFetch('/api/v1/triage/evaluate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
 
-    const result = apiRes.ok && apiRes.data ? apiRes.data : evaluateTriage(payload);
+      const result = apiRes.ok && apiRes.data ? apiRes.data : evaluateTriage(payload);
 
-    if (result.status === 'HALT_AND_REDIRECT') {
-      setFlaggedSymptoms(result.symptoms_flagged || selectedCodes);
-      setStep(1.5);
-    } else if (result.status === 'ASK_CLARIFYING_QUESTION') {
-      setClarificationQuestion(
-        result.clarifying_question || 'Please provide more details on symptom location and severity.',
-      );
-    } else {
-      if (result.triage_clearance_token) {
-        setTriageClearanceToken(result.triage_clearance_token);
-        window.sessionStorage.setItem('manga_triage_clearance_token', result.triage_clearance_token);
+      if (result.status === 'HALT_AND_REDIRECT') {
+        setFlaggedSymptoms(result.symptoms_flagged || selectedCodes);
+        setHaltModalOpen(true);
+      } else if (result.status === 'ASK_CLARIFYING_QUESTION') {
+        setClarificationQuestion(
+          result.clarifying_question || 'Please provide more details on symptom location and severity.',
+        );
+      } else {
+        if (result.triage_clearance_token) {
+          setTriageClearanceToken(result.triage_clearance_token);
+          window.sessionStorage.setItem('manga_triage_clearance_token', result.triage_clearance_token);
+        }
+        setClarificationQuestion(null);
+        setStep(2);
       }
-      setClarificationQuestion(null);
-      setStep(2);
+    } finally {
+      setIsEvaluatingTriage(false);
     }
   };
 
@@ -221,13 +225,8 @@ export default function PatientBookPage() {
     <div className="w-full max-w-4xl mx-auto space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
-            Clinical Triage &amp; Scheduling
-          </span>
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-            {step === 1.5
-              ? 'Emergency Clinical Redirect'
-              : step === 1
+            {step === 1
               ? 'Step 1: Emergency Red-Flag Triage'
               : step === 2
               ? 'Step 2: Choose Consultation Mode'
@@ -235,21 +234,19 @@ export default function PatientBookPage() {
           </h1>
         </div>
 
-        {step !== 1.5 && (
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#747679] bg-white px-4 py-2 rounded-full border border-neutral-200 shadow-xs">
-            <span className={step === 1 ? 'text-[#ff643b]' : 'text-[#31ce01]'}>1. Triage</span>
-            <span>→</span>
-            <span className={step === 2 ? 'text-[#ff643b]' : step > 2 ? 'text-[#31ce01]' : ''}>
-              2. Slot
-            </span>
-            <span>→</span>
-            <span className={step === 3 ? 'text-[#ff643b]' : ''}>3. Pay</span>
-          </div>
-        )}
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#747679] bg-white px-4 py-2 rounded-full border border-neutral-200 shadow-xs">
+          <span className={step === 1 ? 'text-[#ff643b]' : 'text-[#31ce01]'}>1. Triage</span>
+          <span>→</span>
+          <span className={step === 2 ? 'text-[#ff643b]' : step > 2 ? 'text-[#31ce01]' : ''}>
+            2. Slot
+          </span>
+          <span>→</span>
+          <span className={step === 3 ? 'text-[#ff643b]' : ''}>3. Pay</span>
+        </div>
       </div>
 
       {bookingError && (
-        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331]">
+        <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331]">
           {bookingError}
         </div>
       )}
@@ -257,9 +254,9 @@ export default function PatientBookPage() {
       {/* STEP 1 */}
       {step === 1 && (
         <div className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-3">
+          <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
             <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331]">
-              Primary Reason for Consultation / Chief Complaint *
+              Primary Reason for Consultation / Chief Complaint <span className="text-[#ff3b3b]">*</span>
             </label>
             <textarea
               rows={2}
@@ -276,7 +273,7 @@ export default function PatientBookPage() {
                 e.preventDefault();
                 void runEvaluation([]);
               }}
-              className="bg-[#ebf0f8] rounded-3xl p-6 sm:p-8 border border-[#4865ff]/30 space-y-4"
+              className="bg-[#ebf0f8] rounded-xl p-6 sm:p-8 border border-[#4865ff]/30 space-y-4"
             >
               <div className="flex items-center gap-2 text-xs font-semibold text-[#4865ff] uppercase tracking-wider">
                 <HelpCircle className="w-4 h-4" />
@@ -302,80 +299,24 @@ export default function PatientBookPage() {
             </form>
           )}
 
-          <EmergencyTriageChecklist
+          <PatientEmergencyScreening
+            isSubmitting={isEvaluatingTriage}
             onTriagePass={() => void runEvaluation([])}
             onTriageHalt={(flagged) => void runEvaluation(flagged)}
           />
         </div>
       )}
 
-      {/* STEP 1.5 */}
-      {step === 1.5 && (
-        <div className="bg-[#ffede8] rounded-[32px] p-8 md:p-12 border border-[#ff643b]/30 space-y-8">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full bg-[#ff643b] text-white flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="eyebrow-label text-[#ff643b] bg-white px-3 py-1 rounded-full">
-                Clinical Safety Rule Enforced
-              </span>
-              <h2 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-                Booking Halted: Immediate In-Person Emergency Care Required
-              </h2>
-              <p className="text-sm text-[#222326] mt-2">
-                Active Region: <strong>{location.city}, {hotline.state}</strong>. Telemedicine cannot stabilize acute emergencies.
-              </p>
-            </div>
-          </div>
-
-          {flaggedSymptoms.length > 0 && (
-            <div className="bg-white/80 p-5 rounded-2xl border border-[#ff643b]/20 flex flex-wrap gap-2">
-              {flaggedSymptoms.map((code) => {
-                const item = RED_FLAG_SYMPTOMS.find((s) => s.code === code);
-                return (
-                  <span
-                    key={code}
-                    className="bg-[#ffede8] text-[#ff643b] font-medium text-xs px-3 py-1.5 rounded-full border border-[#ff643b]/30"
-                  >
-                    {item ? item.label : code}
-                  </span>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <a
-              href={`tel:${hotline.primary}`}
-              className="bg-[#ff643b] text-white p-5 rounded-2xl flex items-center justify-between"
-            >
-              <div>
-                <span className="text-[10px] uppercase font-semibold block">National Hotline</span>
-                <span className="text-2xl font-bold font-mono">Dial {hotline.primary}</span>
-              </div>
-              <PhoneCall className="w-7 h-7" />
-            </a>
-            <a
-              href={`tel:${hotline.secondaryNumber}`}
-              className="bg-[#0a3922] text-white p-5 rounded-2xl flex items-center justify-between"
-            >
-              <div>
-                <span className="text-[10px] uppercase font-semibold block">
-                  {hotline.state} ({hotline.secondaryLabel})
-                </span>
-                <span className="text-2xl font-bold font-mono">Dial {hotline.secondaryNumber}</span>
-              </div>
-              <PhoneCall className="w-7 h-7 text-[#31ce01]" />
-            </a>
-          </div>
-        </div>
-      )}
+      <EmergencyTriageHaltModal
+        isOpen={haltModalOpen}
+        flaggedCodes={flaggedSymptoms}
+        onClose={() => setHaltModalOpen(false)}
+      />
 
       {/* STEP 2 */}
       {step === 2 && (
         <div className="space-y-8">
-          <div className="bg-[#e1f4df] p-4 rounded-2xl border border-[#b1dbb8] flex items-center justify-between text-xs text-[#0f3e17]">
+          <div className="bg-[#e1f4df] p-4 rounded-lg border border-[#b1dbb8] flex items-center justify-between text-xs text-[#0f3e17]">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-[#31ce01]" />
               <span>
@@ -391,13 +332,13 @@ export default function PatientBookPage() {
             </button>
           </div>
 
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
+          <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
             <h2 className="font-serif text-2xl text-[#080331] font-normal">Choose Clinical Specialty</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <button
                 type="button"
                 onClick={() => handleSelectSpecialty('GENERAL')}
-                className={`p-5 rounded-2xl text-left border transition ${
+                className={`p-5 rounded-lg text-left border transition ${
                   specialty === 'GENERAL'
                     ? 'border-[#0a3922] bg-[#e1f4df]/30 ring-2 ring-[#0a3922]/20'
                     : 'border-neutral-200'
@@ -416,7 +357,7 @@ export default function PatientBookPage() {
               <button
                 type="button"
                 onClick={() => handleSelectSpecialty('THERAPY')}
-                className={`p-5 rounded-2xl text-left border transition ${
+                className={`p-5 rounded-lg text-left border transition ${
                   specialty === 'THERAPY'
                     ? 'border-[#0a3922] bg-[#ebf0f8]/50 ring-2 ring-[#0a3922]/20'
                     : 'border-neutral-200'
@@ -466,7 +407,7 @@ export default function PatientBookPage() {
               onScheduleSlot={() => setConsultationMode('SCHEDULED')}
             />
           ) : (
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
+            <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#4865ff] uppercase">
                 <Calendar className="w-4 h-4" />
                 <span>Select Verified Clinician &amp; Available Slot</span>
@@ -495,7 +436,7 @@ export default function PatientBookPage() {
                             setSelectedDoctorId(docUserId);
                             setSelectedSlotId(undefined);
                           }}
-                          className={`p-4 rounded-2xl border text-left transition ${
+                          className={`p-4 rounded-lg border text-left transition ${
                             active
                               ? 'border-[#0a3922] bg-[#e1f4df]/40'
                               : 'border-neutral-200 hover:bg-[#f8f3eb]/40'
@@ -559,7 +500,7 @@ export default function PatientBookPage() {
 
       {/* STEP 3 */}
       {step === 3 && (
-        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-[#efeeeb] space-y-6">
+        <div className="bg-white rounded-xl p-6 sm:p-10 border border-[#efeeeb] space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-100 gap-4">
             <div>
               <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full">
@@ -575,7 +516,7 @@ export default function PatientBookPage() {
             </div>
           </div>
 
-          <div className="bg-[#f8f3eb] p-4 rounded-2xl border border-neutral-200 flex items-center justify-between">
+          <div className="bg-[#f8f3eb] p-4 rounded-lg border border-neutral-200 flex items-center justify-between">
             <div>
               <span className="text-xs font-semibold text-[#080331] block">
                 14-Day Follow-Up Consultation?
@@ -599,7 +540,7 @@ export default function PatientBookPage() {
                 key={method}
                 type="button"
                 onClick={() => setPaymentMethod(method)}
-                className={`p-4 rounded-2xl border text-xs font-semibold ${
+                className={`p-4 rounded-lg border text-xs font-semibold ${
                   paymentMethod === method
                     ? 'border-[#0a3922] bg-[#e1f4df] text-[#0a3922]'
                     : 'border-neutral-200 text-[#747679]'
@@ -611,7 +552,7 @@ export default function PatientBookPage() {
           </div>
 
           {paymentSuccess ? (
-            <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs font-semibold text-[#0f3e17] flex items-center gap-2">
+            <div className="p-4 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-semibold text-[#0f3e17] flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-[#31ce01]" />
               <span>Payment confirmed! Entering your consultation room...</span>
             </div>

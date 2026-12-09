@@ -3,53 +3,61 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { HelpCircle } from 'lucide-react';
-import { EmergencyTriageChecklist } from '@manga/design-system';
 import { evaluateTriage, RedFlagCode } from '@manga/api-contract';
 import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
+import {
+  EmergencyTriageHaltModal,
+  PatientEmergencyScreening,
+} from '@/components/patient/PatientEmergencyScreening';
 
 export default function PatientTriageInterceptorPage() {
   const router = useRouter();
   const [chiefComplaint, setChiefComplaint] = useState('');
   const [clarificationQuestion, setClarificationQuestion] = useState<string | null>(null);
   const [clarificationAnswer, setClarificationAnswer] = useState('');
+  const [isEvaluating, setIsEvaluating] = useState(false);
+  const [haltModalOpen, setHaltModalOpen] = useState(false);
+  const [flaggedSymptoms, setFlaggedSymptoms] = useState<string[]>([]);
 
   const runEvaluation = async (selectedCodes: string[]) => {
-    const activePatientId = getAuthSession()?.user?.public_id || 'PATIENT';
-    const payload = {
-      patient_id: activePatientId,
-      selected_red_flags: selectedCodes as RedFlagCode[],
-      chief_complaint: chiefComplaint.trim() || 'General clinical consultation request',
-      clarification_response: clarificationAnswer || undefined,
-    };
+    setIsEvaluating(true);
+    try {
+      const activePatientId = getAuthSession()?.user?.public_id || 'PATIENT';
+      const payload = {
+        patient_id: activePatientId,
+        selected_red_flags: selectedCodes as RedFlagCode[],
+        chief_complaint: chiefComplaint.trim() || 'General clinical consultation request',
+        clarification_response: clarificationAnswer || undefined,
+      };
 
-    const apiRes = await authorizedApiFetch('/api/v1/triage/evaluate', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+      const apiRes = await authorizedApiFetch('/api/v1/triage/evaluate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
 
-    const result = apiRes.ok && apiRes.data ? apiRes.data : evaluateTriage(payload);
+      const result = apiRes.ok && apiRes.data ? apiRes.data : evaluateTriage(payload);
 
-    if (result.status === 'HALT_AND_REDIRECT') {
-      const flagsParam = encodeURIComponent((result.symptoms_flagged || selectedCodes).join(','));
-      router.push(`/patient/triage/emergency-redirect?flags=${flagsParam}`);
-    } else if (result.status === 'ASK_CLARIFYING_QUESTION') {
-      setClarificationQuestion(
-        result.clarifying_question || 'Where is the pain located and how severe is it?',
-      );
-    } else {
-      if (result.triage_clearance_token && typeof window !== 'undefined') {
-        window.sessionStorage.setItem('manga_triage_clearance_token', result.triage_clearance_token);
+      if (result.status === 'HALT_AND_REDIRECT') {
+        setFlaggedSymptoms(result.symptoms_flagged || selectedCodes);
+        setHaltModalOpen(true);
+      } else if (result.status === 'ASK_CLARIFYING_QUESTION') {
+        setClarificationQuestion(
+          result.clarifying_question || 'Where is the pain located and how severe is it?',
+        );
+      } else {
+        if (result.triage_clearance_token && typeof window !== 'undefined') {
+          window.sessionStorage.setItem('manga_triage_clearance_token', result.triage_clearance_token);
+        }
+        router.push('/patient/book?triage=cleared');
       }
-      router.push('/patient/book?triage=cleared');
+    } finally {
+      setIsEvaluating(false);
     }
   };
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
       <div>
-        <span className="eyebrow-label text-[#ff643b] bg-[#ffede8] px-3 py-1 rounded-full border border-[#ff643b]/30">
-          Mandatory Safety Interceptor (/patient/triage)
-        </span>
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
           Emergency-Symptom Safety Screen
         </h1>
@@ -58,9 +66,9 @@ export default function PatientTriageInterceptorPage() {
         </p>
       </div>
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-3">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
         <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331]">
-          Chief Complaint / Symptom Note *
+          Chief Complaint / Symptom Note <span className="text-[#ff3b3b]">*</span>
         </label>
         <textarea
           rows={2}
@@ -77,7 +85,7 @@ export default function PatientTriageInterceptorPage() {
             e.preventDefault();
             void runEvaluation([]);
           }}
-          className="bg-[#ebf0f8] rounded-3xl p-6 sm:p-8 border border-[#4865ff]/30 space-y-4"
+          className="bg-[#ebf0f8] rounded-xl p-6 sm:p-8 border border-[#4865ff]/30 space-y-4"
         >
           <div className="flex items-center gap-2 text-xs font-semibold text-[#4865ff] uppercase tracking-wider">
             <HelpCircle className="w-4 h-4" />
@@ -103,9 +111,16 @@ export default function PatientTriageInterceptorPage() {
         </form>
       )}
 
-      <EmergencyTriageChecklist
+      <PatientEmergencyScreening
+        isSubmitting={isEvaluating}
         onTriagePass={() => void runEvaluation([])}
         onTriageHalt={(flags) => void runEvaluation(flags)}
+      />
+
+      <EmergencyTriageHaltModal
+        isOpen={haltModalOpen}
+        flaggedCodes={flaggedSymptoms}
+        onClose={() => setHaltModalOpen(false)}
       />
     </div>
   );

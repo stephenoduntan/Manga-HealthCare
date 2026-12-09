@@ -12,13 +12,18 @@ import {
   ChevronRight,
   Download,
   Sparkles,
+  MapPin,
+  Megaphone,
 } from 'lucide-react';
 import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
 import { getAuthSession } from '../../../../lib/api-client';
 import { OnboardingTourModal } from '../../../../components/OnboardingTourModal';
+import { usePortalPreferences } from '@/components/AppProviders';
 import {
   usePatientDashboard,
+  usePlatformAnnouncements,
   useQueueStatus,
+  useServiceLocations,
   useVerifiedDoctors,
 } from '@/hooks/use-portal-queries';
 
@@ -26,10 +31,13 @@ export default function PatientHomePage() {
   const [patientId, setPatientId] = useState('');
   const [patientName, setPatientName] = useState('Patient');
   const [isTourOpen, setIsTourOpen] = useState(false);
+  const { location } = usePortalPreferences();
 
   const { data: dashboard, isLoading: dashboardLoading } = usePatientDashboard(true);
   const { data: verifiedDoctors = [] } = useVerifiedDoctors(undefined, true);
   const { data: queueStatus } = useQueueStatus(true);
+  const { data: locData } = useServiceLocations(true);
+  const { data: announcements = [] } = usePlatformAnnouncements(true);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -64,6 +72,19 @@ export default function PatientHomePage() {
   const onlineDoctorsCount = verifiedDoctors.filter(
     (d: any) => d?.is_online || d?.doctor_profile?.is_online,
   ).length;
+  const matchedAdminLocation = Array.isArray(locData?.locations)
+    ? locData.locations.find(
+        (l) => l.state.toLowerCase() === (location.state || 'Lagos').toLowerCase(),
+      )
+    : undefined;
+  const activeEmergencyLine =
+    matchedAdminLocation?.effective_emergency_number ||
+    locData?.general_emergency?.emergency_number ||
+    '112';
+  const activeAmbulanceLine =
+    matchedAdminLocation?.effective_ambulance_number ||
+    locData?.general_emergency?.ambulance_number ||
+    '767';
 
   return (
     <div className="w-full space-y-8">
@@ -75,9 +96,17 @@ export default function PatientHomePage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs font-semibold text-[#0f3e17]">
             Welcome, {patientName} {patientId ? `(${patientId})` : ''}
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#080331] bg-white px-3 py-1 rounded-full border border-[#efeeeb]">
+            <MapPin className="w-3 h-3 text-[#ff643b]" />
+            <span>
+              {location.city}, {matchedAdminLocation?.state || location.state} • Emergency:{' '}
+              <strong className="font-mono">{activeEmergencyLine}</strong> / Amb:{' '}
+              <strong className="font-mono">{activeAmbulanceLine}</strong>
+            </span>
           </span>
         </div>
         <button
@@ -89,13 +118,39 @@ export default function PatientHomePage() {
         </button>
       </div>
 
+      {/* Live Admin Announcements & Alerts */}
+      {Array.isArray(announcements) && announcements.length > 0 && (
+        <div className="space-y-2">
+          {announcements.slice(0, 2).map((item: any) => (
+            <div
+              key={item.id}
+              className={`rounded-xl p-4 border flex items-start gap-3 text-xs ${
+                item.type === 'ALERT'
+                  ? 'bg-[#ffede8] border-[#ff643b]/40 text-[#080331]'
+                  : 'bg-[#ebf0f8] border-[#4865ff]/30 text-[#080331]'
+              }`}
+            >
+              <Megaphone
+                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                  item.type === 'ALERT' ? 'text-[#ff643b]' : 'text-[#4865ff]'
+                }`}
+              />
+              <div>
+                <strong className="block">{item.title}</strong>
+                <span className="text-[#222326]">{item.message}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Upcoming Appointment Banner (Real API Data) */}
       {dashboardLoading ? (
         <WarmSkeleton variant="lines" count={2} />
       ) : nextUpcoming ? (
-        <div className="bg-[#ebf0f8] rounded-3xl p-5 sm:p-6 border border-[#4865ff]/25 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+        <div className="bg-[#ebf0f8] rounded-xl p-5 sm:p-6 border border-[#4865ff]/25 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
           <div className="flex items-start gap-4">
-            <div className="w-11 h-11 rounded-2xl bg-[#4865ff] text-white flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-lg bg-[#4865ff] text-white flex items-center justify-center shrink-0">
               <Calendar className="w-5 h-5" />
             </div>
             <div className="space-y-1">
@@ -132,7 +187,7 @@ export default function PatientHomePage() {
           </Link>
         </div>
       ) : (
-        <div className="bg-[#ebf0f8] rounded-3xl p-5 sm:p-6 border border-[#4865ff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[#ebf0f8] rounded-xl p-5 sm:p-6 border border-[#4865ff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider bg-white text-[#4865ff] px-2.5 py-0.5 rounded-full">
               No Upcoming Appointments
@@ -158,7 +213,7 @@ export default function PatientHomePage() {
               <span className="w-2 h-2 rounded-full bg-[#31ce01]" />
               <span>
                 Instant Lobby Active • {onlineDoctorsCount} Online •{' '}
-                {queueStatus?.queue_length ?? 0} Waiting
+                {queueStatus?.queue_length ?? 0} Waiting • ~{queueStatus?.estimated_wait_minutes ?? 0} min wait
               </span>
             </div>
 
@@ -184,9 +239,9 @@ export default function PatientHomePage() {
 
         <div className="lg:col-span-5 bg-white rounded-[32px] p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] flex flex-col justify-between space-y-6">
           <div className="space-y-3">
-            <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full inline-block">
+            {/* <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full inline-block">
               Calendar Booking • Mandatory for Therapy
-            </span>
+            </span> */}
             <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal">
               Book Scheduled / Therapy Session
             </h2>
@@ -212,12 +267,12 @@ export default function PatientHomePage() {
 
       {/* Real Prescriptions & Follow-Up Strip */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5">
+        <div className="lg:col-span-8 bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
             <div>
-              <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full">
+              {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full">
                 Recent Prescriptions &amp; Follow-Ups
-              </span>
+              </span> */}
               <h3 className="font-serif text-2xl text-[#080331] font-normal mt-2">
                 Active Medications &amp; Clinical Reviews
               </h3>
@@ -238,13 +293,13 @@ export default function PatientHomePage() {
               icon={<FileText className="w-6 h-6" />}
               title="No consultations or prescriptions yet"
               description="Once you complete your first remote consultation, signed e-prescriptions and follow-up eligibility will appear here."
-              actionLabel="Start Triage Check"
-              actionHref="/patient/triage"
+              actionLabel="Book Consultation"
+              actionHref="/patient/book"
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {latestRx && (
-                <div className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-neutral-200 space-y-2.5">
+                <div className="p-4 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-mono font-bold text-[#080331] bg-white px-2 py-0.5 rounded border border-neutral-200">
                       RX-{String(latestRx.id).slice(0, 8).toUpperCase()}
@@ -274,7 +329,7 @@ export default function PatientHomePage() {
               )}
 
               {latestConsult && (
-                <div className="p-4 rounded-2xl bg-[#e1f4df]/45 border border-[#b1dbb8] space-y-2.5 flex flex-col justify-between">
+                <div className="p-4 rounded-lg bg-[#e1f4df]/45 border border-[#b1dbb8] space-y-2.5 flex flex-col justify-between">
                   <div className="space-y-1">
                     <div className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17]">
                       <Sparkles className="w-3 h-3 text-[#31ce01]" />
@@ -301,7 +356,7 @@ export default function PatientHomePage() {
         </div>
 
         {/* Partner Pharmacy Card */}
-        <div className="lg:col-span-4 bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-4 bg-white rounded-xl p-6 border border-[#efeeeb] shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#31ce01]" />
@@ -309,7 +364,7 @@ export default function PatientHomePage() {
                 Your Patient ID
               </span>
             </div>
-            <div className="font-mono text-2xl font-bold text-[#080331] bg-[#f8f3eb] px-4 py-3 rounded-2xl border border-neutral-200 text-center">
+            <div className="font-mono text-2xl font-bold text-[#080331] bg-[#f8f3eb] px-4 py-3 rounded-lg border border-neutral-200 text-center">
               {patientId || 'LOADING...'}
             </div>
             <p className="text-xs text-[#747679] leading-relaxed">
