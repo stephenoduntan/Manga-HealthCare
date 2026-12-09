@@ -157,7 +157,7 @@ export class UsersService {
             title: `Booking ${b.id.slice(0, 8)} (${b.status})`,
             subtitle: `${b.patient?.public_id || ''} ${ref ? `• ${ref}` : ''}`.trim(),
             category: 'BOOKING',
-            href: '/admin/disputes',
+            href: '/bookings',
           });
         }
         if (results.length >= 12) break;

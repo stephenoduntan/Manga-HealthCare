@@ -442,19 +442,19 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
       ),
     ).rejects.toThrow(ForbiddenException);
 
-    // Super Admin invites CLINICAL_VERIFIER
+    // Super Admin invites CLINICAL_VERIFIER (normalized to CLINICAL_DIRECTOR)
     const inviteRes = await adminService.inviteAdminStaff(superVerify.user, {
       name: 'Clinical Verifier',
       email: 'verifier@mangahealthcare.com',
       rbac_role: 'CLINICAL_VERIFIER',
     });
     expect(inviteRes.success).toBe(true);
-    expect(inviteRes.staff.rbac_role).toBe('CLINICAL_VERIFIER');
+    expect(inviteRes.staff.rbac_role).toBe('CLINICAL_DIRECTOR');
 
     expect(
       authService.resolveNextRoute({
         role: Role.ADMIN,
-        admin_profile: { rbac_role: 'CLINICAL_VERIFIER' },
+        admin_profile: { rbac_role: 'CLINICAL_DIRECTOR' },
       }),
     ).toBe('/admin/verifications');
   });

@@ -242,5 +242,18 @@ describe('Admin & Partners Modules (MDCN Approval, Locum ID & Partner Lookup)', 
 
     const commDeleted = await adminService.deleteCommunication(commCreated.communication.id);
     expect(commDeleted.success).toBe(true);
+
+    // Admin Staff excluded from Users Directory + User Details & Direct Message
+    const dirAll = await adminService.listUsersDirectory({ role: 'ALL' });
+    expect(dirAll.items.every((u: any) => u.role !== Role.ADMIN)).toBe(true);
+
+    const details = await adminService.getUserDetails(patOnboard.user.id);
+    expect(details.user.id).toBe(patOnboard.user.id);
+
+    const directMsg = await adminService.sendDirectUserMessage(patOnboard.user.id, 'admin-001', {
+      subject: 'Account Check',
+      message: 'Please complete your bio-data profile.',
+    });
+    expect(directMsg.success).toBe(true);
   });
 });

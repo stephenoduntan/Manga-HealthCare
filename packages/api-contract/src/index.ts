@@ -10,4 +10,5 @@ export * from './schemas/payment.schema';
 export * from './schemas/emergency.schema';
 export * from './schemas/audit.schema';
 export * from './schemas/admin.schema';
+export * from './schemas/admin-rbac.schema';
 export * from './schemas/support.schema';

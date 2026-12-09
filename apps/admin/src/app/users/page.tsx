@@ -17,11 +17,16 @@ import {
   Stethoscope,
   Building2,
   User,
+  Eye,
+  Mail,
+  Star,
 } from 'lucide-react';
 import {
   useAdminUsers,
   useAdminOnboardUser,
   useAdminUpdateUserStatus,
+  useAdminUserDetails,
+  useAdminMessageUser,
 } from '@/hooks/use-admin-queries';
 
 const ROLE_TABS = [
@@ -29,7 +34,6 @@ const ROLE_TABS = [
   { key: 'PATIENT', label: 'Patients' },
   { key: 'CLINICIANS', label: 'Doctors & Locums' },
   { key: 'PARTNER', label: 'Partners' },
-  { key: 'ADMIN', label: 'Admin Staff' },
 ] as const;
 
 const STATUS_FILTERS = ['ALL', 'ACTIVE', 'PENDING', 'SUSPENDED'] as const;
@@ -42,6 +46,9 @@ export default function AdminUsersDirectoryPage() {
   const [page, setPage] = useState(1);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [directSubject, setDirectSubject] = useState('');
+  const [directMessage, setDirectMessage] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,
   );
@@ -86,6 +93,36 @@ export default function AdminUsersDirectoryPage() {
 
   const onboardMutation = useAdminOnboardUser();
   const statusMutation = useAdminUpdateUserStatus();
+  const {
+    data: userDetails,
+    isLoading: loadingDetails,
+    error: detailsError,
+  } = useAdminUserDetails(selectedUserId);
+  const messageMutation = useAdminMessageUser();
+
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUserId || !directMessage.trim()) return;
+    setFeedback(null);
+    try {
+      const res: any = await messageMutation.mutateAsync({
+        userId: selectedUserId,
+        subject: directSubject.trim() || undefined,
+        message: directMessage.trim(),
+      });
+      setFeedback({
+        type: 'success',
+        message: res?.message || 'Message emailed to user successfully.',
+      });
+      setDirectSubject('');
+      setDirectMessage('');
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Failed to email message to user.',
+      });
+    }
+  };
 
   const items = useMemo(() => (Array.isArray(data?.items) ? data.items : []), [data]);
   const total = Number(data?.total || items.length);
@@ -206,7 +243,7 @@ export default function AdminUsersDirectoryPage() {
 
       {feedback && (
         <div
-          className={`p-4 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
+          className={`p-4 rounded-lg border text-xs flex items-center justify-between gap-3 ${
             feedback.type === 'success'
               ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
               : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
@@ -224,7 +261,7 @@ export default function AdminUsersDirectoryPage() {
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-3xl p-5 border border-[#efeeeb] shadow-xs space-y-4">
+      <div className="bg-white rounded-xl p-5 border border-[#efeeeb] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {ROLE_TABS.map((tab) => (
@@ -310,7 +347,7 @@ export default function AdminUsersDirectoryPage() {
           onAction={() => setIsDrawerOpen(true)}
         />
       ) : (
-        <div className="bg-white rounded-3xl border border-[#efeeeb] shadow-xs overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#efeeeb] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#f8f3eb] text-[#080331] font-semibold">
@@ -332,7 +369,15 @@ export default function AdminUsersDirectoryPage() {
                   const isPartner = u.role === 'PARTNER';
 
                   return (
-                    <tr key={u.id} className="hover:bg-[#f8f3eb]/30 transition">
+                    <tr
+                      key={u.id}
+                      onClick={() => {
+                        setSelectedUserId(u.id);
+                        setDirectSubject('');
+                        setDirectMessage('');
+                      }}
+                      className="hover:bg-[#f8f3eb]/40 transition cursor-pointer"
+                    >
                       <td className="p-4 font-mono font-bold text-[#080331] whitespace-nowrap">
                         {u.public_id}
                       </td>
@@ -378,7 +423,22 @@ export default function AdminUsersDirectoryPage() {
                           </span>
                         )}
                       </td>
-                      <td className="p-4 text-right space-x-2 whitespace-nowrap">
+                      <td
+                        className="p-4 text-right space-x-2 whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedUserId(u.id);
+                            setDirectSubject('');
+                            setDirectMessage('');
+                          }}
+                          className="bg-white border border-neutral-200 text-[#080331] px-3 py-1 rounded-full font-semibold inline-flex items-center gap-1 hover:bg-[#f8f3eb] transition"
+                        >
+                          <Eye className="w-3 h-3 text-[#4865ff]" />
+                          <span>Details</span>
+                        </button>
                         {isClinician && docStatus === 'PENDING' && (
                           <button
                             type="button"
@@ -580,7 +640,7 @@ export default function AdminUsersDirectoryPage() {
               </div>
 
               {onboardRole === 'PATIENT' && (
-                <div className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] grid grid-cols-2 gap-3">
+                <div className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">Blood Group</label>
                     <select
@@ -615,7 +675,7 @@ export default function AdminUsersDirectoryPage() {
               {(onboardRole === 'DOCTOR' ||
                 onboardRole === 'THERAPIST' ||
                 onboardRole === 'LOCUM') && (
-                <div className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3">
+                <div className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3">
                   <strong className="text-[#080331] block">Clinician MDCN &amp; Billing Setup</strong>
                   <div className="grid grid-cols-2 gap-3">
                     <input
@@ -674,7 +734,7 @@ export default function AdminUsersDirectoryPage() {
               )}
 
               {onboardRole === 'PARTNER' && (
-                <div className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3">
+                <div className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3">
                   <strong className="text-[#080331] block">Partner Facility Credentials</strong>
                   <input
                     type="text"
@@ -755,6 +815,316 @@ export default function AdminUsersDirectoryPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* User Details, Analytics & Direct Communication Slide-Over Drawer */}
+      {selectedUserId && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end">
+          <div className="w-full max-w-2xl bg-white h-full overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
+            <div className="flex items-start justify-between border-b border-neutral-100 pb-4">
+              <div>
+                <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
+                  Account Profile &amp; Telemetry
+                </span>
+                <h2 className="font-serif text-2xl text-[#080331] mt-1">
+                  {userDetails?.user?.name || 'Loading User...'}
+                </h2>
+                <p className="text-xs font-mono text-[#747679]">
+                  {userDetails?.user?.public_id || selectedUserId}
+                  {userDetails?.user?.role ? ` • ${userDetails.user.role}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedUserId(null)}
+                className="p-2 rounded-full hover:bg-neutral-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {loadingDetails ? (
+              <WarmSkeleton variant="cards" count={3} />
+            ) : detailsError || !userDetails?.user ? (
+              <EmptyStateCard
+                title="Unable to load user profile"
+                description={(detailsError as Error)?.message || 'User details unavailable.'}
+              />
+            ) : (
+              <div className="space-y-6 text-xs">
+                {/* Identity & Governance CTAs */}
+                <div className="p-4 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <p className="text-[#080331]">
+                      <strong>Email:</strong> {userDetails.user.email || '—'} •{' '}
+                      <strong>Phone:</strong> {userDetails.user.phone || '—'}
+                    </p>
+                    <p className="text-[#747679]">
+                      Location: {userDetails.user.location_city || 'Lagos'},{' '}
+                      {userDetails.user.location_state || 'Lagos'} • Joined{' '}
+                      {new Date(userDetails.user.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {['DOCTOR', 'THERAPIST', 'LOCUM'].includes(userDetails.user.role) &&
+                      userDetails.user.doctor_profile?.verification_status === 'PENDING' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleStatusAction(userDetails.user.id, 'VERIFY_MDCN')}
+                          className="bg-[#e1f4df] text-[#0f3e17] px-3.5 py-1.5 rounded-full font-semibold"
+                        >
+                          Verify MDCN
+                        </button>
+                      )}
+                    {userDetails.user.role === 'PARTNER' &&
+                      userDetails.user.partner_profile?.verification_status === 'PENDING' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleStatusAction(userDetails.user.id, 'VERIFY_PARTNER')
+                          }
+                          className="bg-[#e1f4df] text-[#0f3e17] px-3.5 py-1.5 rounded-full font-semibold"
+                        >
+                          Verify Partner
+                        </button>
+                      )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleStatusAction(
+                          userDetails.user.id,
+                          userDetails.user.is_suspended ? 'ACTIVATE' : 'SUSPEND',
+                        )
+                      }
+                      className={`px-4 py-1.5 rounded-full font-semibold inline-flex items-center gap-1 ${
+                        userDetails.user.is_suspended
+                          ? 'bg-[#ebf0f8] text-[#4865ff]'
+                          : 'bg-[#ffede8] text-[#c93b18]'
+                      }`}
+                    >
+                      <Ban className="w-3.5 h-3.5" />
+                      <span>
+                        {userDetails.user.is_suspended ? 'Reactivate Account' : 'Suspend / Deactivate'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Role-Specific Analytics Grid */}
+                {userDetails.user.role === 'PATIENT' ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="p-3.5 rounded-2xl bg-[#e1f4df]/50 border border-[#b1dbb8]">
+                      <span className="text-[10px] uppercase font-semibold text-[#0f3e17] block">
+                        Total Spendings
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        ₦{Number(userDetails.analytics?.total_spend_ngn || 0).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[#ebf0f8]/60 border border-[#4865ff]/20">
+                      <span className="text-[10px] uppercase font-semibold text-[#4865ff] block">
+                        Consultations Booked
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        {userDetails.analytics?.bookings_count || 0}
+                      </strong>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb]">
+                      <span className="text-[10px] uppercase font-semibold text-[#747679] block">
+                        Completed Visits
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        {userDetails.analytics?.completed_consultations_count || 0}
+                      </strong>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb]">
+                      <span className="text-[10px] uppercase font-semibold text-[#747679] block">
+                        Prescriptions
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        {userDetails.analytics?.prescriptions_count || 0}
+                      </strong>
+                    </div>
+                  </div>
+                ) : ['DOCTOR', 'THERAPIST', 'LOCUM'].includes(userDetails.user.role) ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="p-3.5 rounded-2xl bg-[#e1f4df]/50 border border-[#b1dbb8]">
+                      <span className="text-[10px] uppercase font-semibold text-[#0f3e17] block">
+                        Total Earnings
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        ₦{Number(userDetails.analytics?.total_earnings_ngn || 0).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[#ebf0f8]/60 border border-[#4865ff]/20">
+                      <span className="text-[10px] uppercase font-semibold text-[#4865ff] block">
+                        Accrued Unpaid
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        ₦{Number(userDetails.analytics?.accrued_payout_ngn || 0).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb]">
+                      <span className="text-[10px] uppercase font-semibold text-[#747679] block">
+                        Consultations
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        {userDetails.analytics?.completed_consultations_count || 0} /{' '}
+                        {userDetails.analytics?.bookings_count || 0}
+                      </strong>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb]">
+                      <span className="text-[10px] uppercase font-semibold text-[#747679] block">
+                        Consultancy Rating
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331] inline-flex items-center gap-1">
+                        <Star className="w-4 h-4 text-[#ffca00]" />
+                        {userDetails.analytics?.average_rating ?? '—'}
+                      </strong>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="p-3.5 rounded-2xl bg-[#e1f4df]/50 border border-[#b1dbb8]">
+                      <span className="text-[10px] uppercase font-semibold text-[#0f3e17] block">
+                        Prescriptions Dispensed
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        {userDetails.analytics?.fulfilled_prescriptions_count || 0}
+                      </strong>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[#ebf0f8]/60 border border-[#4865ff]/20">
+                      <span className="text-[10px] uppercase font-semibold text-[#4865ff] block">
+                        Patient Record Lookups
+                      </span>
+                      <strong className="font-serif text-xl text-[#080331]">
+                        {userDetails.analytics?.lookup_audit_count || 0}
+                      </strong>
+                    </div>
+                  </div>
+                )}
+
+                {/* Bio-Data / Clinical / Facility Snapshot */}
+                {userDetails.user.patient_profile && (
+                  <div className="p-4 rounded-2xl border border-[#efeeeb] space-y-1.5">
+                    <strong className="text-[#080331] block">Patient Bio-Data Summary</strong>
+                    <p className="text-[#747679]">
+                      Blood Group: <strong>{userDetails.user.patient_profile.blood_group || '—'}</strong> • Genotype:{' '}
+                      <strong>{userDetails.user.patient_profile.genotype || '—'}</strong> • Sex:{' '}
+                      <strong>{userDetails.user.patient_profile.biological_sex || '—'}</strong>
+                    </p>
+                    <p className="text-[#747679]">
+                      Current Medications:{' '}
+                      {Array.isArray(userDetails.user.patient_profile.current_medications) &&
+                      userDetails.user.patient_profile.current_medications.length > 0
+                        ? userDetails.user.patient_profile.current_medications
+                            .map((m: any) => (typeof m === 'string' ? m : `${m.name} (${m.dosage || ''})`))
+                            .join(', ')
+                        : 'None listed'}
+                    </p>
+                  </div>
+                )}
+
+                {/* Recent Consultations & Prescriptions */}
+                {Array.isArray(userDetails.recent_bookings) &&
+                  userDetails.recent_bookings.length > 0 && (
+                    <div className="space-y-2">
+                      <strong className="text-[#080331] block">
+                        Recent Bookings &amp; Consultations ({userDetails.recent_bookings.length})
+                      </strong>
+                      <div className="border border-neutral-200 rounded-xl divide-y divide-neutral-100">
+                        {userDetails.recent_bookings.slice(0, 5).map((b: any) => (
+                          <div key={b.id} className="p-3 flex items-center justify-between gap-2">
+                            <div>
+                              <strong className="text-[#080331]">
+                                {b.doctor_name || b.patient_name || b.booking_type}
+                              </strong>
+                              <span className="block text-[11px] text-[#747679]">
+                                {new Date(b.created_at).toLocaleString()} • {b.payment_status}
+                              </span>
+                            </div>
+                            <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-[#f8f3eb] border border-neutral-200">
+                              {b.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {Array.isArray(userDetails.recent_prescriptions) &&
+                  userDetails.recent_prescriptions.length > 0 && (
+                    <div className="space-y-2">
+                      <strong className="text-[#080331] block">
+                        Prescriptions &amp; Medications ({userDetails.recent_prescriptions.length})
+                      </strong>
+                      <div className="border border-neutral-200 rounded-xl divide-y divide-neutral-100">
+                        {userDetails.recent_prescriptions.slice(0, 5).map((rx: any) => (
+                          <div key={rx.id} className="p-3 flex items-center justify-between gap-2">
+                            <div>
+                              <strong className="text-[#080331]">
+                                {(Array.isArray(rx.items) ? rx.items : [])
+                                  .map((it: any) => it.drug_name || it.name)
+                                  .join(', ') || 'E-Prescription'}
+                              </strong>
+                              <span className="block text-[11px] text-[#747679]">
+                                {rx.doctor_name ? `Dr. ${rx.doctor_name} • ` : ''}
+                                {new Date(rx.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-[#e1f4df] text-[#0f3e17]">
+                              {rx.is_fulfilled ? 'DISPENSED' : 'ACTIVE'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {/* Direct Email Message to User */}
+                <form
+                  onSubmit={handleSendDirectMessage}
+                  className="p-5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb] space-y-3"
+                >
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-[#0a3922]" />
+                    <strong className="text-sm text-[#080331]">
+                      Communicate Directly with {userDetails.user.name}
+                    </strong>
+                  </div>
+                  <input
+                    type="text"
+                    value={directSubject}
+                    onChange={(e) => setDirectSubject(e.target.value)}
+                    placeholder="Subject (optional)"
+                    className="w-full border border-neutral-200 rounded-xl px-3 py-2 bg-white"
+                  />
+                  <textarea
+                    rows={3}
+                    required
+                    value={directMessage}
+                    onChange={(e) => setDirectMessage(e.target.value)}
+                    placeholder={`Write a direct notice or update to ${userDetails.user.email || 'user'}...`}
+                    className="w-full border border-neutral-200 rounded-xl p-3 bg-white"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={messageMutation.isPending || !userDetails.user.email}
+                      className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full font-semibold inline-flex items-center gap-1.5 hover:bg-[#0f3e17] disabled:opacity-50"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-[#e1f4df]" />
+                      <span>
+                        {messageMutation.isPending ? 'Sending...' : 'Send Direct Email'}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
           </div>
         </div>
       )}

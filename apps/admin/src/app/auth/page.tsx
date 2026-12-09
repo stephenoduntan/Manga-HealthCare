@@ -14,20 +14,11 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { adminApiFetch, getAdminSession, saveAdminSession } from '@/lib/api-client';
+import { ADMIN_ROLE_METADATA, normalizeAdminRole } from '@manga/api-contract';
 
 function resolveDashboardForRbacRole(rbacRole?: string): string {
-  switch (rbacRole) {
-    case 'CLINICAL_VERIFIER':
-      return '/verifications';
-    case 'SUPPORT_AGENT':
-      return '/disputes';
-    case 'COMPLIANCE_AUDITOR':
-      return '/compliance';
-    case 'SUPER_ADMIN':
-    case 'OPS_DISPATCH':
-    default:
-      return '/live-ops';
-  }
+  const role = normalizeAdminRole(rbacRole);
+  return ADMIN_ROLE_METADATA[role]?.defaultRoute || '/';
 }
 
 export default function AdminAuthPage() {

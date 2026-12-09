@@ -13,21 +13,15 @@ import { TriageService } from '../triage/triage.service';
 import { QueueService } from '../bookings/queue.service';
 import { NotificationsService } from '../notifications/notifications.module';
 import { generatePublicId } from '../common/utils/public-id.util';
+import {
+  ADMIN_ROLE_PERMISSIONS,
+  AdminRoleEnum,
+  normalizeAdminRole,
+} from '@manga/api-contract';
 import * as crypto from 'crypto';
 
 export const ADMIN_ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
-  SUPER_ADMIN: [
-    'manage_admins',
-    'live_ops',
-    'verify_providers',
-    'compliance',
-    'disputes',
-    'analytics',
-  ],
-  CLINICAL_VERIFIER: ['verify_providers', 'live_ops'],
-  OPS_DISPATCH: ['live_ops', 'analytics'],
-  SUPPORT_AGENT: ['disputes', 'live_ops'],
-  COMPLIANCE_AUDITOR: ['compliance', 'analytics'],
+  ...ADMIN_ROLE_PERMISSIONS,
 };
 
 @Injectable()
@@ -917,17 +911,25 @@ export class AdminService {
         include: { admin_profile: true },
         orderBy: { created_at: 'asc' },
       });
-      return staff.map((u) => ({
-        id: u.id,
-        public_id: u.public_id,
-        name: u.name,
-        email: u.email,
-        phone: u.phone,
-        rbac_role: u.admin_profile?.rbac_role || 'SUPER_ADMIN',
-        permissions: u.admin_profile?.permissions || ADMIN_ROLE_DEFAULT_PERMISSIONS.SUPER_ADMIN,
-        is_active: u.admin_profile?.is_active ?? true,
-        created_at: u.created_at,
-      }));
+      return staff.map((u) => {
+        const normalizedRole = normalizeAdminRole(u.admin_profile?.rbac_role || 'SUPER_ADMIN');
+        const profilePerms = u.admin_profile?.permissions || [];
+        return {
+          id: u.id,
+          public_id: u.public_id,
+          name: u.name,
+          email: u.email,
+          phone: u.phone,
+          rbac_role: normalizedRole,
+          raw_rbac_role: u.admin_profile?.rbac_role || normalizedRole,
+          permissions:
+            profilePerms.length > 0
+              ? profilePerms
+              : ADMIN_ROLE_DEFAULT_PERMISSIONS[normalizedRole] || [],
+          is_active: u.admin_profile?.is_active ?? true,
+          created_at: u.created_at,
+        };
+      });
     }
 
     return Array.from(this.memoryAdminStaff.values());
@@ -946,7 +948,8 @@ export class AdminService {
 
     const email = body.email?.trim().toLowerCase();
     const name = body.name?.trim();
-    const rbacRole = body.rbac_role?.trim() || 'OPS_DISPATCH';
+    const requestedRole = body.rbac_role?.trim() || 'OPS_MANAGER';
+    const rbacRole = normalizeAdminRole(requestedRole);
 
     if (!name) {
       throw new BadRequestException('Full name is required.');
@@ -959,16 +962,19 @@ export class AdminService {
         'Admin invitations must use an official @mangahealthcare.com staff email address.',
       );
     }
-    if (!ADMIN_ROLE_DEFAULT_PERMISSIONS[rbacRole]) {
+    if (
+      !(AdminRoleEnum.options as readonly string[]).includes(rbacRole) &&
+      !ADMIN_ROLE_DEFAULT_PERMISSIONS[rbacRole]
+    ) {
       throw new BadRequestException(
-        `Invalid RBAC role "${rbacRole}". Allowed roles: ${Object.keys(ADMIN_ROLE_DEFAULT_PERMISSIONS).join(', ')}.`,
+        `Invalid RBAC role "${requestedRole}". Allowed roles: ${AdminRoleEnum.options.join(', ')}.`,
       );
     }
 
-    const permissions =
+    const permissions: string[] =
       Array.isArray(body.permissions) && body.permissions.length > 0
         ? body.permissions
-        : ADMIN_ROLE_DEFAULT_PERMISSIONS[rbacRole];
+        : ADMIN_ROLE_DEFAULT_PERMISSIONS[rbacRole] || [];
 
     const publicId = generatePublicId(Role.ADMIN);
 
@@ -1352,7 +1358,8 @@ export class AdminService {
 
     if (!this.prisma.isConnected) {
       const items = Array.from(this.memoryOnboardedUsers.values()).filter((u) => {
-        if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+        if (u.role === Role.ADMIN || u.role === 'ADMIN') return false;
+        if (roleFilter !== 'ALL' && roleFilter !== 'ADMIN' && u.role !== roleFilter) return false;
         if (q && !`${u.name} ${u.public_id} ${u.email || ''}`.toLowerCase().includes(q)) {
           return false;
         }
@@ -1361,10 +1368,16 @@ export class AdminService {
       return { page, limit, total: items.length, items: items.slice(skip, skip + limit) };
     }
 
-    const where: any = {};
+    const where: any = {
+      role: { not: Role.ADMIN },
+    };
     if (roleFilter === 'CLINICIANS') {
       where.role = { in: [Role.DOCTOR, Role.THERAPIST, Role.LOCUM] };
-    } else if (roleFilter !== 'ALL' && Role[roleFilter as keyof typeof Role]) {
+    } else if (
+      roleFilter !== 'ALL' &&
+      roleFilter !== 'ADMIN' &&
+      Role[roleFilter as keyof typeof Role]
+    ) {
       where.role = Role[roleFilter as keyof typeof Role];
     }
 
@@ -2521,5 +2534,292 @@ export class AdminService {
 
     await this.prisma.platformAnnouncement.delete({ where: { id } });
     return { success: true, deleted_id: id };
+  }
+
+  /**
+   * Detailed User Profile + Analytics (spendings, consultations, prescriptions, earnings, ratings, partner fulfillment)
+   */
+  async getUserDetails(userId: string) {
+    if (!this.prisma.isConnected) {
+      const mem = this.memoryOnboardedUsers.get(userId);
+      if (!mem) throw new NotFoundException(`User ${userId} not found.`);
+      return {
+        user: mem,
+        analytics: {
+          total_spend_ngn: 0,
+          bookings_count: 0,
+          completed_consultations_count: 0,
+          prescriptions_count: 0,
+          total_earnings_ngn: 0,
+          accrued_payout_ngn: 0,
+          average_rating: null,
+          rated_count: 0,
+          fulfilled_prescriptions_count: 0,
+          lookup_audit_count: 0,
+        },
+        recent_bookings: [],
+        recent_prescriptions: [],
+        recent_payments: [],
+        recent_audit_logs: [],
+      };
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        patient_profile: true,
+        doctor_profile: true,
+        partner_profile: true,
+      },
+    });
+    if (!user || user.role === Role.ADMIN) {
+      throw new NotFoundException(`User ${userId} not found in platform directory.`);
+    }
+
+    const isClinician =
+      user.role === Role.DOCTOR || user.role === Role.THERAPIST || user.role === Role.LOCUM;
+    const isPartner = user.role === Role.PARTNER;
+
+    if (user.role === Role.PATIENT) {
+      const bookings = await this.prisma.booking.findMany({
+        where: { patient_id: user.id },
+        include: {
+          doctor: { select: { public_id: true, name: true, role: true } },
+          consultation: { include: { prescriptions: true } },
+          payments: true,
+        },
+        orderBy: { created_at: 'desc' },
+        take: 25,
+      });
+
+      const completedCount = bookings.filter((b) => b.status === BookingStatus.COMPLETED).length;
+      const prescriptions = bookings.flatMap((b) =>
+        (b.consultation?.prescriptions || []).map((rx) => ({
+          id: rx.id,
+          created_at: rx.created_at,
+          is_fulfilled: rx.is_fulfilled,
+          fulfilled_at: rx.fulfilled_at,
+          items: rx.items,
+          doctor_name: b.doctor?.name || 'Clinician',
+        })),
+      );
+      const payments = bookings.flatMap((b) => b.payments || []);
+      const totalSpend = payments
+        .filter((p) => p.status === 'SUCCESS')
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+      return {
+        user,
+        analytics: {
+          total_spend_ngn: totalSpend,
+          bookings_count: bookings.length,
+          completed_consultations_count: completedCount,
+          prescriptions_count: prescriptions.length,
+          total_earnings_ngn: 0,
+          accrued_payout_ngn: 0,
+          average_rating: null,
+          rated_count: 0,
+          fulfilled_prescriptions_count: 0,
+          lookup_audit_count: 0,
+        },
+        recent_bookings: bookings.slice(0, 10).map((b) => ({
+          id: b.id,
+          booking_type: b.booking_type,
+          status: b.status,
+          payment_status: b.payment_status,
+          created_at: b.created_at,
+          doctor_name: b.doctor?.name || 'Pending / Lobby',
+          doctor_public_id: b.doctor?.public_id || null,
+          rating: b.consultation?.rating ?? null,
+        })),
+        recent_prescriptions: prescriptions.slice(0, 10),
+        recent_payments: payments.slice(0, 10).map((p) => ({
+          id: p.id,
+          amount: Number(p.amount || 0),
+          status: p.status,
+          provider: p.provider,
+          provider_reference: p.provider_reference,
+          created_at: p.created_at,
+        })),
+        recent_audit_logs: [],
+      };
+    }
+
+    if (isClinician) {
+      const [bookings, payments] = await Promise.all([
+        this.prisma.booking.findMany({
+          where: { doctor_id: user.id },
+          include: {
+            patient: { select: { public_id: true, name: true } },
+            consultation: { include: { prescriptions: true } },
+          },
+          orderBy: { created_at: 'desc' },
+          take: 50,
+        }),
+        this.prisma.payment.findMany({
+          where: { doctor_id: user.id, status: 'SUCCESS' },
+          orderBy: { created_at: 'desc' },
+          take: 50,
+        }),
+      ]);
+
+      const completedCount = bookings.filter((b) => b.status === BookingStatus.COMPLETED).length;
+      const ratings = bookings
+        .map((b) => b.consultation?.rating)
+        .filter((r): r is number => typeof r === 'number');
+      const avgRating =
+        ratings.length > 0
+          ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 100) / 100
+          : null;
+      const prescriptions = bookings.flatMap((b) => b.consultation?.prescriptions || []);
+      const totalEarnings = payments.reduce((sum, p) => sum + Number(p.doctor_accrued_fee || 0), 0);
+      const accruedUnpaid = payments
+        .filter((p) => p.payout_cycle_status === 'ACCRUED')
+        .reduce((sum, p) => sum + Number(p.doctor_accrued_fee || 0), 0);
+
+      return {
+        user,
+        analytics: {
+          total_spend_ngn: 0,
+          bookings_count: bookings.length,
+          completed_consultations_count: completedCount,
+          prescriptions_count: prescriptions.length,
+          total_earnings_ngn: totalEarnings,
+          accrued_payout_ngn: accruedUnpaid,
+          average_rating: avgRating,
+          rated_count: ratings.length,
+          fulfilled_prescriptions_count: 0,
+          lookup_audit_count: 0,
+        },
+        recent_bookings: bookings.slice(0, 10).map((b) => ({
+          id: b.id,
+          booking_type: b.booking_type,
+          status: b.status,
+          payment_status: b.payment_status,
+          created_at: b.created_at,
+          patient_name: b.patient?.name || 'Patient',
+          patient_public_id: b.patient?.public_id || null,
+          rating: b.consultation?.rating ?? null,
+        })),
+        recent_prescriptions: prescriptions.slice(0, 10),
+        recent_payments: payments.slice(0, 10).map((p) => ({
+          id: p.id,
+          amount: Number(p.doctor_accrued_fee || p.amount || 0),
+          status: p.payout_cycle_status,
+          provider: p.provider,
+          provider_reference: p.provider_reference,
+          created_at: p.created_at,
+        })),
+        recent_audit_logs: [],
+      };
+    }
+
+    if (isPartner) {
+      const audits = await this.prisma.auditLog.findMany({
+        where: { user_id: user.id },
+        orderBy: { timestamp: 'desc' },
+        take: 25,
+      });
+      const lookupCount = audits.filter((a) => a.action.includes('LOOKUP')).length;
+      const fulfilledCount = audits.filter((a) => a.action.includes('FULFILL')).length;
+
+      return {
+        user,
+        analytics: {
+          total_spend_ngn: 0,
+          bookings_count: 0,
+          completed_consultations_count: 0,
+          prescriptions_count: 0,
+          total_earnings_ngn: 0,
+          accrued_payout_ngn: 0,
+          average_rating: null,
+          rated_count: 0,
+          fulfilled_prescriptions_count: fulfilledCount,
+          lookup_audit_count: lookupCount,
+        },
+        recent_bookings: [],
+        recent_prescriptions: [],
+        recent_payments: [],
+        recent_audit_logs: audits,
+      };
+    }
+
+    return {
+      user,
+      analytics: {},
+      recent_bookings: [],
+      recent_prescriptions: [],
+      recent_payments: [],
+      recent_audit_logs: [],
+    };
+  }
+
+  /**
+   * Direct email message from Admin to any Patient, Doctor, or Partner
+   */
+  async sendDirectUserMessage(
+    userId: string,
+    adminUserId: string,
+    body: { subject?: string; message: string },
+  ) {
+    const messageText = body?.message?.trim();
+    if (!messageText) {
+      throw new BadRequestException('Message body cannot be empty.');
+    }
+
+    let recipientEmail: string | null = null;
+    let recipientName = 'Member';
+    let publicId = userId;
+
+    if (this.prisma.isConnected) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, public_id: true, name: true, email: true, role: true },
+      });
+      if (!user) throw new NotFoundException(`User ${userId} not found.`);
+      recipientEmail = user.email;
+      recipientName = user.name;
+      publicId = user.public_id;
+    } else {
+      const mem = this.memoryOnboardedUsers.get(userId);
+      if (!mem) throw new NotFoundException(`User ${userId} not found.`);
+      recipientEmail = mem.email || null;
+      recipientName = mem.name || 'Member';
+      publicId = mem.public_id;
+    }
+
+    if (!recipientEmail) {
+      throw new BadRequestException(
+        `Cannot send email: ${publicId} does not have an email address on record.`,
+      );
+    }
+
+    const subject = body.subject?.trim() || `Message from Manga Healthcare Operations (${publicId})`;
+    await this.notifications?.sendBroadcastEmail({
+      email: recipientEmail,
+      name: recipientName,
+      title: subject,
+      message: messageText,
+      type: 'NOTIFICATION',
+      announcementId: `direct-${publicId}-${Date.now()}`,
+    });
+
+    if (this.prisma.isConnected) {
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: adminUserId,
+            action: 'ADMIN_DIRECT_USER_MESSAGE',
+            target_record: `USER:${publicId}`,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    return {
+      success: true,
+      recipient_email: recipientEmail,
+      message: `Message emailed directly to ${recipientName} (${recipientEmail}).`,
+    };
   }
 }

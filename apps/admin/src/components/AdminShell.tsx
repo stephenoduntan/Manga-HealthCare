@@ -26,74 +26,95 @@ import {
 } from '@/lib/api-client';
 import { useAdminPreferences } from '@/components/AppProviders';
 import { runAdminGlobalSearch } from '@/hooks/use-admin-queries';
+import {
+  hasAdminPermission,
+  normalizeAdminRole,
+  type AdminPermission,
+} from '@manga/api-contract';
 
-const ADMIN_NAV_TABS = [
+const ADMIN_NAV_TABS: Array<{
+  label: string;
+  href: string;
+  aliases: string[];
+  icon: React.ReactNode;
+  requiredPermission: AdminPermission | AdminPermission[];
+}> = [
   {
     label: 'Dashboard',
     href: '/live-ops',
     aliases: ['/', '/live-ops', '/admin', '/admin/live-ops'],
     icon: <Activity className="w-4 h-4" />,
+    requiredPermission: 'dashboard:view_overview',
   },
   {
     label: 'Users & Onboarding',
     href: '/users',
     aliases: ['/users', '/admin/users'],
     icon: <Users className="w-4 h-4" />,
+    requiredPermission: 'users:view_directory',
   },
   {
     label: 'Live Activity Feed',
     href: '/activity',
     aliases: ['/activity', '/admin/activity'],
     icon: <Radio className="w-4 h-4" />,
+    requiredPermission: 'activity:view_stream',
   },
   {
     label: 'Verifications',
     href: '/verifications',
     aliases: ['/doctors', '/verifications', '/admin/verifications'],
     icon: <ShieldCheck className="w-4 h-4" />,
+    requiredPermission: 'verifications:view_queue',
   },
   {
     label: 'Compliance & Audits',
     href: '/compliance',
     aliases: ['/redirects', '/compliance', '/admin/compliance'],
     icon: <FileWarning className="w-4 h-4" />,
+    requiredPermission: ['compliance:view_emergency_logs', 'compliance:view_ndpr_audit_log'],
   },
   {
     label: 'Bookings Management',
     href: '/bookings',
-    aliases: ['/bookings', '/admin/bookings'],
+    aliases: ['/bookings', '/admin/bookings', '/disputes', '/admin/disputes'],
     icon: <Wallet className="w-4 h-4" />,
+    requiredPermission: ['bookings:view_all', 'bookings:view_disputes'],
   },
   {
     label: 'Support & Tickets',
     href: '/support',
     aliases: ['/support', '/admin/support'],
     icon: <Inbox className="w-4 h-4" />,
+    requiredPermission: 'support:view_tickets',
   },
   {
     label: 'Locations & Lines',
     href: '/locations',
     aliases: ['/locations', '/admin/locations'],
     icon: <MapPin className="w-4 h-4" />,
+    requiredPermission: 'locations:view_config',
   },
   {
     label: 'Communications',
     href: '/communications',
     aliases: ['/communications', '/admin/communications'],
     icon: <Megaphone className="w-4 h-4" />,
+    requiredPermission: 'comms:view_history',
   },
   {
     label: 'Revenue & Analytics',
     href: '/analytics',
     aliases: ['/analytics', '/admin/analytics'],
     icon: <BarChart3 className="w-4 h-4" />,
+    requiredPermission: ['analytics:view_usage_metrics', 'analytics:view_revenue_financials'],
   },
   {
     label: 'Team & Access',
     href: '/staff',
     aliases: ['/staff', '/admin/staff'],
-    superAdminOnly: true,
     icon: <UserCog className="w-4 h-4" />,
+    requiredPermission: 'team:view_staff',
   },
 ];
 
@@ -207,8 +228,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const visibleTabs = ADMIN_NAV_TABS.filter(
-    (tab) => !tab.superAdminOnly || rbacRole === 'SUPER_ADMIN',
+  const normalizedRole = normalizeAdminRole(rbacRole);
+  const visibleTabs = ADMIN_NAV_TABS.filter((tab) =>
+    hasAdminPermission(normalizedRole, tab.requiredPermission, activeSession.user.permissions),
   );
 
   return (

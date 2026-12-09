@@ -439,3 +439,46 @@ export function useAdminDeleteCommunication() {
     },
   });
 }
+
+export function useAdminUserDetails(userId: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'user-details', userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const res = await adminApiFetch<any>(
+        `/api/v1/admin/users/${encodeURIComponent(userId!)}/details`,
+      );
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load user details & analytics');
+      return res.data;
+    },
+  });
+}
+
+export function useAdminMessageUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      subject,
+      message,
+    }: {
+      userId: string;
+      subject?: string;
+      message: string;
+    }) => {
+      const res = await adminApiFetch<{ message?: string }>(
+        `/api/v1/admin/users/${encodeURIComponent(userId)}/message`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ subject, message }),
+        },
+      );
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to send message to user');
+      return res.data;
+    },
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'user-details', vars.userId] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'activity-feed'] });
+    },
+  });
+}

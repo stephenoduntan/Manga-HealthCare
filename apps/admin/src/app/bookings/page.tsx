@@ -229,7 +229,7 @@ export default function AdminDisputesPage() {
                       ₦{formatNgn(amountNgn)} ({item.payment_status})
                     </strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Booking Created
                     </span>

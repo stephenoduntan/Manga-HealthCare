@@ -219,15 +219,19 @@ export class AuthService implements OnModuleInit {
   resolveNextRoute(user: any, isNewUser = false): string {
     const role: Role = user.role;
     if (role === Role.ADMIN) {
-      const rbacRole = user.admin_profile?.rbac_role || user.rbac_role || 'OPS_DISPATCH';
+      const rbacRole = user.admin_profile?.rbac_role || user.rbac_role || 'OPS_MANAGER';
       switch (rbacRole) {
+        case 'CLINICAL_DIRECTOR':
         case 'CLINICAL_VERIFIER':
           return '/admin/verifications';
+        case 'FINANCE_ADMIN':
+          return '/admin/analytics';
         case 'SUPPORT_AGENT':
-          return '/admin/disputes';
+          return '/admin/support';
         case 'COMPLIANCE_AUDITOR':
           return '/admin/compliance';
         case 'SUPER_ADMIN':
+        case 'OPS_MANAGER':
         case 'OPS_DISPATCH':
         default:
           return '/admin/live-ops';

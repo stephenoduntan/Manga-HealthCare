@@ -198,6 +198,21 @@ export class AdminController {
     return this.adminService.updateUserStatus(userId, adminUserId, body);
   }
 
+  @Get('users/:userId/details')
+  async getUserDetails(@Param('userId') userId: string) {
+    return this.adminService.getUserDetails(userId);
+  }
+
+  @Post('users/:userId/message')
+  @HttpCode(HttpStatus.OK)
+  async sendDirectUserMessage(
+    @Param('userId') userId: string,
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { subject?: string; message: string },
+  ) {
+    return this.adminService.sendDirectUserMessage(userId, adminUserId, body);
+  }
+
   @Get('activity-feed')
   async getActivityFeed(
     @Query('category') category?: string,
