@@ -25,7 +25,7 @@ const AUDIENCE_FILTERS = [
   { key: 'ALL_FILTER', label: 'All Broadcasts' },
   { key: 'ALL', label: 'All Users' },
   { key: 'PATIENT', label: 'Patients Only' },
-  { key: 'DOCTOR', label: 'Doctors & Locums' },
+  { key: 'DOCTOR', label: 'Doctors Only' },
   { key: 'PARTNER', label: 'Partners Only' },
 ] as const;
 
@@ -116,10 +116,10 @@ export default function AdminCommunicationsPage() {
   return (
     <div className="space-y-6 pb-8">
       {/* Page Header */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-2">
-        <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+      <div className="space-y-2">
+        {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           Broadcasts, Alerts &amp; Notices
-        </span>
+        </span> */}
         <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
           Platform Communications Center
         </h1>
@@ -130,7 +130,7 @@ export default function AdminCommunicationsPage() {
 
       {feedback && (
         <div
-          className={`p-4 rounded-2xl border text-xs flex items-center gap-2 ${
+          className={`p-4 rounded-lg border text-xs flex items-center gap-2 ${
             feedback.type === 'success'
               ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
               : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
@@ -149,7 +149,7 @@ export default function AdminCommunicationsPage() {
         {/* Broadcast Composer */}
         <form
           onSubmit={handlePublish}
-          className="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-7 border border-[#efeeeb] shadow-xs space-y-4 text-xs"
+          className="lg:col-span-5 bg-white rounded-xl p-6 sm:p-7 border border-[#efeeeb] space-y-4 text-xs"
         >
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
             <Megaphone className="w-4 h-4 text-[#0a3922]" />
@@ -225,7 +225,7 @@ export default function AdminCommunicationsPage() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Write the full announcement, alert, or operational instructions..."
-              className="w-full border border-neutral-200 rounded-2xl p-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
+              className="w-full border border-neutral-200 rounded-lg p-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
             />
           </div>
 
@@ -238,14 +238,14 @@ export default function AdminCommunicationsPage() {
             />
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Mail className="w-3.5 h-3.5 text-[#4865ff]" />
-              Also email this broadcast via Resend to matching active users
+              Also email this broadcast to matching active users
             </span>
           </label>
 
           <button
             type="submit"
             disabled={createMutation.isPending}
-            className="w-full bg-[#0a3922] text-white py-3 rounded-full font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2 hover:bg-[#0f3e17] transition disabled:opacity-50"
+            className="w-full bg-[#ff643b] text-white py-3 rounded-full font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2 hover:brightness-110 transition disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5 text-[#e1f4df]" />
             <span>{createMutation.isPending ? 'Broadcasting...' : 'Publish Broadcast'}</span>
@@ -254,7 +254,7 @@ export default function AdminCommunicationsPage() {
 
         {/* Published Broadcasts List */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white rounded-3xl p-4 border border-[#efeeeb] shadow-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-white rounded-xl p-4 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
               {AUDIENCE_FILTERS.map((f) => (
                 <button
@@ -303,7 +303,7 @@ export default function AdminCommunicationsPage() {
               {items.map((item: any) => (
                 <div
                   key={item.id}
-                  className={`bg-white rounded-3xl p-5 border shadow-xs space-y-3 transition ${
+                  className={`bg-white rounded-xl p-5 border space-y-3 transition ${
                     item.is_active ? 'border-[#efeeeb]' : 'border-neutral-200 opacity-65'
                   }`}
                 >

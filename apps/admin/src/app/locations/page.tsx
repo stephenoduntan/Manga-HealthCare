@@ -183,7 +183,7 @@ export default function AdminLocationsConfigPage() {
 
       {feedback && (
         <div
-          className={`p-4 rounded-2xl border text-xs flex items-center gap-2 ${
+          className={`p-4 rounded-lg border text-xs flex items-center gap-2 ${
             feedback.type === 'success'
               ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
               : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
@@ -201,7 +201,7 @@ export default function AdminLocationsConfigPage() {
       {/* General Emergency & Ambulance Fallback Card */}
       <form
         onSubmit={handleSaveGeneralLines}
-        className="bg-[#ffede8]/70 rounded-3xl p-6 border border-[#ff643b]/30 shadow-xs space-y-4"
+        className="bg-[#ffede8]/70 rounded-xl p-6 border border-[#ff643b]/30 space-y-4"
       >
         <div className="flex items-center gap-2">
           <PhoneCall className="w-5 h-5 text-[#ff643b]" />
@@ -270,7 +270,7 @@ export default function AdminLocationsConfigPage() {
           onAction={() => setIsAddOpen(true)}
         />
       ) : (
-        <div className="bg-white rounded-3xl border border-[#efeeeb] shadow-xs overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#efeeeb] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#f8f3eb] text-[#080331] font-semibold">
@@ -363,7 +363,7 @@ export default function AdminLocationsConfigPage() {
       {/* Add Location Modal */}
       {isAddOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md bg-white rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
               <h2 className="font-serif text-xl text-[#080331]">Add Service Location</h2>
               <button type="button" onClick={() => setIsAddOpen(false)}>
@@ -458,7 +458,7 @@ export default function AdminLocationsConfigPage() {
       {/* Edit Location Modal */}
       {editingLoc && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md bg-white rounded-xl p-6 space-y-4 ">
             <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
               <h2 className="font-serif text-xl text-[#080331]">
                 Configure {editingLoc.state}

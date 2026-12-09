@@ -203,7 +203,7 @@ export default function AdminAnalyticsPage() {
 
       {/* Bento Stat Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#ebf0f8] p-6 rounded-3xl border border-[#4865ff]/20 space-y-2">
+        <div className="bg-[#ebf0f8] p-6 rounded-xl border border-[#4865ff]/20 space-y-2">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#4865ff]">
             Total Gross Revenue
           </span>
@@ -393,7 +393,8 @@ export default function AdminAnalyticsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-serif text-2xl text-[#080331] font-normal">
-              Biweekly Doctor Payout Ledger (<code className="font-mono text-lg">doctor_accrued_fee</code>)
+              Biweekly Doctor Payout Ledger 
+              {/* (<code className="font-mono text-lg">doctor_accrued_fee</code>) */}
             </h3>
             <p className="text-xs text-[#747679]">
               Real practitioner accrued balances calculated from verified Paystack payments.

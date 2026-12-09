@@ -290,7 +290,7 @@ export default function AdminDoctorVettingPage() {
             {/* <span>Sync</span> */}
           </button>
 
-          <div className="bg-white p-1.5 rounded-2xl border border-[#efeeeb] flex gap-1 min-w-max">
+          <div className="bg-white p-1.5 rounded-lg border border-[#efeeeb] flex gap-1 min-w-max">
             <button
               type="button"
               onClick={() => setActiveTab('DOCTORS')}
@@ -332,14 +332,14 @@ export default function AdminDoctorVettingPage() {
       </div>
 
       {effectiveError && (
-        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
           <span>{effectiveError}</span>
         </div>
       )}
 
       {statusMessage && (
-        <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
           <span>{statusMessage}</span>
         </div>
@@ -348,7 +348,7 @@ export default function AdminDoctorVettingPage() {
       {isLoading ? (
         <WarmSkeleton variant="cards" count={3} />
       ) : activeTab === 'DOCTORS' ? (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 space-y-4">
+        <div className="bg-white rounded-xl p-6 sm:p-8 space-y-4">
           {filteredDoctors.length === 0 ? (
             <EmptyStateCard
               title="No clinician profiles match this filter"
@@ -358,7 +358,7 @@ export default function AdminDoctorVettingPage() {
             filteredDoctors.map((doc) => (
               <div
                 key={doc.id}
-                className={`p-6 rounded-2xl border transition-all ${
+                className={`p-6 rounded-lg border transition-all ${
                   doc.status === 'VERIFIED'
                     ? 'bg-[#e1f4df]/40 border-[#b1dbb8]'
                     : doc.status === 'REJECTED'
@@ -438,7 +438,7 @@ export default function AdminDoctorVettingPage() {
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+        <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
           {filteredPartners.length === 0 ? (
             <EmptyStateCard
               title="No partner facilities match this filter"
@@ -448,7 +448,7 @@ export default function AdminDoctorVettingPage() {
             filteredPartners.map((p) => (
               <div
                 key={p.id}
-                className={`p-6 rounded-2xl border transition-all ${
+                className={`p-6 rounded-lg border transition-all ${
                   p.status === 'VERIFIED'
                     ? 'bg-[#e1f4df]/40 border-[#b1dbb8]'
                     : p.status === 'REJECTED'
@@ -546,7 +546,7 @@ export default function AdminDoctorVettingPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               {inspectedTarget.kind === 'DOCTOR' ? (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       MDCN Practicing License
                     </span>
@@ -554,7 +554,7 @@ export default function AdminDoctorVettingPage() {
                       {inspectedTarget.item.mdcnLicenseNumber}
                     </strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Specialty &amp; Experience
                     </span>
@@ -565,13 +565,13 @@ export default function AdminDoctorVettingPage() {
                         : ''}
                     </strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb] sm:col-span-2">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb] sm:col-span-2">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Medical Degree &amp; Qualifications
                     </span>
                     <strong className="text-[#080331]">{inspectedTarget.item.medicalDegree}</strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Email &amp; Phone
                     </span>
@@ -580,7 +580,7 @@ export default function AdminDoctorVettingPage() {
                     </span>
                     <span className="font-mono text-[#747679]">{inspectedTarget.item.phone}</span>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Consultation Fees (NGN)
                     </span>
@@ -590,7 +590,7 @@ export default function AdminDoctorVettingPage() {
                     </strong>
                   </div>
                   {inspectedTarget.item.bio && (
-                    <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb] sm:col-span-2">
+                    <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb] sm:col-span-2">
                       <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                         Clinical Bio
                       </span>
@@ -600,7 +600,7 @@ export default function AdminDoctorVettingPage() {
                 </>
               ) : (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Regulatory License (PCN / MLSCN)
                     </span>
@@ -608,25 +608,25 @@ export default function AdminDoctorVettingPage() {
                       {inspectedTarget.item.licenseNumber}
                     </strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Facility Category
                     </span>
                     <strong className="text-[#080331]">{inspectedTarget.item.facilityType}</strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb] sm:col-span-2">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb] sm:col-span-2">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Physical Address
                     </span>
                     <strong className="text-[#080331]">{inspectedTarget.item.address}</strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Contact Person
                     </span>
                     <strong className="text-[#080331]">{inspectedTarget.item.contactPerson}</strong>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
                     <span className="text-[10px] uppercase font-semibold text-[#747679] block">
                       Email &amp; Phone
                     </span>
@@ -639,7 +639,7 @@ export default function AdminDoctorVettingPage() {
               )}
 
               {/* Uploaded Certificate / License Document */}
-              <div className="p-3.5 rounded-2xl bg-[#ebf0f8] border border-[#4865ff]/20 sm:col-span-2 flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-lg bg-[#ebf0f8] border border-[#4865ff]/20 sm:col-span-2 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <span className="text-[10px] uppercase font-semibold text-[#4865ff] block">
                     Submitted License / Accreditation Document
@@ -663,7 +663,7 @@ export default function AdminDoctorVettingPage() {
               </div>
 
               {/* Availability / Operating Hours */}
-              <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb] sm:col-span-2">
+              <div className="p-3.5 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb] sm:col-span-2">
                 <span className="text-[10px] uppercase font-semibold text-[#747679] block mb-1">
                   Submitted Availability / Operating Hours
                 </span>
@@ -676,7 +676,7 @@ export default function AdminDoctorVettingPage() {
             {/* Direct Credential Feedback Email Form */}
             <form
               onSubmit={handleSendCredentialFeedback}
-              className="p-5 rounded-2xl bg-[#f8f3eb] border border-[#efeeeb] space-y-3 text-xs"
+              className="p-5 rounded-lg bg-[#f8f3eb] border border-[#efeeeb] space-y-3 text-xs"
             >
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#0a3922]" />

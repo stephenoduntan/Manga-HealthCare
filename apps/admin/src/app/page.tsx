@@ -229,21 +229,21 @@ export default function AdminOpsPage() {
       </div>
 
       {errorMessage && (
-        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-[#ff643b] shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {statusBanner && (
-        <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
           <span>{statusBanner}</span>
         </div>
       )}
 
       {activeSurge && (
-        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b] text-xs text-[#080331] flex items-center justify-between gap-3">
+        <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b] text-xs text-[#080331] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 text-[#ff643b] shrink-0" />
             <span>{activeSurge.message}</span>
@@ -261,7 +261,7 @@ export default function AdminOpsPage() {
       {/* Operations Telemetry Cards */}
       {isLoading && !liveOps && <WarmSkeleton variant="cards" count={4} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#ebf0f8] p-6 rounded-3xl border border-[#4865ff]/20 space-y-1">
+        <div className="bg-[#ebf0f8] p-6 rounded-xl border border-[#4865ff]/20 space-y-1">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#4865ff]">
             Waiting Queue Depth
           </span>
@@ -273,7 +273,7 @@ export default function AdminOpsPage() {
           </p>
         </div>
 
-        <div className="bg-[#e1f4df] p-6 rounded-3xl border border-[#b1dbb8] space-y-1">
+        <div className="bg-[#e1f4df] p-6 rounded-xl border border-[#b1dbb8] space-y-1">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#0f3e17]">
             Active Consultations
           </span>
@@ -283,7 +283,7 @@ export default function AdminOpsPage() {
           <p className="text-[11px] text-[#747679]">Doctors currently in session</p>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-neutral-200 shadow-xs space-y-1">
+        <div className="bg-white p-6 rounded-xl border border-neutral-200 space-y-1">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#ff643b]">
             Average Lobby Wait
           </span>
@@ -293,7 +293,7 @@ export default function AdminOpsPage() {
           <p className="text-[11px] text-[#747679]">Target threshold: &lt; 7 mins</p>
         </div>
 
-        <div className="bg-[#ffede8] p-6 rounded-3xl border border-[#ff643b]/20 space-y-1">
+        <div className="bg-[#ffede8] p-6 rounded-xl border border-[#ff643b]/20 space-y-1">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-[#ff643b]">
             Emergency Diverts (Today)
           </span>
@@ -306,7 +306,7 @@ export default function AdminOpsPage() {
 
       {/* Live Cross-Portal Registry Telemetry */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-3xl border border-[#efeeeb] flex items-center justify-between">
+        <div className="bg-white p-5 rounded-xl border border-[#efeeeb] flex items-center justify-between">
           <div>
             <span className="text-[11px] uppercase tracking-wider font-semibold text-[#747679]">
               Registered Patients
@@ -319,7 +319,7 @@ export default function AdminOpsPage() {
 
         <Link
           href="/verifications"
-          className="bg-white p-5 rounded-3xl border border-[#efeeeb] flex items-center justify-between hover:border-[#0a3922]/40 transition"
+          className="bg-white p-5 rounded-xl border border-[#efeeeb] flex items-center justify-between hover:border-[#0a3922]/40 transition"
         >
           <div>
             <span className="text-[11px] uppercase tracking-wider font-semibold text-[#747679]">
@@ -336,7 +336,7 @@ export default function AdminOpsPage() {
 
         <Link
           href="/verifications"
-          className="bg-white p-5 rounded-3xl border border-[#efeeeb] flex items-center justify-between hover:border-[#0a3922]/40 transition"
+          className="bg-white p-5 rounded-xl border border-[#efeeeb] flex items-center justify-between hover:border-[#0a3922]/40 transition"
         >
           <div>
             <span className="text-[11px] uppercase tracking-wider font-semibold text-[#747679]">
@@ -353,7 +353,7 @@ export default function AdminOpsPage() {
       </div>
 
       {/* Live Lobby Waiting Queue Table */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-100">
           <div>
             <h2 className="font-serif text-2xl text-[#080331] font-normal">
@@ -368,7 +368,7 @@ export default function AdminOpsPage() {
           </span>
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+        <div className="border border-neutral-200 rounded-lg overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#f8f3eb] text-[#747679] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
@@ -431,7 +431,7 @@ export default function AdminOpsPage() {
       </div>
 
       {/* Active Consultations Table */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
         <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
           <div>
             <h3 className="font-serif text-2xl text-[#080331] font-normal">
@@ -446,7 +446,7 @@ export default function AdminOpsPage() {
           </span>
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+        <div className="border border-neutral-200 rounded-lg overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#ebf0f8] text-[#080331] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
@@ -501,7 +501,7 @@ export default function AdminOpsPage() {
       </div>
 
       {/* Live Cross-Portal Registrations Feed */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
           <div>
             <h3 className="font-serif text-2xl text-[#080331] font-normal">
@@ -514,7 +514,7 @@ export default function AdminOpsPage() {
           <Activity className="w-5 h-5 text-[#4865ff]" />
         </div>
 
-        <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+        <div className="border border-neutral-200 rounded-lg overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#f8f3eb] text-[#747679] uppercase text-[11px] font-semibold">
               <tr>
@@ -579,7 +579,7 @@ export default function AdminOpsPage() {
       {/* Urgent Locum Dispatch Modal */}
       {isLocumModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl relative border border-neutral-200">
+          <div className="bg-white rounded-xl max-w-lg w-full p-6 sm:p-8 space-y-5 relative border border-neutral-200">
             <button
               type="button"
               onClick={() => setIsLocumModalOpen(false)}

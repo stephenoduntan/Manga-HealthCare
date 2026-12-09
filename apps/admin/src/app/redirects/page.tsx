@@ -177,7 +177,7 @@ export default function AdminRedirectsLogPage() {
       </div>
 
       {errorMessage && (
-        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -185,7 +185,7 @@ export default function AdminRedirectsLogPage() {
 
       {/* Tab Selector + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-neutral-200 w-full sm:w-auto sm:min-w-[440px]">
+        <div className="flex items-center gap-2 bg-white p-1.5 rounded-lg border border-neutral-200 w-full sm:w-auto sm:min-w-[440px]">
           <button
             type="button"
             onClick={() => setActiveTab('REDIRECTS')}
@@ -224,7 +224,7 @@ export default function AdminRedirectsLogPage() {
 
       {/* TAB 1: Emergency Redirect Log */}
       {activeTab === 'REDIRECTS' && (
-        <div className="bg-[#ffede8] rounded-3xl p-6 sm:p-8 border border-[#ff643b]/20 space-y-6">
+        <div className="bg-[#ffede8] rounded-xl p-6 sm:p-8 border border-[#ff643b]/20 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -243,7 +243,7 @@ export default function AdminRedirectsLogPage() {
             </span>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#ff643b]/20 overflow-x-auto shadow-xs">
+          <div className="bg-white rounded-lg border border-[#ff643b]/20 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#f8f3eb] text-[#747679] font-semibold uppercase tracking-wider text-[11px]">
                 <tr>
@@ -300,7 +300,7 @@ export default function AdminRedirectsLogPage() {
 
       {/* TAB 2: NDPR Access Audit Log */}
       {activeTab === 'NDPR_AUDIT' && (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
+        <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
           <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
             <div>
               <div className="flex items-center gap-2">
@@ -319,7 +319,7 @@ export default function AdminRedirectsLogPage() {
             </span>
           </div>
 
-          <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+          <div className="border border-neutral-200 rounded-lg overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#ebf0f8] text-[#080331] font-semibold uppercase tracking-wider text-[11px]">
                 <tr>

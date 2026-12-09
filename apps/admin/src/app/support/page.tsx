@@ -94,7 +94,7 @@ export default function AdminSupportInboxPage() {
 
       {feedback && (
         <div
-          className={`p-4 rounded-2xl border text-xs flex items-center gap-2 ${
+          className={`p-4 rounded-lg border text-xs flex items-center gap-2 ${
             feedback.type === 'success'
               ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
               : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
@@ -110,7 +110,7 @@ export default function AdminSupportInboxPage() {
       )}
 
       {/* Filter & Search Bar */}
-      <div className="bg-white rounded-3xl p-5 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white rounded-xl p-5 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {STATUS_PILLS.map((st) => (
             <button
@@ -157,7 +157,7 @@ export default function AdminSupportInboxPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Ticket List */}
-          <div className="lg:col-span-5 bg-white rounded-3xl border border-[#efeeeb] shadow-xs divide-y divide-[#efeeeb] overflow-hidden">
+          <div className="lg:col-span-5 bg-white rounded-xl border border-[#efeeeb] divide-y divide-[#efeeeb] overflow-hidden">
             {tickets.map((t: any) => {
               const active = selectedTicket?.id === t.id;
               return (
@@ -200,7 +200,7 @@ export default function AdminSupportInboxPage() {
 
           {/* Right Ticket Detail & Reply Panel */}
           {selectedTicket && (
-            <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-5">
+            <div className="lg:col-span-7 bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
                 <div className="space-y-1">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-[#4865ff] font-semibold">
@@ -223,12 +223,12 @@ export default function AdminSupportInboxPage() {
                 </span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] text-xs text-[#222326] whitespace-pre-line leading-relaxed">
+              <div className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] text-xs text-[#222326] whitespace-pre-line leading-relaxed">
                 {selectedTicket.message}
               </div>
 
               {selectedTicket.admin_reply && (
-                <div className="p-4 rounded-2xl bg-[#e1f4df]/70 border border-[#b1dbb8] space-y-1 text-xs">
+                <div className="p-4 rounded-lg bg-[#e1f4df]/70 border border-[#b1dbb8] space-y-1 text-xs">
                   <strong className="text-[#0f3e17] block">
                     Latest Admin Feedback Sent
                     {selectedTicket.replied_at
@@ -249,7 +249,7 @@ export default function AdminSupportInboxPage() {
                   <select
                     value={replyStatus}
                     onChange={(e) => setReplyStatus(e.target.value as 'IN_PROGRESS' | 'RESOLVED')}
-                    className="border border-neutral-200 rounded-xl px-3 py-1.5 bg-white font-semibold"
+                    className="border border-neutral-200 rounded-lg px-3 py-1.5 bg-white font-semibold"
                   >
                     <option value="IN_PROGRESS">Mark In Progress</option>
                     <option value="RESOLVED">Mark Resolved</option>
@@ -262,7 +262,7 @@ export default function AdminSupportInboxPage() {
                   value={replyMessage}
                   onChange={(e) => setReplyMessage(e.target.value)}
                   placeholder={`Write feedback for ${selectedTicket.user?.name || 'the user'}... This will be emailed to ${selectedTicket.user?.email || 'their account email'}.`}
-                  className="w-full border border-neutral-200 rounded-2xl p-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
+                  className="w-full border border-neutral-200 rounded-lg p-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
                 />
 
                 <div className="flex justify-end">

@@ -24,7 +24,7 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-2">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-2">
         <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           Admin Operations • Preferences
         </span>
@@ -37,13 +37,13 @@ export default function AdminSettingsPage() {
       </div>
 
       {savedNotice && (
-        <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
+        <div className="p-3.5 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
           {savedNotice}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs space-y-4">
+        <div className="bg-white rounded-xl p-6 border border-[#efeeeb] space-y-4">
           <div className="flex items-center gap-2">
             {theme === 'DARK' ? (
               <Moon className="w-5 h-5 text-[#4865ff]" />
@@ -90,7 +90,7 @@ export default function AdminSettingsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs flex flex-col justify-between gap-4">
+        <div className="bg-white rounded-xl p-6 border border-[#efeeeb] flex flex-col justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <MapPin className="w-5 h-5 text-[#0a3922]" />
@@ -115,7 +115,7 @@ export default function AdminSettingsPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#0f3e17]">
             <ShieldCheck className="w-4 h-4" />
