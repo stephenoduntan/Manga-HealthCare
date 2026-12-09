@@ -90,11 +90,11 @@ export function PatientEmergencyScreening({
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-[0_8px_16px_rgba(75,68,57,0.08)] border border-[#efeeeb]">
+    <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb]">
       <div className="mb-6">
-        <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#080331] mb-2 tracking-[-0.025em]">
+        {/* <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#080331] mb-2 tracking-[-0.025em]">
           Pre-Consultation Emergency Screening
-        </h2>
+        </h2> */}
         <p className="text-sm text-[#747679] leading-relaxed">
           To ensure patient safety, telemedicine consultations cannot proceed if acute emergency
           signs are present. Select any symptom you are experiencing, or confirm the last option if

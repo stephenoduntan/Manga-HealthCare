@@ -315,13 +315,13 @@ export default function PatientSettingsPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-8">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Patient Portal • Account Settings
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-            Preferences, Devices, Support &amp; Account Controls
+            Account Settings &amp; Preferences
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
             Manage notifications, active device sessions, regional routing, support inquiries, and
@@ -355,12 +355,12 @@ export default function PatientSettingsPage() {
         {/* Mini Side Navigation */}
         <aside
           aria-label="Account Settings Navigation"
-          className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl p-3 border border-[#efeeeb] shadow-xs space-y-4 lg:sticky lg:top-20"
+          className="lg:col-span-4 xl:col-span-3 bg-white rounded-lg p-3 border border-[#efeeeb] shadow-xs space-y-4 lg:sticky lg:top-20"
         >
           <div className="space-y-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] px-3 py-1 block">
+            {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] px-3 py-1 block">
               Settings Sections
-            </span>
+            </span> */}
             <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
               {(
                 [
@@ -418,9 +418,9 @@ export default function PatientSettingsPage() {
           </div>
 
           <div className="pt-3 border-t border-[#efeeeb] space-y-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] px-3 py-1 block">
+            {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] px-3 py-1 block">
               Legal &amp; Policies (Website)
-            </span>
+            </span> */}
             {EXTERNAL_POLICY_LINKS.map((doc) => (
               <a
                 key={doc.href}
@@ -441,13 +441,13 @@ export default function PatientSettingsPage() {
           {/* 1. Theme & Location */}
           {activeSection === 'appearance' && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
                 <div className="flex items-center gap-2">
-                  {theme === 'DARK' ? (
+                  {/* {theme === 'DARK' ? (
                     <Moon className="w-5 h-5 text-[#4865ff]" />
                   ) : (
                     <Sun className="w-5 h-5 text-[#ff643b]" />
-                  )}
+                  )} */}
                   <h2 className="font-serif text-xl text-[#080331]">Clinical Theme Mode</h2>
                 </div>
                 <p className="text-xs text-[#747679]">
@@ -460,7 +460,7 @@ export default function PatientSettingsPage() {
                       setTheme('LIGHT');
                       setFeedback({ type: 'success', message: 'Switched to Light Clinical Mode.' });
                     }}
-                    className={`p-4 rounded-2xl border text-left transition ${
+                    className={`p-4 rounded-lg border text-left transition ${
                       theme === 'LIGHT'
                         ? 'border-[#0a3922] bg-[#e1f4df]/50'
                         : 'border-[#efeeeb] bg-[#f8f3eb]/40 hover:bg-[#f8f3eb]'
@@ -476,7 +476,7 @@ export default function PatientSettingsPage() {
                       setTheme('DARK');
                       setFeedback({ type: 'success', message: 'Switched to Dark Clinical Mode.' });
                     }}
-                    className={`p-4 rounded-2xl border text-left transition ${
+                    className={`p-4 rounded-lg border text-left transition ${
                       theme === 'DARK'
                         ? 'border-[#4865ff] bg-[#ebf0f8]'
                         : 'border-[#efeeeb] bg-[#f8f3eb]/40 hover:bg-[#f8f3eb]'
@@ -491,7 +491,7 @@ export default function PatientSettingsPage() {
 
               <form
                 onSubmit={handleSaveLocation}
-                className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4"
+                className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4"
               >
                 <div className="flex items-center gap-2">
                   <MapPin className="w-5 h-5 text-[#0a3922]" />
@@ -574,7 +574,7 @@ export default function PatientSettingsPage() {
 
           {/* 2. Notifications Preference (Email / Push) */}
           {activeSection === 'notifications' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-6">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-6">
               <div>
                 <h2 className="font-serif text-2xl text-[#080331]">Notifications Preference</h2>
                 <p className="text-xs text-[#747679] mt-1">
@@ -635,7 +635,7 @@ export default function PatientSettingsPage() {
                             }
                             className="accent-[#0a3922]"
                           />
-                          <Mail className="w-3.5 h-3.5 text-[#747679]" />
+                          {/* <Mail className="w-3.5 h-3.5 text-[#747679]" /> */}
                           <span className="font-medium text-[#080331]">Email</span>
                         </label>
 
@@ -651,7 +651,7 @@ export default function PatientSettingsPage() {
                             }
                             className="accent-[#0a3922]"
                           />
-                          <Smartphone className="w-3.5 h-3.5 text-[#747679]" />
+                          {/* <Smartphone className="w-3.5 h-3.5 text-[#747679]" /> */}
                           <span className="font-medium text-[#080331]">Push</span>
                         </label>
                       </div>
@@ -675,7 +675,7 @@ export default function PatientSettingsPage() {
 
           {/* 3. Device Management */}
           {activeSection === 'devices' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-6">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-serif text-2xl text-[#080331]">Device Management</h2>
@@ -773,10 +773,10 @@ export default function PatientSettingsPage() {
             <div className="space-y-6">
               <form
                 onSubmit={handleSubmitTicket}
-                className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4"
+                className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4"
               >
                 <div className="flex items-center gap-2">
-                  <LifeBuoy className="w-5 h-5 text-[#0a3922]" />
+                  {/* <LifeBuoy className="w-5 h-5 text-[#0a3922]" /> */}
                   <h2 className="font-serif text-2xl text-[#080331]">
                     Contact Manga Healthcare Support
                   </h2>
@@ -837,7 +837,7 @@ export default function PatientSettingsPage() {
                 </div>
               </form>
 
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
                 <h3 className="font-serif text-xl text-[#080331]">Your Support Requests</h3>
                 {ticketsLoading ? (
                   <p className="text-xs text-[#747679]">Loading tickets...</p>
@@ -885,7 +885,7 @@ export default function PatientSettingsPage() {
           {activeSection === 'danger' && (
             <div className="space-y-6">
               {/* Deactivate Track */}
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h2 className="font-serif text-xl text-[#080331]">
@@ -959,12 +959,12 @@ export default function PatientSettingsPage() {
               </div>
 
               {/* Permanent Deletion Track (OTP Required) */}
-              <div className="bg-[#ffede8]/55 rounded-2xl p-6 sm:p-8 border-2 border-[#ff643b]/40 shadow-xs space-y-4">
+              <div className="bg-[#ffede8]/55 rounded-lg p-6 sm:p-8 border-2 border-[#ff643b]/40 shadow-xs space-y-4">
                 <div className="flex items-start gap-3">
-                  <Trash2 className="w-5 h-5 text-[#ff643b] shrink-0 mt-0.5" />
+                  <Trash2 className="w-5 h-5 text-[#ff3b3b] shrink-0 mt-0.5" />
                   <div>
                     <h2 className="font-serif text-xl text-[#080331]">
-                      Permanently Delete Account (Email OTP Required)
+                      Permanently Delete Account
                     </h2>
                     <p className="text-xs text-[#222326] mt-1 leading-relaxed">
                       Permanent deletion removes your personal contact identity (name, email, phone)
@@ -999,11 +999,11 @@ export default function PatientSettingsPage() {
                       type="button"
                       disabled={!deleteAckChecked || requestDeleteOtpMutation.isPending}
                       onClick={handleRequestDeleteOtp}
-                      className="px-5 py-2.5 rounded-full bg-[#ff643b] text-white font-semibold hover:bg-[#e0532c] transition disabled:opacity-45"
+                      className="px-5 py-2.5 rounded-full bg-[#ff3b3b] text-white font-semibold hover:brightness-110 transition disabled:opacity-45"
                     >
                       {requestDeleteOtpMutation.isPending
-                        ? 'Sending Deletion OTP...'
-                        : 'Step 1: Send Deletion Verification OTP'}
+                        ? 'Sending OTP...'
+                        : 'Delete Account'}
                     </button>
                   </div>
                 ) : (

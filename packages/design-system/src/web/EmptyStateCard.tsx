@@ -23,7 +23,7 @@ export function EmptyStateCard({
 }: EmptyStateCardProps) {
   return (
     <div
-      className={`rounded-3xl p-8 sm:p-10 bg-[var(--surface-paper)] border border-[var(--border-mist)] text-center flex flex-col items-center justify-center space-y-3 shadow-[var(--shadow-warm-sm)] ${className}`}
+      className={`p-8 sm:p-10 text-center flex flex-col items-center justify-center space-y-3 ${className}`}
     >
       <div className="w-12 h-12 rounded-2xl bg-[var(--surface-keylime)] text-[var(--ink-forest)] flex items-center justify-center">
         {icon || (

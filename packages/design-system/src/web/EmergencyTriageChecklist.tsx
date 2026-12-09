@@ -82,14 +82,14 @@ export function EmergencyTriageChecklist({
   return (
     <div className="w-full max-w-3xl mx-auto space-y-6">
       {/* Main Checklist Card on Paper White */}
-      <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-[0_8px_16px_rgba(75,68,57,0.08)] border border-[#efeeeb]">
+      <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb]">
         <div className="mb-6">
           {/* <span className="text-[11px] font-semibold tracking-wider uppercase text-[#0f3e17] bg-[#e1f4df] px-2.5 py-1 rounded-full inline-block border border-[#b1dbb8]">
             Clinical Safety Protocol — PRD Section 6.0
           </span> */}
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#080331] my-3 tracking-[-0.025em]">
+          {/* <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#080331] my-3 tracking-[-0.025em]">
             Pre-Consultation Emergency Screening
-          </h2>
+          </h2> */}
           <p className="text-sm text-[#747679] leading-relaxed">
             To ensure patient safety, telemedicine consultations cannot proceed if acute emergency signs are present. Please check any symptoms you or the patient are currently experiencing:
           </p>

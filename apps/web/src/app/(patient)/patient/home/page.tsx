@@ -207,7 +207,7 @@ export default function PatientHomePage() {
 
       {/* Action Cards Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-[#0a3922] rounded-[32px] p-8 md:p-10 text-white relative overflow-hidden shadow-[0_16px_36px_rgba(75,68,57,0.12)] border border-[#0f3e17] flex flex-col justify-between space-y-6">
+        <div className="lg:col-span-7 bg-[#0a3922] rounded-xl p-8 md:p-10 text-white relative overflow-hidden shadow-[0_16px_36px_rgba(75,68,57,0.12)] border border-[#0f3e17] flex flex-col justify-between space-y-6">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider text-[#d2f2e3]">
               <span className="w-2 h-2 rounded-full bg-[#31ce01]" />
@@ -237,7 +237,7 @@ export default function PatientHomePage() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-[32px] p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] flex flex-col justify-between space-y-6">
+        <div className="lg:col-span-5 bg-white rounded-xl p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] flex flex-col justify-between space-y-6">
           <div className="space-y-3">
             {/* <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full inline-block">
               Calendar Booking • Mandatory for Therapy

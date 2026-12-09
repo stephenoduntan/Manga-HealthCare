@@ -66,7 +66,7 @@ export default function PatientTriageInterceptorPage() {
         </p>
       </div>
 
-      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
+      {/* <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
         <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331]">
           Chief Complaint / Symptom Note <span className="text-[#ff3b3b]">*</span>
         </label>
@@ -77,7 +77,7 @@ export default function PatientTriageInterceptorPage() {
           placeholder="Describe your symptoms (e.g. headache, cough, skin rash). Note: vague terms like 'severe pain' will prompt a clarifying question."
           className="w-full text-sm border border-neutral-200 rounded-xl p-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
         />
-      </div>
+      </div> */}
 
       {clarificationQuestion && (
         <form
