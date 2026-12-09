@@ -76,6 +76,7 @@ model User {
   name                 String
   phone                String   @unique
   email                String?  @unique
+  gender               String?
   auth_id              String    @unique // Firebase or Auth0 external identity ID
   telemedicine_consent      Boolean   @default(false)
   ndpr_consent              Boolean   @default(false)
@@ -187,8 +188,9 @@ model AdminProfile {
   rbac_role          String   @default("OPS_DISPATCH")
   permissions        String[] @default([])
   invited_by_user_id String?  @db.Uuid
-  is_active          Boolean  @default(true)
-  created_at         DateTime @default(now())
+  is_active                Boolean  @default(true)
+  notification_preferences Json?
+  created_at               DateTime @default(now())
   updated_at         DateTime @updatedAt
 
   user               User     @relation(fields: [user_id], references: [id], onDelete: Cascade)

@@ -339,4 +339,28 @@ export class AdminController {
   async deleteCommunication(@Param('id') id: string) {
     return this.adminService.deleteCommunication(id);
   }
+
+  @Get('me/profile')
+  async getMyProfile(@CurrentUser('id') adminUserId: string) {
+    return this.adminService.getMyAdminProfile(adminUserId);
+  }
+
+  @Patch('me/profile')
+  async updateMyProfile(
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { phone?: string; gender?: string | null },
+  ) {
+    return this.adminService.updateMyAdminProfile(adminUserId, body);
+  }
+
+  @Patch('me/notifications')
+  async updateMyNotifications(
+    @CurrentUser('id') adminUserId: string,
+    @Body() body: { notification_preferences?: Record<string, boolean> },
+  ) {
+    return this.adminService.updateMyAdminNotifications(
+      adminUserId,
+      body?.notification_preferences || (body as unknown as Record<string, boolean>),
+    );
+  }
 }

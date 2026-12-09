@@ -920,6 +920,7 @@ export class AdminService {
           name: u.name,
           email: u.email,
           phone: u.phone,
+          gender: u.gender || null,
           rbac_role: normalizedRole,
           raw_rbac_role: u.admin_profile?.rbac_role || normalizedRole,
           permissions:
@@ -2820,6 +2821,214 @@ export class AdminService {
       success: true,
       recipient_email: recipientEmail,
       message: `Message emailed directly to ${recipientName} (${recipientEmail}).`,
+    };
+  }
+
+  /**
+   * Authenticated Admin Self-Service Profile Details & Operational Notification Settings
+   */
+  private memoryAdminSelfProfiles = new Map<
+    string,
+    {
+      id: string;
+      public_id: string;
+      name: string;
+      email: string | null;
+      phone: string;
+      gender: string | null;
+      rbac_role: string;
+      permissions: string[];
+      notification_preferences: Record<string, boolean>;
+    }
+  >();
+
+  private getDefaultAdminNotificationPrefs(rbacRole: string): Record<string, boolean> {
+    const role = normalizeAdminRole(rbacRole);
+    return {
+      emergency_triage_alerts: ['SUPER_ADMIN', 'CLINICAL_DIRECTOR', 'OPS_MANAGER'].includes(role),
+      lobby_surge_alerts: ['SUPER_ADMIN', 'OPS_MANAGER', 'CLINICAL_DIRECTOR'].includes(role),
+      verification_queue_alerts: ['SUPER_ADMIN', 'CLINICAL_DIRECTOR', 'OPS_MANAGER'].includes(role),
+      support_ticket_alerts: ['SUPER_ADMIN', 'SUPPORT_AGENT', 'OPS_MANAGER', 'FINANCE_ADMIN'].includes(role),
+      payout_finance_alerts: ['SUPER_ADMIN', 'FINANCE_ADMIN'].includes(role),
+      compliance_audit_digests: ['SUPER_ADMIN', 'COMPLIANCE_AUDITOR', 'CLINICAL_DIRECTOR'].includes(role),
+    };
+  }
+
+  async getMyAdminProfile(userId: string) {
+    if (!this.prisma.isConnected) {
+      const mem =
+        this.memoryAdminSelfProfiles.get(userId) ||
+        this.memoryAdminStaff.get(userId) || {
+          id: userId,
+          public_id: 'ADM-0001',
+          name: 'Admin Staff',
+          email: 'admin@mangahealthcare.com',
+          phone: '+2348000000000',
+          gender: null,
+          rbac_role: 'SUPER_ADMIN',
+          permissions: ADMIN_ROLE_DEFAULT_PERMISSIONS.SUPER_ADMIN,
+          notification_preferences: this.getDefaultAdminNotificationPrefs('SUPER_ADMIN'),
+        };
+      this.memoryAdminSelfProfiles.set(userId, mem);
+      return mem;
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { admin_profile: true },
+    });
+    if (!user || user.role !== Role.ADMIN) {
+      throw new NotFoundException('Authenticated admin profile not found.');
+    }
+
+    const normalizedRole = normalizeAdminRole(user.admin_profile?.rbac_role || 'SUPER_ADMIN');
+    const perms =
+      Array.isArray(user.admin_profile?.permissions) && user.admin_profile!.permissions.length > 0
+        ? user.admin_profile!.permissions
+        : ADMIN_ROLE_DEFAULT_PERMISSIONS[normalizedRole] || [];
+
+    const savedPrefs =
+      user.admin_profile?.notification_preferences &&
+      typeof user.admin_profile.notification_preferences === 'object'
+        ? (user.admin_profile.notification_preferences as Record<string, boolean>)
+        : {};
+
+    return {
+      id: user.id,
+      public_id: user.public_id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      gender: user.gender || null,
+      rbac_role: normalizedRole,
+      permissions: perms,
+      is_active: user.admin_profile?.is_active ?? true,
+      created_at: user.created_at,
+      notification_preferences: {
+        ...this.getDefaultAdminNotificationPrefs(normalizedRole),
+        ...savedPrefs,
+      },
+    };
+  }
+
+  async updateMyAdminProfile(
+    userId: string,
+    body: { phone?: string; gender?: string | null },
+  ) {
+    const nextPhone = body?.phone?.trim();
+    const nextGender =
+      body?.gender === undefined
+        ? undefined
+        : body.gender
+        ? body.gender.trim().toUpperCase()
+        : null;
+
+    if (!nextPhone && nextGender === undefined) {
+      throw new BadRequestException('Provide phone number or gender to update.');
+    }
+
+    if (!this.prisma.isConnected) {
+      const current = await this.getMyAdminProfile(userId);
+      if (nextPhone) current.phone = nextPhone;
+      if (nextGender !== undefined) current.gender = nextGender;
+      this.memoryAdminSelfProfiles.set(userId, current);
+      return {
+        success: true,
+        profile: current,
+        message: 'Admin personal details updated.',
+      };
+    }
+
+    if (nextPhone) {
+      const conflict = await this.prisma.user.findFirst({
+        where: { phone: nextPhone, id: { not: userId } },
+      });
+      if (conflict) {
+        throw new ConflictException(`Phone number ${nextPhone} is already used by another account.`);
+      }
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(nextPhone ? { phone: nextPhone } : {}),
+        ...(nextGender !== undefined ? { gender: nextGender } : {}),
+      },
+    });
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          user_id: userId,
+          action: 'ADMIN_SELF_PROFILE_UPDATED',
+          target_record: `ADMIN:${userId}`,
+        },
+      })
+      .catch(() => undefined);
+
+    const profile = await this.getMyAdminProfile(userId);
+    return {
+      success: true,
+      profile,
+      message: 'Personal details saved (Phone & Gender updated).',
+    };
+  }
+
+  async updateMyAdminNotifications(
+    userId: string,
+    prefs: Record<string, boolean>,
+  ) {
+    const sanitized: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(prefs || {})) {
+      if (typeof v === 'boolean') {
+        sanitized[k] = v;
+      }
+    }
+
+    if (!this.prisma.isConnected) {
+      const current = await this.getMyAdminProfile(userId);
+      current.notification_preferences = {
+        ...current.notification_preferences,
+        ...sanitized,
+      };
+      this.memoryAdminSelfProfiles.set(userId, current);
+      return {
+        success: true,
+        notification_preferences: current.notification_preferences,
+        message: 'Notification settings updated.',
+      };
+    }
+
+    const existing = await this.prisma.adminProfile.findUnique({ where: { user_id: userId } });
+    if (!existing) {
+      throw new NotFoundException('Admin profile configuration not found.');
+    }
+
+    const merged = {
+      ...this.getDefaultAdminNotificationPrefs(existing.rbac_role),
+      ...((existing.notification_preferences as Record<string, boolean> | null) || {}),
+      ...sanitized,
+    };
+
+    await this.prisma.adminProfile.update({
+      where: { user_id: userId },
+      data: { notification_preferences: merged },
+    });
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          user_id: userId,
+          action: 'ADMIN_NOTIFICATION_PREFS_UPDATED',
+          target_record: `ADMIN:${userId}`,
+        },
+      })
+      .catch(() => undefined);
+
+    return {
+      success: true,
+      notification_preferences: merged,
+      message: 'Operational notification preferences saved.',
     };
   }
 }

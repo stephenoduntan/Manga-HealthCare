@@ -482,3 +482,48 @@ export function useAdminMessageUser() {
     },
   });
 }
+
+export function useAdminMyProfile() {
+  return useQuery({
+    queryKey: ['admin', 'me', 'profile'],
+    queryFn: async () => {
+      const res = await adminApiFetch<any>('/api/v1/admin/me/profile');
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load profile details');
+      return res.data;
+    },
+  });
+}
+
+export function useUpdateAdminMyProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { phone?: string; gender?: string | null }) => {
+      const res = await adminApiFetch<any>('/api/v1/admin/me/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to save profile details');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'me', 'profile'] });
+    },
+  });
+}
+
+export function useUpdateAdminNotifications() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (notification_preferences: Record<string, boolean>) => {
+      const res = await adminApiFetch<any>('/api/v1/admin/me/notifications', {
+        method: 'PATCH',
+        body: JSON.stringify({ notification_preferences }),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to update notification settings');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'me', 'profile'] });
+    },
+  });
+}

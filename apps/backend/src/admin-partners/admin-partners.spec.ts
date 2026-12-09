@@ -255,5 +255,21 @@ describe('Admin & Partners Modules (MDCN Approval, Locum ID & Partner Lookup)', 
       message: 'Please complete your bio-data profile.',
     });
     expect(directMsg.success).toBe(true);
+
+    // Admin Self Profile (only phone & gender editable) + Notification Settings
+    const selfUpdated = await adminService.updateMyAdminProfile('admin-001', {
+      phone: '+2348091234567',
+      gender: 'FEMALE',
+    });
+    expect(selfUpdated.success).toBe(true);
+    expect(selfUpdated.profile.phone).toBe('+2348091234567');
+    expect(selfUpdated.profile.gender).toBe('FEMALE');
+
+    const notifUpdated = await adminService.updateMyAdminNotifications('admin-001', {
+      emergency_triage_alerts: true,
+      payout_finance_alerts: false,
+    });
+    expect(notifUpdated.success).toBe(true);
+    expect(notifUpdated.notification_preferences.payout_finance_alerts).toBe(false);
   });
 });

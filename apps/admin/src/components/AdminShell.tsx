@@ -240,7 +240,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       activePath={pathname}
       onNavigate={(href) => router.push(href)}
       onLogout={handleLogout}
-      profileHref="/settings"
+      profileHref="/profile"
       settingsHref="/settings"
       location={location}
       onLocationChange={updateLocation}

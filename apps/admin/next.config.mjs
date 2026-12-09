@@ -26,6 +26,7 @@ const nextConfig = {
       { source: '/admin/users', destination: '/users' },
       { source: '/admin/activity', destination: '/activity' },
       { source: '/admin/settings', destination: '/settings' },
+      { source: '/admin/profile', destination: '/profile' },
       { source: '/admin/locations', destination: '/locations' },
       { source: '/admin/support', destination: '/support' },
       { source: '/admin/communications', destination: '/communications' },

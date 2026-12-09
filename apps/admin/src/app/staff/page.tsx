@@ -31,6 +31,7 @@ interface AdminStaffMember {
   name: string;
   email: string;
   phone?: string | null;
+  gender?: string | null;
   rbac_role: string;
   raw_rbac_role?: string;
   permissions: string[];
@@ -189,11 +190,11 @@ export default function AdminStaffManagementPage() {
   return (
     <div className="w-full space-y-6 pb-8">
       <div>
-        <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+        {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           Team &amp; Granular RBAC Governance
-        </span>
+        </span> */}
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-          Admin Team Invitations &amp; Access Control
+          Team Management
         </h1>
         <p className="text-xs sm:text-sm text-[#747679] mt-1">
           6-role NDPR &amp; MDCN governance hierarchy across all 11 Admin portal modules. Click any staff member to inspect credentials or update access.
@@ -464,9 +465,9 @@ export default function AdminStaffManagementPage() {
           <div className="w-full max-w-2xl bg-white h-full overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="flex items-start justify-between border-b border-neutral-100 pb-4">
               <div>
-                <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
+                {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
                   Team Member Access Dossier
-                </span>
+                </span> */}
                 <h2 className="font-serif text-2xl text-[#080331] mt-1">{selectedMember.name}</h2>
                 <p className="text-xs font-mono text-[#747679]">
                   {selectedMember.public_id} • {normalizeAdminRole(selectedMember.rbac_role)}
@@ -482,7 +483,7 @@ export default function AdminStaffManagementPage() {
             </div>
 
             {/* Identity & Status Metadata */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb] space-y-1">
                 <span className="text-[10px] uppercase font-semibold text-[#747679] flex items-center gap-1">
                   <Mail className="w-3 h-3" /> Official Email
@@ -498,6 +499,14 @@ export default function AdminStaffManagementPage() {
                   <span className={selectedMember.is_active ? 'text-[#0f3e17]' : 'text-[#ff643b]'}>
                     {selectedMember.is_active ? 'ACTIVE' : 'SUSPENDED'}
                   </span>
+                </strong>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb] space-y-1">
+                <span className="text-[10px] uppercase font-semibold text-[#747679] flex items-center gap-1">
+                  <Users className="w-3 h-3" /> Gender
+                </span>
+                <strong className="text-[#080331] block">
+                  {selectedMember.gender || 'Not specified'}
                 </strong>
               </div>
             </div>
