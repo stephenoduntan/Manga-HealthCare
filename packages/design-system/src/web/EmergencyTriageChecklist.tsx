@@ -84,9 +84,9 @@ export function EmergencyTriageChecklist({
       {/* Main Checklist Card on Paper White */}
       <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-[0_8px_16px_rgba(75,68,57,0.08)] border border-[#efeeeb]">
         <div className="mb-6">
-          <span className="text-[11px] font-semibold tracking-wider uppercase text-[#0f3e17] bg-[#e1f4df] px-2.5 py-1 rounded-full inline-block border border-[#b1dbb8]">
+          {/* <span className="text-[11px] font-semibold tracking-wider uppercase text-[#0f3e17] bg-[#e1f4df] px-2.5 py-1 rounded-full inline-block border border-[#b1dbb8]">
             Clinical Safety Protocol — PRD Section 6.0
-          </span>
+          </span> */}
           <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#080331] my-3 tracking-[-0.025em]">
             Pre-Consultation Emergency Screening
           </h2>

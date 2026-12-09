@@ -69,7 +69,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
   if (authChecked && !user && !pathname.startsWith('/patient/onboarding')) {
     return (
       <div className="min-h-screen bg-[var(--surface-canvas)] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] text-center space-y-4">
+        <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-xl p-8 border border-[var(--border-mist)] text-center space-y-4">
           <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
             Patient Sign-In Required
           </h2>

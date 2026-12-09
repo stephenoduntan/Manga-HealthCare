@@ -67,10 +67,10 @@ export default function PatientConsentPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-4"
+        className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-4"
       >
         <label
-          className={`p-4 rounded-2xl border flex items-start gap-3 cursor-pointer transition ${
+          className={`p-4 rounded-lg border flex items-start gap-3 cursor-pointer transition ${
             telemedConsent ? 'bg-[#e1f4df]/40 border-[#b1dbb8]' : 'bg-[#f8f3eb] border-neutral-200'
           }`}
         >
@@ -91,7 +91,7 @@ export default function PatientConsentPage() {
         </label>
 
         <label
-          className={`p-4 rounded-2xl border flex items-start gap-3 cursor-pointer transition ${
+          className={`p-4 rounded-lg border flex items-start gap-3 cursor-pointer transition ${
             ndprConsent ? 'bg-[#e1f4df]/40 border-[#b1dbb8]' : 'bg-[#f8f3eb] border-neutral-200'
           }`}
         >
@@ -112,7 +112,7 @@ export default function PatientConsentPage() {
         </label>
 
         <label
-          className={`p-4 rounded-2xl border flex items-start gap-3 cursor-pointer transition ${
+          className={`p-4 rounded-lg border flex items-start gap-3 cursor-pointer transition ${
             tosConsent ? 'bg-[#e1f4df]/40 border-[#b1dbb8]' : 'bg-[#f8f3eb] border-neutral-200'
           }`}
         >
@@ -133,7 +133,7 @@ export default function PatientConsentPage() {
         </label>
 
         {errorMessage && (
-          <div className="p-3.5 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 flex items-start gap-2.5 text-xs text-[#080331]">
+          <div className="p-3.5 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 flex items-start gap-2.5 text-xs text-[#080331]">
             <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>

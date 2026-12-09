@@ -97,9 +97,9 @@ export default function PatientRecordsPage() {
     <div className="w-full space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Medical Records &amp; History (/patient/records)
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
             Consultations, E-Prescriptions &amp; Documents
           </h1>
@@ -120,14 +120,14 @@ export default function PatientRecordsPage() {
       </div>
 
       {statusBanner && (
-        <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs font-semibold text-[#0f3e17] flex items-center gap-2">
+        <div className="p-3.5 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-semibold text-[#0f3e17] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#31ce01]" />
           <span>{statusBanner}</span>
         </div>
       )}
 
       {/* 3-Tab Switcher */}
-      <div className="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-neutral-200 shadow-xs">
+      <div className="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-neutral-200">
         <button
           type="button"
           onClick={() => setActiveTab('CONSULTATIONS')}
@@ -176,7 +176,7 @@ export default function PatientRecordsPage() {
               return (
                 <div
                   key={b.id}
-                  className="bg-white rounded-3xl p-6 border border-[#efeeeb] space-y-3"
+                  className="bg-white rounded-xl p-6 border border-[#efeeeb] space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-100">
                     <div>
@@ -240,7 +240,7 @@ export default function PatientRecordsPage() {
             {prescriptions.map((rx: any) => (
               <div
                 key={rx.id}
-                className="bg-white rounded-3xl p-6 border border-[#efeeeb] space-y-4"
+                className="bg-white rounded-xl p-6 border border-[#efeeeb] space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -287,7 +287,7 @@ export default function PatientRecordsPage() {
           {uploadedDocs.map((doc) => (
             <div
               key={doc.id}
-              className="bg-white rounded-3xl p-5 border border-[#efeeeb] flex items-center justify-between gap-3"
+              className="bg-white rounded-xl p-5 border border-[#efeeeb] flex items-center justify-between gap-3"
             >
               <div>
                 <strong className="text-sm text-[#080331] block">{doc.title}</strong>
@@ -308,7 +308,7 @@ export default function PatientRecordsPage() {
 
       {isRatingModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 relative">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 relative">
             <button
               type="button"
               onClick={() => setIsRatingModalOpen(false)}

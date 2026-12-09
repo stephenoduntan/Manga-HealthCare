@@ -61,7 +61,7 @@ export default function PatientIntakePage() {
 
       <form
         onSubmit={handleSaveIntake}
-        className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6"
+        className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-6"
       >
         <div className="space-y-2.5">
           <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">

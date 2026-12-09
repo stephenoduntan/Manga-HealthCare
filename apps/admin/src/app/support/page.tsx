@@ -269,11 +269,11 @@ export default function AdminSupportInboxPage() {
                   <button
                     type="submit"
                     disabled={replyMutation.isPending}
-                    className="bg-[#0a3922] text-white px-6 py-2.5 rounded-full font-semibold inline-flex items-center gap-2 hover:bg-[#0f3e17] transition disabled:opacity-50"
+                    className="bg-[#ff643b] text-white px-6 py-2.5 rounded-full font-semibold inline-flex items-center gap-2 hover:brightness-110 transition disabled:opacity-50"
                   >
                     <Mail className="w-3.5 h-3.5 text-[#e1f4df]" />
                     <span>
-                      {replyMutation.isPending ? 'Sending Reply...' : 'Send Email Response'}
+                      {replyMutation.isPending ? 'Sending Reply...' : 'Send Response'}
                     </span>
                   </button>
                 </div>

@@ -405,18 +405,18 @@ export default function AdminStaffManagementPage() {
                         <span className="font-mono text-[11px] font-semibold bg-[#e1f4df] text-[#0f3e17] px-2.5 py-0.5 rounded-full inline-block">
                           {normRole}
                         </span>
-                        <span className="block text-[10px] text-[#747679] mt-0.5">
+                        {/* <span className="block text-[10px] text-[#747679] mt-0.5">
                           {ADMIN_ROLE_METADATA[normRole]?.displayName}
-                        </span>
+                        </span> */}
                       </td>
                       <td className="p-3.5">
                         <span className="text-[11px] font-semibold text-[#080331] block">
-                          {(member.permissions || []).length} permission key(s)
+                          {(member.permissions || []).length} permission(s)
                         </span>
-                        <span className="text-[10px] text-[#747679] line-clamp-1">
+                        {/* <span className="text-[10px] text-[#747679] line-clamp-1">
                           {(member.permissions || []).slice(0, 3).join(', ')}
                           {(member.permissions || []).length > 3 ? '...' : ''}
-                        </span>
+                        </span> */}
                       </td>
                       <td
                         className="p-3.5 text-right space-x-2 whitespace-nowrap"
@@ -549,7 +549,7 @@ export default function AdminStaffManagementPage() {
                 >
                   {AdminRoleEnum.options.map((r) => (
                     <option key={r} value={r}>
-                      {r} — {ADMIN_ROLE_METADATA[r].displayName}
+                      {ADMIN_ROLE_METADATA[r].displayName}
                     </option>
                   ))}
                 </select>
@@ -608,7 +608,7 @@ export default function AdminStaffManagementPage() {
                   <button
                     type="submit"
                     disabled={isSavingMember}
-                    className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full font-semibold hover:bg-[#0f3e17] disabled:opacity-50"
+                    className="bg-[#ff643b] text-white px-5 py-2.5 rounded-full font-semibold hover:brightness-110 disabled:opacity-50"
                   >
                     {isSavingMember ? 'Updating Access...' : 'Save Role & Permissions'}
                   </button>

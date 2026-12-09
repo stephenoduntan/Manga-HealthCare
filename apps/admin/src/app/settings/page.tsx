@@ -147,7 +147,7 @@ export default function AdminAccountSettingsPage() {
 
       {feedback && (
         <div
-          className={`p-4 rounded-2xl border text-xs flex items-center gap-2 ${
+          className={`p-4 rounded-lg border text-xs flex items-center gap-2 ${
             feedback.type === 'success'
               ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
               : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
@@ -165,7 +165,7 @@ export default function AdminAccountSettingsPage() {
       {/* Operational Notifications Form */}
       <form
         onSubmit={handleSaveNotifications}
-        className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-5"
+        className="bg-white rounded-xl p-6 sm:p-8 space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-4">
           <div className="flex items-center gap-2">
@@ -196,7 +196,7 @@ export default function AdminAccountSettingsPage() {
             return (
               <label
                 key={ch.key}
-                className={`p-4 rounded-2xl border flex items-start justify-between gap-3 cursor-pointer transition ${
+                className={`p-4 rounded-lg border flex items-start justify-between gap-3 cursor-pointer transition ${
                   checked
                     ? 'bg-[#e1f4df]/45 border-[#b1dbb8]'
                     : 'bg-[#f8f3eb]/40 border-[#efeeeb]'
@@ -228,7 +228,7 @@ export default function AdminAccountSettingsPage() {
 
       {/* Theme Control + Session */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs space-y-4">
+        <div className="bg-white rounded-xl p-6 space-y-4">
           <div className="flex items-center gap-2">
             {theme === 'DARK' ? (
               <Moon className="w-5 h-5 text-[#4865ff]" />
@@ -248,7 +248,7 @@ export default function AdminAccountSettingsPage() {
                   message: 'Switched Admin console to Warm Clinical Light Mode.',
                 });
               }}
-              className={`p-4 rounded-2xl border text-left transition ${
+              className={`p-4 rounded-lg border text-left transition ${
                 theme === 'LIGHT'
                   ? 'border-[#0a3922] bg-[#e1f4df]/50'
                   : 'border-[#efeeeb] bg-[#f8f3eb]/40'
@@ -268,7 +268,7 @@ export default function AdminAccountSettingsPage() {
                   message: 'Switched Admin console to Dark Clinical Night Mode.',
                 });
               }}
-              className={`p-4 rounded-2xl border text-left transition ${
+              className={`p-4 rounded-lg border text-left transition ${
                 theme === 'DARK'
                   ? 'border-[#4865ff] bg-[#ebf0f8]'
                   : 'border-[#efeeeb] bg-[#f8f3eb]/40'
@@ -281,7 +281,7 @@ export default function AdminAccountSettingsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs flex flex-col justify-between gap-4">
+        <div className="bg-white rounded-xl p-6 flex flex-col justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#0f3e17]">
               <ShieldCheck className="w-4 h-4" />

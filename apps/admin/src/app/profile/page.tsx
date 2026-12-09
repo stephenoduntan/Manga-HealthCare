@@ -228,7 +228,6 @@ export default function AdminProfileDetailsPage() {
               </label>
               <input
                 type="tel"
-                required
                 // value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+2348000000000"

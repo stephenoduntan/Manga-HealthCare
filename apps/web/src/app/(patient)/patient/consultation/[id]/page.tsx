@@ -138,7 +138,7 @@ export default function PatientConsultationRoomPage() {
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
-      <div className="bg-white rounded-2xl p-4 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-lg p-4 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-3 h-3 rounded-full bg-[#31ce01]" />
           <div>
@@ -175,7 +175,7 @@ export default function PatientConsultationRoomPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-[#080331] text-white rounded-3xl p-6 min-h-[320px] flex flex-col justify-between">
+          <div className="bg-[#080331] text-white rounded-xl p-6 min-h-[320px] flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-white/75">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#31ce01]" /> End-to-End Encrypted WebRTC
@@ -226,7 +226,7 @@ export default function PatientConsultationRoomPage() {
 
           <form
             onSubmit={handlePhotoUpload}
-            className="bg-white rounded-3xl p-6 border border-[#efeeeb] space-y-4"
+            className="bg-white rounded-xl p-6 border border-[#efeeeb] space-y-4"
           >
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
               <ImageIcon className="w-4 h-4 text-[#4865ff]" />
@@ -278,7 +278,7 @@ export default function PatientConsultationRoomPage() {
           </form>
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-[#efeeeb] flex flex-col justify-between min-h-[420px]">
+        <div className="lg:col-span-5 bg-white rounded-xl p-6 border border-[#efeeeb] flex flex-col justify-between min-h-[420px]">
           <div className="space-y-3">
             <div className="flex items-center gap-2 pb-3 border-b border-neutral-100 text-xs font-semibold uppercase text-[#080331]">
               <MessageSquare className="w-4 h-4 text-[#4865ff]" />
@@ -295,7 +295,7 @@ export default function PatientConsultationRoomPage() {
                 chatMessages.map((msg) => (
                   <div
                     key={msg.id}
-                    className={`p-3 rounded-2xl text-xs ${
+                    className={`p-3 rounded-lg text-xs ${
                       msg.sender === 'PATIENT'
                         ? 'bg-[#e1f4df] text-[#0f3e17] ml-6'
                         : msg.sender === 'SYSTEM'
