@@ -194,7 +194,7 @@ export default function AdminOpsPage() {
         <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           <Link
             href="/users"
-            className="bg-[#0a3922] text-white px-4 py-3 rounded-full text-xs font-semibold hover:bg-[#0f3e17] transition inline-flex items-center gap-1.5 shadow-xs"
+            className="bg-[#ff643b] text-white px-4 py-3 rounded-full text-xs font-semibold hover:brightness-110 transition inline-flex items-center gap-1.5 shadow-xs"
           >
             <UserPlus className="w-3.5 h-3.5 text-[#e1f4df]" />
             <span>Onboard New User</span>

@@ -185,7 +185,7 @@ export default function AdminRedirectsLogPage() {
 
       {/* Tab Selector + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-2 bg-white p-1.5 rounded-lg border border-neutral-200 w-full sm:w-auto sm:min-w-[440px]">
+        <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-neutral-200 w-full sm:w-auto sm:min-w-[440px]">
           <button
             type="button"
             onClick={() => setActiveTab('REDIRECTS')}

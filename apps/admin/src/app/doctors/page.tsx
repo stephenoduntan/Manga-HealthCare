@@ -290,7 +290,7 @@ export default function AdminDoctorVettingPage() {
             {/* <span>Sync</span> */}
           </button>
 
-          <div className="bg-white p-1.5 rounded-lg border border-[#efeeeb] flex gap-1 min-w-max">
+          <div className="bg-white p-1.5 rounded-2xl border border-[#efeeeb] flex gap-1 min-w-max">
             <button
               type="button"
               onClick={() => setActiveTab('DOCTORS')}

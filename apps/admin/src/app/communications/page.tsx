@@ -152,9 +152,9 @@ export default function AdminCommunicationsPage() {
           className="lg:col-span-5 bg-white rounded-xl p-6 sm:p-7 border border-[#efeeeb] space-y-4 text-xs"
         >
           <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-            <Megaphone className="w-4 h-4 text-[#0a3922]" />
+            {/* <Megaphone className="w-4 h-4 text-[#0a3922]" /> */}
             <h2 className="font-serif text-xl text-[#080331] font-normal">
-              Compose New Communication
+              Compose new communication
             </h2>
           </div>
 
@@ -168,19 +168,19 @@ export default function AdminCommunicationsPage() {
                   key={t}
                   type="button"
                   onClick={() => setCommType(t)}
-                  className={`py-2 px-2 rounded-xl border font-semibold transition flex items-center justify-center gap-1 ${
+                  className={`py-2 px-2 rounded-lg border font-semibold transition flex items-center justify-center gap-1 ${
                     commType === t
                       ? 'bg-[#0a3922] text-white border-[#0a3922]'
                       : 'bg-[#f8f3eb]/50 text-[#080331] border-neutral-200'
                   }`}
                 >
-                  {t === 'ALERT' ? (
+                  {/* {t === 'ALERT' ? (
                     <AlertTriangle className="w-3.5 h-3.5" />
                   ) : t === 'NOTIFICATION' ? (
                     <Bell className="w-3.5 h-3.5" />
                   ) : (
                     <Info className="w-3.5 h-3.5" />
-                  )}
+                  )} */}
                   <span className="text-[10px]">{t}</span>
                 </button>
               ))}
@@ -198,14 +198,14 @@ export default function AdminCommunicationsPage() {
             >
               <option value="ALL">All Platform Users (Patients, Doctors &amp; Partners)</option>
               <option value="PATIENT">Patients Portal Only</option>
-              <option value="DOCTOR">Doctors, Therapists &amp; Locums Only</option>
+              <option value="DOCTOR">Doctors &amp; Therapists Only</option>
               <option value="PARTNER">Partner Pharmacies &amp; Diagnostic Labs Only</option>
             </select>
           </div>
 
           <div>
             <label className="block font-semibold text-[#080331] mb-1">
-              Headline / Subject *
+              Headline / Subject <span className="text-[#ff3b3b]">*</span>
             </label>
             <input
               type="text"
@@ -218,7 +218,7 @@ export default function AdminCommunicationsPage() {
           </div>
 
           <div>
-            <label className="block font-semibold text-[#080331] mb-1">Message Body *</label>
+            <label className="block font-semibold text-[#080331] mb-1">Message Body <span className="text-[#ff3b3b]">*</span></label>
             <textarea
               rows={5}
               required
