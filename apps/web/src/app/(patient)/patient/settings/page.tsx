@@ -665,7 +665,7 @@ export default function PatientSettingsPage() {
                   type="button"
                   disabled={updatePrefsMutation.isPending}
                   onClick={handleSaveNotifications}
-                  className="px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f3e17] transition disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold hover:bg-brightness-110 transition disabled:opacity-50"
                 >
                   {updatePrefsMutation.isPending ? 'Saving...' : 'Save Notification Preferences'}
                 </button>
@@ -829,7 +829,7 @@ export default function PatientSettingsPage() {
                   <button
                     type="submit"
                     disabled={submittingTicket}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f3e17] transition disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold hover:bg-brightness-110 transition disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{submittingTicket ? 'Submitting...' : 'Submit Support Request'}</span>
@@ -1039,7 +1039,7 @@ export default function PatientSettingsPage() {
 
                       <div>
                         <label className="block font-semibold text-[#080331] mb-1">
-                          6-Digit Email Security OTP
+                          6-Digit Security OTP
                         </label>
                         <input
                           type="text"

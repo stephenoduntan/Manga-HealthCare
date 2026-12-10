@@ -245,7 +245,7 @@ export function PatientConsentForm({
             disabled={!canAgree}
             className={`px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider transition ${
               canAgree
-                ? 'bg-[#0a3922] text-white hover:bg-[#0f3e17] shadow-xs'
+                ? 'bg-[#ff643b] text-white hover:brightness-110 shadow-xs'
                 : 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
             }`}
           >

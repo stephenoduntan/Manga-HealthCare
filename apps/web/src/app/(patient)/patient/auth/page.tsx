@@ -302,7 +302,7 @@ export default function PatientAuthPage() {
               className="w-full bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-[0_8px_20px_rgba(255,100,59,0.25)] disabled:opacity-50"
             >
               {isSubmitting
-                ? 'Checking Account & Sending OTP...'
+                ? 'Signing in...'
                 : flow === 'SIGNUP'
                 ? 'Continue & Verify Email'
                 : 'Sign-In'}
@@ -348,7 +348,7 @@ export default function PatientAuthPage() {
             </div>
 
             {verifiedPatientId && (
-              <div className="p-4 rounded-2xl bg-[#ebf0f8] border border-[#4865ff]/30 flex items-center gap-3 text-xs text-[#080331]">
+              <div className="p-4 rounded-lg bg-[#ebf0f8] border border-[#4865ff]/30 flex items-center gap-3 text-xs text-[#080331]">
                 <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
                 <span>
                   Authenticated as <strong>{verifiedPatientId}</strong>. Entering Patient Dashboard...
@@ -374,7 +374,7 @@ export default function PatientAuthPage() {
                 disabled={isSubmitting}
                 className="flex-1 bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <span>{isSubmitting ? 'Verifying Code...' : 'Verify & Open Dashboard'}</span>
+                <span>{isSubmitting ? 'Verifying Code...' : 'Verify'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
