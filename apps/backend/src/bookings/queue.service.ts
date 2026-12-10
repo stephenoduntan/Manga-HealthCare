@@ -1,5 +1,5 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
-import { BookingStatus, Role } from '@prisma/client';
+import { BookingStatus, Role, VerificationStatus } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { RedisService } from '../common/redis/redis.service';
 
@@ -114,59 +114,93 @@ export class QueueService {
     return nextPatient;
   }
 
+  private buildQueueMetrics(
+    rawItems: Array<{
+      booking_id: string;
+      patient_id: string;
+      patient_name: string;
+      patient_phone: string;
+      chief_complaint: string;
+      enqueued_at: string;
+      priority: number;
+    }>,
+    onlineCliniciansCount?: number,
+  ) {
+    const length = rawItems.length;
+    const nowMs = Date.now();
+    const waitSamples = rawItems
+      .map((item) => {
+        const ts = item?.enqueued_at ? new Date(item.enqueued_at).getTime() : NaN;
+        return Number.isFinite(ts) ? Math.max(0, Math.round((nowMs - ts) / 1000)) : null;
+      })
+      .filter((v): v is number => v !== null);
+    const averageWaitSeconds =
+      waitSamples.length > 0
+        ? Math.round(waitSamples.reduce((sum, s) => sum + s, 0) / waitSamples.length)
+        : 0;
+    const estimatedWaitMinutes =
+      length === 0 ? 0 : Math.max(Math.round(averageWaitSeconds / 60), length * 4);
+
+    return {
+      queue_length: length,
+      estimated_wait_minutes: estimatedWaitMinutes,
+      average_wait_seconds: averageWaitSeconds,
+      ...(typeof onlineCliniciansCount === 'number'
+        ? { online_clinicians_count: onlineCliniciansCount }
+        : {}),
+      is_surge: length > 3 || estimatedWaitMinutes > 7,
+      active_surge_alert: this.activeSurgeAlert,
+      items: rawItems.map((item, index) => ({
+        ...item,
+        current_position: index + 1,
+      })),
+      server_timestamp: new Date().toISOString(),
+    };
+  }
+
   /**
-   * Current queue status (synced in real time with Postgres IN_QUEUE bookings matching Admin Live Ops)
+   * Current queue status (exact liveOps computation shared with Admin Dashboard)
    */
   async getQueueStatus() {
     if (this.prisma?.isConnected) {
       try {
-        const inQueueBookings = await this.prisma.booking.findMany({
-          where: {
-            status: BookingStatus.IN_QUEUE,
-            patient: { role: Role.PATIENT },
-          },
-          include: {
-            patient: { select: { id: true, public_id: true, name: true, phone: true } },
-          },
-          orderBy: { created_at: 'asc' },
-        });
-        const length = inQueueBookings.length;
-        const estimatedWait = length * 4;
-        return {
-          queue_length: length,
-          estimated_wait_minutes: estimatedWait,
-          is_surge: length > 3 || estimatedWait > 7,
-          active_surge_alert: this.activeSurgeAlert,
-          items: inQueueBookings.map((b, index) => ({
-            booking_id: b.id,
-            patient_id: b.patient?.public_id || b.patient_id,
-            patient_name: b.patient?.name || 'Patient',
-            patient_phone: b.patient?.phone || '',
-            chief_complaint: 'Instant Consultation Queue',
-            enqueued_at: b.created_at.toISOString(),
-            priority: 1,
-            current_position: index + 1,
-          })),
-        };
+        const [inQueueBookings, onlineCliniciansCount] = await Promise.all([
+          this.prisma.booking.findMany({
+            where: {
+              status: BookingStatus.IN_QUEUE,
+              patient: { role: Role.PATIENT },
+            },
+            include: {
+              patient: { select: { id: true, public_id: true, name: true, phone: true } },
+            },
+            orderBy: { created_at: 'asc' },
+          }),
+          this.prisma.doctorProfile.count({
+            where: {
+              is_online: true,
+              verification_status: VerificationStatus.VERIFIED,
+            },
+          }),
+        ]);
+
+        const mapped = inQueueBookings.map((b) => ({
+          booking_id: b.id,
+          patient_id: b.patient?.public_id || b.patient_id,
+          patient_name: b.patient?.name || 'Patient',
+          patient_phone: b.patient?.phone || '',
+          chief_complaint: 'Instant Consultation Queue',
+          enqueued_at: b.created_at.toISOString(),
+          priority: 1,
+        }));
+
+        return this.buildQueueMetrics(mapped, onlineCliniciansCount);
       } catch (err: any) {
         this.logger.warn(`Queue DB query fallback to Redis: ${err?.message}`);
       }
     }
 
     const items = await this.redis.getQueue(this.QUEUE_KEY);
-    const length = items.length;
-    const estimatedWait = length * 4;
-
-    return {
-      queue_length: length,
-      estimated_wait_minutes: estimatedWait,
-      is_surge: length > 3 || estimatedWait > 7,
-      active_surge_alert: this.activeSurgeAlert,
-      items: items.map((item, index) => ({
-        ...item,
-        current_position: index + 1,
-      })),
-    };
+    return this.buildQueueMetrics(items);
   }
 
   /**

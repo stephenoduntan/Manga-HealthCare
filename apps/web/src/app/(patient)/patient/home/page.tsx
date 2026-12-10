@@ -72,6 +72,10 @@ export default function PatientHomePage() {
   const onlineDoctorsCount = verifiedDoctors.filter(
     (d: any) => d?.is_online || d?.doctor_profile?.is_online,
   ).length;
+  const liveOnlineDoctorsCount =
+    typeof queueStatus?.online_clinicians_count === 'number'
+      ? queueStatus.online_clinicians_count
+      : onlineDoctorsCount;
   const matchedAdminLocation = Array.isArray(locData?.locations)
     ? locData.locations.find(
         (l) => l.state.toLowerCase() === (location.state || 'Lagos').toLowerCase(),
@@ -119,7 +123,7 @@ export default function PatientHomePage() {
       </div>
 
       {/* Live Admin Announcements & Alerts */}
-      {Array.isArray(announcements) && announcements.length > 0 && (
+      {/* {Array.isArray(announcements) && announcements.length > 0 && (
         <div className="space-y-2">
           {announcements.slice(0, 2).map((item: any) => (
             <div
@@ -142,7 +146,7 @@ export default function PatientHomePage() {
             </div>
           ))}
         </div>
-      )}
+      )} */}
 
       {/* Upcoming Appointment Banner (Real API Data) */}
       {dashboardLoading ? (
@@ -212,7 +216,7 @@ export default function PatientHomePage() {
             <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider text-[#d2f2e3]">
               <span className="w-2 h-2 rounded-full bg-[#31ce01]" />
               <span>
-                Instant Lobby Active • {onlineDoctorsCount} Online •{' '}
+                Instant Lobby Active • {liveOnlineDoctorsCount} Online •{' '}
                 {queueStatus?.queue_length ?? 0} Waiting • ~{queueStatus?.estimated_wait_minutes ?? 0} min wait
               </span>
             </div>

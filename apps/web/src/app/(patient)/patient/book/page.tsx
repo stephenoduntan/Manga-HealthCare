@@ -446,7 +446,11 @@ export default function PatientBookPage() {
             <TalkToDoctorLobbyCard
               queuePosition={(queueStatus?.queue_length || 0) + 1}
               estimatedWaitMinutes={queueStatus?.estimated_wait_minutes ?? 0}
-              doctorsOnline={onlineDoctorsCount}
+              doctorsOnline={
+                typeof queueStatus?.online_clinicians_count === 'number'
+                  ? queueStatus.online_clinicians_count
+                  : onlineDoctorsCount
+              }
               onJoinQueue={() => setStep(3)}
               onScheduleSlot={() => setConsultationMode('SCHEDULED')}
             />
