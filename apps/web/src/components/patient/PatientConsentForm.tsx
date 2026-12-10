@@ -100,7 +100,7 @@ export function PatientConsentForm({
       )}
 
       {/* Verbatim NDPR Consent Statement */}
-      <div className="p-5 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3 text-xs text-[#222326] leading-relaxed">
+      <div className="p-5 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3 text-xs text-[#222326] leading-relaxed">
         <div className="flex items-center gap-2 text-[#080331]">
           <ShieldCheck className="w-4 h-4 text-[#0a3922] shrink-0" />
           <h3 className="font-serif text-lg text-[#080331] font-normal">

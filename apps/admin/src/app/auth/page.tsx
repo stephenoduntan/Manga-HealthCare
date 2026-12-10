@@ -225,7 +225,7 @@ export default function AdminAuthPage() {
         </p>
       </div>
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.08)] space-y-5">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.08)] space-y-5">
         {errorMessage && (
           <div className="p-3.5 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 flex items-start gap-2.5 text-xs text-[#080331]">
             <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0 mt-0.5" />

@@ -218,8 +218,8 @@ export function PatientEmergencyScreening({
           {isSubmitting
             ? 'Evaluating Safety...'
             : selectedCodes.length > 0
-            ? 'Evaluate Symptoms (Emergency Halt)'
-            : 'I Confirm No Red Flags — Proceed'}
+            ? 'Evaluate Symptoms'
+            : 'Proceed'}
         </button>
       </div>
     </div>
@@ -318,7 +318,7 @@ export function EmergencyTriageHaltModal({
         </div>
 
         {flaggedCodes.length > 0 && (
-          <div className="bg-white/90 rounded-2xl p-4 border border-[#ff643b]/25 space-y-2">
+          <div className="bg-white/90 rounded-lg p-4 border border-[#ff643b]/25 space-y-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#ff643b] block">
               Flagged Emergency Red-Flag Symptoms
             </span>
@@ -342,7 +342,7 @@ export function EmergencyTriageHaltModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <a
             href={`tel:${resolvedEmergency.emergencyNumber}`}
-            className="bg-[#ff643b] text-white p-4 sm:p-5 rounded-2xl flex items-center justify-between shadow-[0_8px_20px_rgba(255,100,59,0.3)] hover:brightness-105 transition"
+            className="bg-[#ff643b] text-white p-4 sm:p-5 rounded-lg flex items-center justify-between shadow-[0_8px_20px_rgba(255,100,59,0.3)] hover:brightness-105 transition"
           >
             <div>
               <span className="text-[10px] uppercase font-semibold text-white/90 block">
@@ -359,7 +359,7 @@ export function EmergencyTriageHaltModal({
 
           <a
             href={`tel:${resolvedEmergency.ambulanceNumber}`}
-            className="bg-[#0a3922] text-white p-4 sm:p-5 rounded-2xl flex items-center justify-between shadow-md hover:brightness-110 transition"
+            className="bg-[#0a3922] text-white p-4 sm:p-5 rounded-lg flex items-center justify-between shadow-md hover:brightness-110 transition"
           >
             <div>
               <span className="text-[10px] uppercase font-semibold text-[#cfe7d3] block">
@@ -376,7 +376,7 @@ export function EmergencyTriageHaltModal({
         </div>
 
         {/* Nearest Emergency Units */}
-        <div className="bg-white/90 rounded-2xl p-4 border border-[#ff643b]/20 space-y-2.5">
+        <div className="bg-white/90 rounded-lg p-4 border border-[#ff643b]/20 space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#080331] uppercase tracking-wider">
             <MapPin className="w-4 h-4 text-[#ff643b]" />
             <span>Proceed to Nearest Emergency Unit ({resolvedEmergency.stateName})</span>
@@ -402,7 +402,7 @@ export function EmergencyTriageHaltModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#ff643b]/20">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <button
             type="button"
             onClick={onClose}

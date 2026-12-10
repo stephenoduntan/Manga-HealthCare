@@ -202,7 +202,7 @@ export default function DoctorAuthPage() {
         </p>
       </div>
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.08)] space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.08)] space-y-6">
         <div className="grid grid-cols-2 gap-2 bg-[#f8f3eb] p-1 rounded-2xl border border-neutral-200">
           <button
             type="button"

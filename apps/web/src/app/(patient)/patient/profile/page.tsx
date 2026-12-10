@@ -521,8 +521,8 @@ export default function PatientProfileWizardPage() {
   return (
     <div className="space-y-6 pb-10">
       {/* Header + Completion Bar */}
-      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="space-y-4">
+        <div className="flex flex-col items-start justify-between gap-8">
           <div>
             {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
               Patient Health Profile • {data?.public_id || 'Verified Account'}
@@ -1275,7 +1275,7 @@ export default function PatientProfileWizardPage() {
             <button
               type="submit"
               disabled={updateProfile.isPending}
-              className="bg-[#0a3922] text-white px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition shadow-xs disabled:opacity-60"
+              className="bg-[#ff643b] text-white px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-xs disabled:opacity-60"
             >
               {updateProfile.isPending ? 'Saving Bio-Data...' : 'Save Bio-Data'}
             </button>
