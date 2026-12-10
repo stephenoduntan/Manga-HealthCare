@@ -7,7 +7,6 @@ import {
   Calendar,
   FileText,
   Home,
-  PhoneCall,
   Stethoscope,
   User,
 } from 'lucide-react';
@@ -18,9 +17,11 @@ import {
   StoredAuthUser,
 } from '@/lib/api-client';
 import { usePortalPreferences } from '@/components/AppProviders';
+import { PatientNotificationsBell } from '@/components/patient/PatientNotificationsBell';
 import {
   runPortalGlobalSearch,
   submitPortalSupportTicket,
+  useServiceLocations,
 } from '@/hooks/use-portal-queries';
 
 const PUBLIC_OR_AUTH_PATIENT_ROUTES = new Set(['/patient', '/patient/auth']);
@@ -31,6 +32,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
   const { theme, toggleTheme, location, updateLocation } = usePortalPreferences();
   const [user, setUser] = useState<StoredAuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const { data: locData } = useServiceLocations(true);
 
   useEffect(() => {
     const sync = () => {
@@ -99,6 +101,8 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
       settingsHref="/patient/settings"
       location={location}
       onLocationChange={updateLocation}
+      availableLocations={locData?.locations}
+      generalEmergencyFallback={locData?.general_emergency}
       theme={theme}
       onThemeToggle={toggleTheme}
       onSearch={runPortalGlobalSearch}
@@ -113,13 +117,9 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
       navItems={[
         { label: 'Dashboard', href: '/patient/home', icon: <Home className="w-4 h-4" /> },
         {
-          label: 'Safety Triage & Queue',
-          href: '/patient/triage',
-          icon: <PhoneCall className="w-4 h-4" />,
-        },
-        {
           label: 'Book Consultation',
           href: '/patient/book',
+          aliases: ['/patient/triage'],
           icon: <Calendar className="w-4 h-4" />,
         },
         {
@@ -134,14 +134,17 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
         },
       ]}
       headerExtras={
-        <button
-          type="button"
-          onClick={() => router.push('/patient/triage')}
-          className="hidden md:inline-flex items-center gap-1.5 bg-[#ff643b] text-white px-4 py-1.5 rounded-full text-xs font-semibold hover:brightness-105 transition"
-        >
-          <Stethoscope className="w-3.5 h-3.5" />
-          <span>Talk to Doctor</span>
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={() => router.push('/patient/book')}
+            className="hidden md:inline-flex items-center gap-1.5 bg-[#ff643b] text-white px-4 py-1.5 rounded-full text-xs font-semibold hover:brightness-105 transition"
+          >
+            <Stethoscope className="w-3.5 h-3.5" />
+            <span>Talk to Doctor</span>
+          </button>
+          <PatientNotificationsBell enabled={Boolean(user)} />
+        </>
       }
       footerLinks={[
         { label: 'NDPR Privacy', href: '/legal/ndpr-privacy' },

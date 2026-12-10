@@ -233,6 +233,8 @@ export default function PatientBookPage() {
         provider: 'PAYSTACK',
         channel: paymentMethod === 'TRANSFER' ? 'BANK_TRANSFER' : paymentMethod,
         is_followup: isFollowUp,
+        callback_url:
+          typeof window !== 'undefined' ? `${window.location.origin}/patient/book` : undefined,
       }),
     });
 
@@ -265,7 +267,7 @@ export default function PatientBookPage() {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
             {step === 1
@@ -418,7 +420,7 @@ export default function PatientBookPage() {
           </div>
 
           {specialty === 'GENERAL' && (
-            <div className="flex items-center gap-4 bg-white p-2 rounded-2xl border border-neutral-200">
+            <div className="flex items-center gap-4 bg-white p-2 rounded-lg border border-neutral-200">
               <button
                 type="button"
                 onClick={() => setConsultationMode('INSTANT')}
@@ -443,7 +445,7 @@ export default function PatientBookPage() {
           {specialty === 'GENERAL' && consultationMode === 'INSTANT' ? (
             <TalkToDoctorLobbyCard
               queuePosition={(queueStatus?.queue_length || 0) + 1}
-              estimatedWaitMinutes={Math.max(4, queueStatus?.estimated_wait_minutes || 4)}
+              estimatedWaitMinutes={queueStatus?.estimated_wait_minutes ?? 0}
               doctorsOnline={onlineDoctorsCount}
               onJoinQueue={() => setStep(3)}
               onScheduleSlot={() => setConsultationMode('SCHEDULED')}
@@ -594,7 +596,7 @@ export default function PatientBookPage() {
           </div>
 
           {!hasConsented && (
-            <div className="p-5 sm:p-6 rounded-2xl bg-[#ffede8]/65 border-2 border-[#ff643b]/40 space-y-4">
+            <div className="p-5 sm:p-6 rounded-lg bg-[#ffede8]/65 border-2 border-[#ff643b]/40 space-y-4">
               <div className="flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-[#ff643b] shrink-0 mt-0.5" />
                 <div>
@@ -612,7 +614,7 @@ export default function PatientBookPage() {
               </div>
 
               <PatientConsentForm
-                agreeLabel="I Agree & Unlock Checkout"
+                agreeLabel="I Agree"
                 onConsented={() => {
                   setLocalConsented(true);
                   setBookingError(null);

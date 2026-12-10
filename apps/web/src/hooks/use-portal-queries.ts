@@ -74,7 +74,8 @@ export function useQueueStatus(enabled = true) {
   return useQuery({
     queryKey: ['bookings', 'queue-status'],
     enabled,
-    refetchInterval: 15_000,
+    staleTime: 5_000,
+    refetchInterval: 10_000,
     queryFn: async () => {
       const res = await authorizedApiFetch('/api/v1/bookings/queue/status');
       if (!res.ok) return { queue_length: 0, estimated_wait_minutes: 0, is_surge: false, items: [] };

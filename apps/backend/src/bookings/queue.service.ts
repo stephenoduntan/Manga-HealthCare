@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { BookingStatus, Role } from '@prisma/client';
+import { PrismaService } from '../common/prisma/prisma.service';
 import { RedisService } from '../common/redis/redis.service';
 
 export interface QueueEntry {
@@ -27,7 +29,10 @@ export class QueueService {
   private activeSurgeAlert: SurgeAlert | null = null;
   private surgeHistory: SurgeAlert[] = [];
 
-  constructor(private redis: RedisService) {}
+  constructor(
+    private redis: RedisService,
+    @Optional() private readonly prisma?: PrismaService,
+  ) {}
 
   /**
    * Enqueues patient for "Talk to Doctor Now" instant lobby
@@ -110,9 +115,44 @@ export class QueueService {
   }
 
   /**
-   * Current queue status
+   * Current queue status (synced in real time with Postgres IN_QUEUE bookings matching Admin Live Ops)
    */
   async getQueueStatus() {
+    if (this.prisma?.isConnected) {
+      try {
+        const inQueueBookings = await this.prisma.booking.findMany({
+          where: {
+            status: BookingStatus.IN_QUEUE,
+            patient: { role: Role.PATIENT },
+          },
+          include: {
+            patient: { select: { id: true, public_id: true, name: true, phone: true } },
+          },
+          orderBy: { created_at: 'asc' },
+        });
+        const length = inQueueBookings.length;
+        const estimatedWait = length * 4;
+        return {
+          queue_length: length,
+          estimated_wait_minutes: estimatedWait,
+          is_surge: length > 3 || estimatedWait > 7,
+          active_surge_alert: this.activeSurgeAlert,
+          items: inQueueBookings.map((b, index) => ({
+            booking_id: b.id,
+            patient_id: b.patient?.public_id || b.patient_id,
+            patient_name: b.patient?.name || 'Patient',
+            patient_phone: b.patient?.phone || '',
+            chief_complaint: 'Instant Consultation Queue',
+            enqueued_at: b.created_at.toISOString(),
+            priority: 1,
+            current_position: index + 1,
+          })),
+        };
+      } catch (err: any) {
+        this.logger.warn(`Queue DB query fallback to Redis: ${err?.message}`);
+      }
+    }
+
     const items = await this.redis.getQueue(this.QUEUE_KEY);
     const length = items.length;
     const estimatedWait = length * 4;

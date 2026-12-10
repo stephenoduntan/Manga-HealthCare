@@ -100,14 +100,14 @@ export default function PatientHomePage() {
           <span className="text-xs font-semibold text-[#0f3e17]">
             Welcome, {patientName} {patientId ? `(${patientId})` : ''}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#080331] bg-white px-3 py-1 rounded-full border border-[#efeeeb]">
+          {/* <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#080331] bg-white px-3 py-1 rounded-full border border-[#efeeeb]">
             <MapPin className="w-3 h-3 text-[#ff643b]" />
             <span>
               {location.city}, {matchedAdminLocation?.state || location.state} • Emergency:{' '}
               <strong className="font-mono">{activeEmergencyLine}</strong> / Amb:{' '}
               <strong className="font-mono">{activeAmbulanceLine}</strong>
             </span>
-          </span>
+          </span> */}
         </div>
         <button
           type="button"
@@ -228,7 +228,7 @@ export default function PatientHomePage() {
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/patient/triage"
+              href="/patient/book"
               className="bg-[#ff643b] text-white px-7 py-4 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-[0_8px_20px_rgba(255,100,59,0.3)] inline-flex items-center gap-2 active:scale-95"
             >
               <PhoneCall className="w-4 h-4" />
@@ -252,7 +252,7 @@ export default function PatientHomePage() {
 
           <div className="space-y-3">
             <Link
-              href="/patient/triage"
+              href="/patient/book"
               className="w-full bg-[#f8f3eb] hover:bg-[#e1f4df]/60 text-[#080331] border border-[#080331]/20 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider transition flex items-center justify-center gap-2"
             >
               <Calendar className="w-4 h-4 text-[#0f3e17]" />
@@ -343,7 +343,7 @@ export default function PatientHomePage() {
                     </p>
                   </div>
                   <Link
-                    href="/patient/triage"
+                    href="/patient/book"
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0a3922] hover:underline"
                   >
                     <span>Book Follow-Up Visit</span>

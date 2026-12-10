@@ -58,6 +58,16 @@ export interface PortalAppShellProps {
   showEmergencyBar?: boolean;
   showLocationPicker?: boolean;
   showHelpButton?: boolean;
+  availableLocations?: Array<{
+    state: string;
+    cities: string[];
+    effective_emergency_number?: string;
+    effective_ambulance_number?: string;
+  }>;
+  generalEmergencyFallback?: {
+    emergency_number?: string;
+    ambulance_number?: string;
+  };
   emergencyBarMessage?: string;
   breadcrumbs?: PortalBreadcrumb[];
   headerExtras?: React.ReactNode;
@@ -85,6 +95,8 @@ export function PortalAppShell({
   showEmergencyBar = false,
   showLocationPicker = true,
   showHelpButton = true,
+  availableLocations,
+  generalEmergencyFallback,
   emergencyBarMessage,
   breadcrumbs,
   headerExtras,
@@ -115,10 +127,37 @@ export function PortalAppShell({
   const [ticketStatus, setTicketStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [ticketSubmitting, setTicketSubmitting] = useState(false);
 
-  const hotline = useMemo(
-    () => getEmergencyHotlineForState(location.state),
-    [location.state],
-  );
+  const locationOptions = useMemo(() => {
+    if (Array.isArray(availableLocations) && availableLocations.length > 0) {
+      return availableLocations.map((l) => ({
+        state: l.state,
+        cities: Array.isArray(l.cities) && l.cities.length > 0 ? l.cities : [l.state],
+        effective_emergency_number: l.effective_emergency_number,
+        effective_ambulance_number: l.effective_ambulance_number,
+      }));
+    }
+    return NIGERIA_LOCATIONS.map((l) => ({
+      state: l.state,
+      cities: [...l.cities],
+      effective_emergency_number: undefined,
+      effective_ambulance_number: undefined,
+    }));
+  }, [availableLocations]);
+
+  const hotline = useMemo(() => {
+    const base = getEmergencyHotlineForState(location.state);
+    const matched = locationOptions.find(
+      (l) => l.state.toLowerCase() === (location.state || 'Lagos').toLowerCase(),
+    );
+    const fallbackEmerg = generalEmergencyFallback?.emergency_number || base.primary;
+    const fallbackAmb = generalEmergencyFallback?.ambulance_number || base.secondaryNumber;
+    return {
+      ...base,
+      state: matched?.state || base.state,
+      primary: matched?.effective_emergency_number || fallbackEmerg,
+      secondaryNumber: matched?.effective_ambulance_number || fallbackAmb,
+    };
+  }, [location.state, locationOptions, generalEmergencyFallback]);
 
   useEffect(() => {
     setDraftState(location.state || 'Lagos');
@@ -182,11 +221,11 @@ export function PortalAppShell({
   }, [user.name]);
 
   const selectedStateCities = useMemo(() => {
-    const found = NIGERIA_LOCATIONS.find(
+    const found = locationOptions.find(
       (l) => l.state.toLowerCase() === draftState.toLowerCase(),
     );
     return found?.cities || [draftState];
-  }, [draftState]);
+  }, [draftState, locationOptions]);
 
   const handleSaveLocation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -603,12 +642,12 @@ export function PortalAppShell({
                         onChange={(e) => {
                           const nextState = e.target.value;
                           setDraftState(nextState);
-                          const match = NIGERIA_LOCATIONS.find((l) => l.state === nextState);
+                          const match = locationOptions.find((l) => l.state === nextState);
                           setDraftCity(match?.cities[0] || nextState);
                         }}
                         className="w-full text-xs rounded-xl border border-[var(--border-mist)] px-3 py-2"
                       >
-                        {NIGERIA_LOCATIONS.map((loc) => (
+                        {locationOptions.map((loc) => (
                           <option key={loc.state} value={loc.state}>
                             {loc.state}
                           </option>

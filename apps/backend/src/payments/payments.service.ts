@@ -152,6 +152,7 @@ export class PaymentsService {
         amountNaira: feeSplit.total_amount,
         reference,
         channels: dto.channel ? [normalizedChannel] : ['card', 'bank_transfer', 'ussd'],
+        callbackUrl: dto.callback_url,
         metadata: { booking_id: dto.booking_id, is_followup: dto.is_followup ?? feeSplit.is_followup },
       });
       checkoutUrl = psInit.authorization_url;

@@ -22,6 +22,7 @@ export class PaystackAdapter {
     amountNaira: number;
     reference: string;
     channels?: Array<'card' | 'bank_transfer' | 'ussd'>;
+    callbackUrl?: string;
     metadata?: Record<string, unknown>;
   }): Promise<{ authorization_url: string; access_code: string; reference: string; live: boolean }> {
     const secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY');
@@ -46,6 +47,7 @@ export class PaystackAdapter {
           amount: Math.round(params.amountNaira * 100), // Kobo
           reference: params.reference,
           channels: params.channels || ['card', 'bank_transfer', 'ussd'],
+          ...(params.callbackUrl ? { callback_url: params.callbackUrl } : {}),
           metadata: params.metadata,
         }),
       });
