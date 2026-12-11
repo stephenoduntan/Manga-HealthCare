@@ -17,6 +17,7 @@ import {
   StoredAuthUser,
 } from '@/lib/api-client';
 import { usePortalPreferences } from '@/components/AppProviders';
+import { DoctorNotificationsBell } from '@/components/doctor/DoctorNotificationsBell';
 import {
   runPortalGlobalSearch,
   submitPortalSupportTicket,
@@ -59,7 +60,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
     return <MarketingPageShell activeSurface="doctor">{children}</MarketingPageShell>;
   }
 
-  if (pathname === '/doctor/auth') {
+  if (pathname === '/doctor/auth' || pathname.startsWith('/doctor/onboarding')) {
     return (
       <div className="min-h-screen bg-[var(--surface-canvas)] flex flex-col pb-16">
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
@@ -111,10 +112,11 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
       activePath={pathname}
       onNavigate={(href) => router.push(href)}
       onLogout={handleLogout}
-      profileHref="/doctor/onboarding"
+      profileHref="/doctor/profile"
       settingsHref="/doctor/settings"
       location={location}
       onLocationChange={updateLocation}
+      showLocationPicker={false}
       theme={theme}
       onThemeToggle={toggleTheme}
       onSearch={runPortalGlobalSearch}
@@ -150,15 +152,18 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
         },
       ]}
       headerExtras={
-        <span
-          className={`hidden md:inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border ${
-            verStatus === 'VERIFIED'
-              ? 'bg-[var(--surface-keylime)] text-[var(--ink-forest)] border-[#b1dbb8]'
-              : 'bg-[var(--surface-peach-wash)] text-[#ff643b] border-[#ff643b]/40'
-          }`}
-        >
-          MDCN: {verStatus}
-        </span>
+        <>
+          <span
+            className={`hidden md:inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border ${
+              verStatus === 'VERIFIED'
+                ? 'bg-[var(--surface-keylime)] text-[var(--ink-forest)] border-[#b1dbb8]'
+                : 'bg-[var(--surface-peach-wash)] text-[#ff643b] border-[#ff643b]/40'
+            }`}
+          >
+            MDCN: {verStatus}
+          </span>
+          <DoctorNotificationsBell enabled={Boolean(user)} />
+        </>
       }
       footerLinks={[
         { label: 'Clinician Compliance', href: '/legal/clinician-compliance' },

@@ -52,6 +52,7 @@ export class DoctorsService {
         include: { doctor_profile: true },
       });
       if (user) {
+        const sched = (user.doctor_profile?.availability_schedule as any) || null;
         return {
           id: user.id,
           public_id: user.public_id,
@@ -59,9 +60,14 @@ export class DoctorsService {
           name: user.name,
           email: user.email,
           phone: user.phone,
+          gender: user.gender || null,
+          ndpr_consent: user.ndpr_consent,
+          telemedicine_consent: user.telemedicine_consent,
+          consent_accepted_at: user.consent_accepted_at,
           onboarding_tour_completed: user.onboarding_tour_completed,
           verification_status:
             user.doctor_profile?.verification_status || VerificationStatus.PENDING,
+          payout_account: sched?.payout_account || null,
           doctor_profile: user.doctor_profile,
         };
       }
@@ -135,6 +141,11 @@ export class DoctorsService {
       license_document_url?: string;
       availability_days?: string[];
       shift_hours?: string;
+      payout_account?: {
+        bank_name?: string;
+        account_number?: string;
+        account_name?: string;
+      };
       is_locum?: boolean;
     },
   ) {
@@ -145,10 +156,19 @@ export class DoctorsService {
     }
 
     const schedulePayload =
-      body.availability_days || body.shift_hours
+      body.availability_days || body.shift_hours || body.payout_account
         ? {
             days: body.availability_days || ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
             shift_hours: body.shift_hours || '09:00 AM - 05:00 PM (WAT)',
+            ...(body.payout_account
+              ? {
+                  payout_account: {
+                    bank_name: body.payout_account.bank_name?.trim() || '',
+                    account_number: body.payout_account.account_number?.trim() || '',
+                    account_name: body.payout_account.account_name?.trim() || '',
+                  },
+                }
+              : {}),
           }
         : undefined;
 
@@ -235,6 +255,112 @@ export class DoctorsService {
     };
   }
 
+  async updateMyProfile(
+    userId: string,
+    body: {
+      phone?: string;
+      gender?: string;
+      specialty?: string;
+      medical_degree_details?: string;
+      years_experience?: number;
+      bio?: string;
+      languages?: string[];
+      consultation_fee?: number;
+      followup_fee?: number;
+      availability_days?: string[];
+      shift_hours?: string;
+      payout_account?: {
+        bank_name?: string;
+        account_number?: string;
+        account_name?: string;
+      };
+    },
+  ) {
+    const cleanPhone = body.phone?.trim();
+    const cleanGender = body.gender?.trim();
+
+    if (this.prisma.isConnected) {
+      if (cleanPhone) {
+        const collision = await this.prisma.user.findFirst({
+          where: { phone: cleanPhone, id: { not: userId } },
+          select: { id: true },
+        });
+        if (collision) {
+          throw new BadRequestException('This phone number is already registered to another account.');
+        }
+      }
+
+      if (cleanPhone || cleanGender !== undefined) {
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: {
+            ...(cleanPhone ? { phone: cleanPhone } : {}),
+            ...(cleanGender !== undefined ? { gender: cleanGender || null } : {}),
+          },
+        });
+      }
+
+      const existing = await this.prisma.doctorProfile.findUnique({ where: { user_id: userId } });
+      if (existing) {
+        const prevSched = (existing.availability_schedule as any) || {};
+        const nextSchedule = {
+          days: body.availability_days || prevSched.days || ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+          shift_hours: body.shift_hours || prevSched.shift_hours || '09:00 AM - 05:00 PM (WAT)',
+          payout_account: body.payout_account
+            ? {
+                bank_name: body.payout_account.bank_name?.trim() || '',
+                account_number: body.payout_account.account_number?.trim() || '',
+                account_name: body.payout_account.account_name?.trim() || '',
+              }
+            : prevSched.payout_account,
+        };
+
+        await this.prisma.doctorProfile.update({
+          where: { user_id: userId },
+          data: {
+            ...(body.specialty?.trim() ? { specialty: body.specialty.trim() } : {}),
+            ...(body.medical_degree_details?.trim()
+              ? { medical_degree_details: body.medical_degree_details.trim() }
+              : {}),
+            ...(body.years_experience !== undefined
+              ? { years_experience: Number(body.years_experience) }
+              : {}),
+            ...(body.bio !== undefined ? { bio: body.bio?.trim() || null } : {}),
+            ...(Array.isArray(body.languages) && body.languages.length > 0
+              ? { languages: body.languages }
+              : {}),
+            ...(body.consultation_fee !== undefined
+              ? { consultation_fee: Number(body.consultation_fee) }
+              : {}),
+            ...(body.followup_fee !== undefined ? { followup_fee: Number(body.followup_fee) } : {}),
+            availability_schedule: nextSchedule,
+          },
+        });
+      }
+
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'DOCTOR_PROFILE_UPDATED',
+            target_record: `DOCTOR:${userId}`,
+          },
+        })
+        .catch(() => undefined);
+
+      return {
+        success: true,
+        profile: await this.getMyProfile(userId),
+        message: 'Clinician profile details updated.',
+      };
+    }
+
+    const mem = this.memoryOnboarding.get(userId) || {};
+    const next = { ...mem, ...body, updated_at: new Date().toISOString() };
+    this.memoryOnboarding.set(userId, next);
+    return { success: true, profile: next, message: 'Clinician profile details updated.' };
+  }
+
   async createSlot(doctorId: string, dto: CreateSlotDto) {
     return this.bookingsService.createSlot(doctorId, dto);
   }
@@ -301,6 +427,34 @@ export class DoctorsController {
     return this.doctorsService.getMyProfile(userId);
   }
 
+  @Patch('me/profile')
+  @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async updateMyProfile(
+    @CurrentUser('id') userId: string,
+    @Body()
+    body: {
+      phone?: string;
+      gender?: string;
+      specialty?: string;
+      medical_degree_details?: string;
+      years_experience?: number;
+      bio?: string;
+      languages?: string[];
+      consultation_fee?: number;
+      followup_fee?: number;
+      availability_days?: string[];
+      shift_hours?: string;
+      payout_account?: {
+        bank_name?: string;
+        account_number?: string;
+        account_name?: string;
+      };
+    },
+  ) {
+    return this.doctorsService.updateMyProfile(userId, body);
+  }
+
   @Post('onboarding/document')
   @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
   @UseInterceptors(FileInterceptor('document'))
@@ -332,6 +486,11 @@ export class DoctorsController {
       license_document_url?: string;
       availability_days?: string[];
       shift_hours?: string;
+      payout_account?: {
+        bank_name?: string;
+        account_number?: string;
+        account_name?: string;
+      };
       is_locum?: boolean;
     },
   ) {

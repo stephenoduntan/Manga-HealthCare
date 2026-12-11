@@ -90,11 +90,11 @@ export default function DoctorWorkspacePage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             MDCN Clinical Practice Portal
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-            Physician &amp; Locum Workspace
+            Clinician Workspace
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
             {doctorName} ({providerId || '—'} {mdcnNumber ? `• ${mdcnNumber}` : ''})
@@ -111,7 +111,7 @@ export default function DoctorWorkspacePage() {
                 : 'bg-[#ffede8] text-[#ff643b] border-[#ff643b]/40'
             }`}
           >
-            Verification:{' '}
+            {/* Verification:{' '} */}
             {verificationStatus === 'VERIFIED'
               ? 'Verified (Live)'
               : verificationStatus === 'REJECTED'
@@ -138,22 +138,30 @@ export default function DoctorWorkspacePage() {
         verificationStatus={verificationStatus}
       />
 
-      {/* Instant Lobby Queue (Live) */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-5">
+      {/* Instant Lobby Queue (Live — synced with Admin Live Ops) */}
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-100">
           <div>
-            <h2 className="font-serif text-2xl text-[#080331] font-normal">
-              Instant Lobby Patient Queue
-            </h2>
-            <p className="text-xs text-[#747679]">
-              Triage-cleared patients waiting for immediate video/audio claim.
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-serif text-2xl text-[#080331] font-normal">
+                Instant Lobby Patient Queue
+              </h2>
+              {verificationStatus === 'VERIFIED' && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#e1f4df] text-[#0f3e17] border border-[#b1dbb8]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#31ce01]" />
+                  {queueItems.length} Waiting • ~{queueData?.estimated_wait_minutes ?? 0} min wait
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[#747679] mt-0.5">
+              Live triage-cleared patients waiting in the Instant Consultation queue.
             </p>
           </div>
           {verificationStatus === 'VERIFIED' && (
             <button
               type="button"
               onClick={() => void refetchQueue()}
-              className="px-4 py-2 rounded-full border border-neutral-200 text-xs font-semibold inline-flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full border border-neutral-200 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#f8f3eb] transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${queueLoading ? 'animate-spin' : ''}`} />
               <span>Refresh Queue</span>
@@ -164,9 +172,9 @@ export default function DoctorWorkspacePage() {
         {verificationStatus !== 'VERIFIED' ? (
           <EmptyStateCard
             title="Live Queue Locked Pending MDCN Verification"
-            description="Once Operations verifies your MDCN credentials, live patients from the Instant Queue will unlock automatically."
-            actionLabel="Review Submitted Credentials"
-            actionHref="/doctor/onboarding/credentials"
+            description="Complete your onboarding profile and submit for Admin vetting. Once verified, live waiting patients will appear here automatically."
+            actionLabel="Open Onboarding Setup"
+            actionHref="/doctor/onboarding"
           />
         ) : queueLoading || profileLoading ? (
           <WarmSkeleton variant="table" count={2} />
@@ -174,41 +182,57 @@ export default function DoctorWorkspacePage() {
           <EmptyStateCard
             icon={<PhoneCall className="w-6 h-6" />}
             title="No patients waiting in the Instant Lobby"
-            description="Toggle On-Duty status or check your scheduled appointments below."
+            description="The live patient queue is currently empty. New instant-consultation bookings will stream here automatically."
           />
         ) : (
           <div className="space-y-3">
-            {queueItems.map((item: any) => (
-              <div
-                key={item.booking_id}
-                className="p-5 rounded-2xl bg-[#f8f3eb]/60 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <strong className="text-sm text-[#080331]">{item.patient_name}</strong>
-                    <span className="font-mono text-xs bg-white px-2 py-0.5 rounded border border-neutral-200">
-                      {item.patient_id}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#747679]">
-                    Chief Complaint: {item.chief_complaint || 'General Consultation'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleClaimEncounter(item.booking_id)}
-                  className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17]"
+            {queueItems.map((item: any, idx: number) => {
+              const waitedMins = item?.enqueued_at
+                ? Math.max(0, Math.round((Date.now() - new Date(item.enqueued_at).getTime()) / 60000))
+                : null;
+              return (
+                <div
+                  key={item.booking_id}
+                  className="p-5 rounded-xl bg-[#f8f3eb]/60 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
-                  Claim &amp; Start Consultation
-                </button>
-              </div>
-            ))}
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-bold text-[#0f3e17] bg-[#e1f4df] px-2 py-0.5 rounded-full">
+                        #{item.current_position || idx + 1}
+                      </span>
+                      <strong className="text-sm text-[#080331]">
+                        {item.patient_name || 'Patient'}
+                      </strong>
+                      <span className="font-mono text-xs bg-white px-2 py-0.5 rounded border border-neutral-200">
+                        {item.patient_id}
+                      </span>
+                      {waitedMins !== null && (
+                        <span className="text-[11px] text-[#747679]">
+                          Waiting {waitedMins} min • Queued{' '}
+                          {new Date(item.enqueued_at).toLocaleTimeString()}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#747679]">
+                      {item.chief_complaint || 'Instant Consultation Queue'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleClaimEncounter(item.booking_id)}
+                    className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] shrink-0"
+                  >
+                    Claim &amp; Start Consultation
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
 
       {/* Scheduled & Completed Encounters */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-5">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
           <h2 className="font-serif text-2xl text-[#080331] font-normal">
             Your Assigned Bookings &amp; Consultations
@@ -230,7 +254,7 @@ export default function DoctorWorkspacePage() {
             {[...activeBookings, ...completedEncounters].map((b: any) => (
               <div
                 key={b.id}
-                className="p-4 rounded-2xl bg-[#f8f3eb]/50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-4 rounded-lg bg-[#f8f3eb]/50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div>
                   <strong className="text-sm text-[#080331] block">

@@ -96,11 +96,29 @@ export function useDoctorProfile(enabled = true) {
   });
 }
 
+export function useUpdateDoctorProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Record<string, any>) => {
+      const res = await authorizedApiFetch('/api/v1/doctors/me/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to update clinician profile');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['doctor', 'profile'] });
+    },
+  });
+}
+
 export function useDoctorQueue(enabled = true) {
   return useQuery({
     queryKey: ['doctor', 'queue'],
     enabled,
-    refetchInterval: 15_000,
+    staleTime: 5_000,
+    refetchInterval: 10_000,
     queryFn: async () => {
       const res = await authorizedApiFetch('/api/v1/doctors/queue');
       if (!res.ok) throw new Error(res.errorMessage || 'Failed to load doctor queue');
