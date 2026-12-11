@@ -37,24 +37,68 @@ export class PaymentsService {
 
   /**
    * Calculates consultation fee (Standard vs. 14-day Follow-up) and commission split
+   * strictly using Admin-configured platform pricing when DB is connected.
    */
   async calculateFeeAndSplit(bookingId: string) {
     let booking: any = null;
     let doctorProfile: any = null;
+    let pricingConfig = {
+      general_consultation_fee: 10000,
+      general_followup_fee: 5000,
+      mental_health_consultation_fee: 15000,
+      mental_health_followup_fee: 7500,
+      platform_commission_percent: 20,
+    };
 
     if (this.prisma.isConnected) {
       try {
-        booking = await this.prisma.booking.findUnique({
-          where: { id: bookingId },
-          include: {
-            doctor: {
-              include: { doctor_profile: true },
+        const [bookingRow, latestPricing] = await Promise.all([
+          this.prisma.booking.findUnique({
+            where: { id: bookingId },
+            include: {
+              doctor: {
+                include: { doctor_profile: true },
+              },
+              patient: true,
             },
-            patient: true,
-          },
-        });
+          }),
+          this.prisma.auditLog
+            .findFirst({
+              where: { action: 'PLATFORM_PRICING_CONFIG_UPDATED' },
+              orderBy: { timestamp: 'desc' },
+            })
+            .catch(() => null),
+        ]);
+
+        booking = bookingRow;
         if (booking?.doctor?.doctor_profile) {
           doctorProfile = booking.doctor.doctor_profile;
+        }
+        if (latestPricing?.target_record) {
+          try {
+            const parsed = JSON.parse(latestPricing.target_record);
+            pricingConfig = {
+              general_consultation_fee:
+                Number(parsed.general_consultation_fee) || pricingConfig.general_consultation_fee,
+              general_followup_fee:
+                parsed.general_followup_fee !== undefined
+                  ? Number(parsed.general_followup_fee)
+                  : pricingConfig.general_followup_fee,
+              mental_health_consultation_fee:
+                Number(parsed.mental_health_consultation_fee) ||
+                pricingConfig.mental_health_consultation_fee,
+              mental_health_followup_fee:
+                parsed.mental_health_followup_fee !== undefined
+                  ? Number(parsed.mental_health_followup_fee)
+                  : pricingConfig.mental_health_followup_fee,
+              platform_commission_percent:
+                parsed.platform_commission_percent !== undefined
+                  ? Number(parsed.platform_commission_percent)
+                  : pricingConfig.platform_commission_percent,
+            };
+          } catch {
+            // keep default pricing config
+          }
         }
       } catch (err: any) {
         this.logger.warn(`Fee calculation fetch error: ${err?.message}`);
@@ -63,15 +107,43 @@ export class PaymentsService {
 
     const isFollowup = booking?.is_followup ?? false;
 
-    // Default Nigerian telemedicine consultation fees (NGN)
-    const standardFee = doctorProfile ? Number(doctorProfile.consultation_fee) : 15000.0;
-    const followupFee = doctorProfile ? Number(doctorProfile.followup_fee) : 7500.0;
+    if (!this.prisma.isConnected) {
+      const standardFee = doctorProfile ? Number(doctorProfile.consultation_fee) : 15000.0;
+      const followupFee = doctorProfile ? Number(doctorProfile.followup_fee) : 7500.0;
+      const totalAmount = isFollowup ? followupFee : standardFee;
+      const platformCommission = Math.round(totalAmount * 0.2 * 100) / 100;
+      const doctorAccruedFee = Math.round(totalAmount * 0.8 * 100) / 100;
+      return {
+        booking_id: bookingId,
+        doctor_id: booking?.doctor_id || null,
+        patient_email: booking?.patient?.email || null,
+        is_followup: isFollowup,
+        total_amount: totalAmount,
+        platform_commission: platformCommission,
+        doctor_accrued_fee: doctorAccruedFee,
+        platform_commission_percent: 20,
+      };
+    }
 
-    const totalAmount = isFollowup ? followupFee : standardFee;
+    const specialtyText = `${booking?.booking_type || ''} ${doctorProfile?.specialty || ''}`.toLowerCase();
+    const isMentalHealth =
+      booking?.booking_type === BookingType.THERAPY_MANDATORY_SLOT ||
+      specialtyText.includes('psych') ||
+      specialtyText.includes('counsel') ||
+      specialtyText.includes('therapy') ||
+      specialtyText.includes('mental');
 
-    // Platform commission split: 20% platform cut, 80% doctor cut
-    const platformCommission = Math.round(totalAmount * 0.2 * 100) / 100;
-    const doctorAccruedFee = Math.round(totalAmount * 0.8 * 100) / 100;
+    const totalAmount = isFollowup
+      ? isMentalHealth
+        ? pricingConfig.mental_health_followup_fee
+        : pricingConfig.general_followup_fee
+      : isMentalHealth
+      ? pricingConfig.mental_health_consultation_fee
+      : pricingConfig.general_consultation_fee;
+
+    const commissionRate = pricingConfig.platform_commission_percent / 100;
+    const platformCommission = Math.round(totalAmount * commissionRate * 100) / 100;
+    const doctorAccruedFee = Math.round((totalAmount - platformCommission) * 100) / 100;
 
     return {
       booking_id: bookingId,
@@ -81,6 +153,7 @@ export class PaymentsService {
       total_amount: totalAmount,
       platform_commission: platformCommission,
       doctor_accrued_fee: doctorAccruedFee,
+      platform_commission_percent: pricingConfig.platform_commission_percent,
     };
   }
 
@@ -189,6 +262,8 @@ export class PaymentsService {
         gross_consultation_fee: feeSplit.total_amount,
         platform_commission_20_percent: feeSplit.platform_commission,
         doctor_accrued_fee_80_percent: feeSplit.doctor_accrued_fee,
+        platform_commission_percent: feeSplit.platform_commission_percent ?? 20,
+        clinician_payout_percent: 100 - (feeSplit.platform_commission_percent ?? 20),
       },
     };
   }

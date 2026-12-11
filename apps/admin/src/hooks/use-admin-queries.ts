@@ -527,3 +527,38 @@ export function useUpdateAdminNotifications() {
     },
   });
 }
+
+export function useAdminPricingConfig() {
+  return useQuery({
+    queryKey: ['admin', 'pricing-config'],
+    queryFn: async () => {
+      const res = await adminApiFetch<any>('/api/v1/admin/pricing-config');
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load platform pricing settings');
+      return res.data;
+    },
+  });
+}
+
+export function useUpdateAdminPricingConfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      general_consultation_fee: number;
+      general_followup_fee: number;
+      mental_health_consultation_fee: number;
+      mental_health_followup_fee: number;
+      platform_commission_percent: number;
+    }) => {
+      const res = await adminApiFetch<any>('/api/v1/admin/pricing-config', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to save platform pricing settings');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'pricing-config'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'analytics'] });
+    },
+  });
+}

@@ -868,6 +868,48 @@ export class UsersService {
     };
   }
 
+  async getPlatformPricingConfig() {
+    const fallback = {
+      general_consultation_fee: 10000,
+      general_followup_fee: 5000,
+      mental_health_consultation_fee: 15000,
+      mental_health_followup_fee: 7500,
+      platform_commission_percent: 20,
+    };
+    if (!this.prisma.isConnected) return fallback;
+    try {
+      const latest = await this.prisma.auditLog.findFirst({
+        where: { action: 'PLATFORM_PRICING_CONFIG_UPDATED' },
+        orderBy: { timestamp: 'desc' },
+      });
+      if (latest?.target_record) {
+        const parsed = JSON.parse(latest.target_record);
+        return {
+          general_consultation_fee:
+            Number(parsed.general_consultation_fee) || fallback.general_consultation_fee,
+          general_followup_fee:
+            parsed.general_followup_fee !== undefined
+              ? Number(parsed.general_followup_fee)
+              : fallback.general_followup_fee,
+          mental_health_consultation_fee:
+            Number(parsed.mental_health_consultation_fee) ||
+            fallback.mental_health_consultation_fee,
+          mental_health_followup_fee:
+            parsed.mental_health_followup_fee !== undefined
+              ? Number(parsed.mental_health_followup_fee)
+              : fallback.mental_health_followup_fee,
+          platform_commission_percent:
+            parsed.platform_commission_percent !== undefined
+              ? Number(parsed.platform_commission_percent)
+              : fallback.platform_commission_percent,
+        };
+      }
+    } catch {
+      // fallback
+    }
+    return fallback;
+  }
+
   async listSupportTickets(user: AuthenticatedUser) {
     if (this.prisma.isConnected) {
       return this.prisma.supportTicket.findMany({
@@ -991,8 +1033,26 @@ export class SupportController {
   }
 }
 
+@Public()
+@Controller('api/v1/pricing')
+export class PricingPublicController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Public()
+  @Get()
+  async getPublicPricing() {
+    return this.usersService.getPlatformPricingConfig();
+  }
+}
+
 @Module({
-  controllers: [LocationsPublicController, UsersController, SearchController, SupportController],
+  controllers: [
+    LocationsPublicController,
+    PricingPublicController,
+    UsersController,
+    SearchController,
+    SupportController,
+  ],
   providers: [UsersService],
   exports: [UsersService],
 })

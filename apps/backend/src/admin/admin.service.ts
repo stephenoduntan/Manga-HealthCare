@@ -752,6 +752,7 @@ export class AdminService {
         pending_doctors: pendingDoctorsCount,
         pending_partners: pendingPartnersCount,
       },
+      pricing_config: await this.getPlatformPricingConfig(),
       server_timestamp: new Date().toISOString(),
     };
   }
@@ -3034,6 +3035,137 @@ export class AdminService {
       success: true,
       notification_preferences: merged,
       message: 'Operational notification preferences saved.',
+    };
+  }
+
+  private memoryPlatformPricing = {
+    general_consultation_fee: 10000,
+    general_followup_fee: 5000,
+    mental_health_consultation_fee: 15000,
+    mental_health_followup_fee: 7500,
+    platform_commission_percent: 20,
+  };
+
+  async getPlatformPricingConfig() {
+    if (this.prisma.isConnected) {
+      const latest = await this.prisma.auditLog
+        .findFirst({
+          where: { action: 'PLATFORM_PRICING_CONFIG_UPDATED' },
+          orderBy: { timestamp: 'desc' },
+        })
+        .catch(() => null);
+      if (latest?.target_record) {
+        try {
+          const parsed = JSON.parse(latest.target_record);
+          return {
+            general_consultation_fee:
+              Number(parsed.general_consultation_fee) ||
+              this.memoryPlatformPricing.general_consultation_fee,
+            general_followup_fee:
+              parsed.general_followup_fee !== undefined
+                ? Number(parsed.general_followup_fee)
+                : this.memoryPlatformPricing.general_followup_fee,
+            mental_health_consultation_fee:
+              Number(parsed.mental_health_consultation_fee) ||
+              this.memoryPlatformPricing.mental_health_consultation_fee,
+            mental_health_followup_fee:
+              parsed.mental_health_followup_fee !== undefined
+                ? Number(parsed.mental_health_followup_fee)
+                : this.memoryPlatformPricing.mental_health_followup_fee,
+            platform_commission_percent:
+              parsed.platform_commission_percent !== undefined
+                ? Number(parsed.platform_commission_percent)
+                : this.memoryPlatformPricing.platform_commission_percent,
+            updated_at: latest.timestamp.toISOString(),
+          };
+        } catch {
+          // ignore invalid JSON
+        }
+      }
+    }
+
+    return {
+      ...this.memoryPlatformPricing,
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  async updatePlatformPricingConfig(
+    adminUserId: string,
+    body: {
+      general_consultation_fee?: number;
+      general_followup_fee?: number;
+      mental_health_consultation_fee?: number;
+      mental_health_followup_fee?: number;
+      platform_commission_percent?: number;
+    },
+  ) {
+    const current = await this.getPlatformPricingConfig();
+
+    const generalFee = Number(
+      body.general_consultation_fee ?? current.general_consultation_fee,
+    );
+    const generalFollowup = Number(
+      body.general_followup_fee ?? current.general_followup_fee,
+    );
+    const mentalFee = Number(
+      body.mental_health_consultation_fee ?? current.mental_health_consultation_fee,
+    );
+    const mentalFollowup = Number(
+      body.mental_health_followup_fee ?? current.mental_health_followup_fee,
+    );
+    const commission = Number(
+      body.platform_commission_percent ?? current.platform_commission_percent,
+    );
+
+    if (
+      !Number.isFinite(generalFee) ||
+      generalFee < 500 ||
+      !Number.isFinite(generalFollowup) ||
+      generalFollowup < 0 ||
+      !Number.isFinite(mentalFee) ||
+      mentalFee < 500 ||
+      !Number.isFinite(mentalFollowup) ||
+      mentalFollowup < 0
+    ) {
+      throw new BadRequestException(
+        'Consultation fees must be at least ₦500 and follow-up fees must be non-negative.',
+      );
+    }
+
+    if (!Number.isFinite(commission) || commission < 0 || commission > 90) {
+      throw new BadRequestException(
+        'Platform commission percentage must be between 0% and 90%.',
+      );
+    }
+
+    const nextConfig = {
+      general_consultation_fee: Math.round(generalFee),
+      general_followup_fee: Math.round(generalFollowup),
+      mental_health_consultation_fee: Math.round(mentalFee),
+      mental_health_followup_fee: Math.round(mentalFollowup),
+      platform_commission_percent: Math.round(commission * 100) / 100,
+    };
+
+    this.memoryPlatformPricing = nextConfig;
+
+    if (this.prisma.isConnected) {
+      await this.prisma.auditLog.create({
+        data: {
+          user_id: adminUserId || '00000000-0000-0000-0000-000000000000',
+          action: 'PLATFORM_PRICING_CONFIG_UPDATED',
+          target_record: JSON.stringify(nextConfig),
+        },
+      });
+    }
+
+    return {
+      success: true,
+      pricing_config: {
+        ...nextConfig,
+        updated_at: new Date().toISOString(),
+      },
+      message: `Platform pricing updated (General: ₦${nextConfig.general_consultation_fee.toLocaleString()}, Mental Health: ₦${nextConfig.mental_health_consultation_fee.toLocaleString()}, Platform Fee: ${nextConfig.platform_commission_percent}%).`,
     };
   }
 }

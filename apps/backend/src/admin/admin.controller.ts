@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -362,5 +363,25 @@ export class AdminController {
       adminUserId,
       body?.notification_preferences || (body as unknown as Record<string, boolean>),
     );
+  }
+
+  @Get('pricing-config')
+  async getPricingConfig() {
+    return this.adminService.getPlatformPricingConfig();
+  }
+
+  @Put('pricing-config')
+  async updatePricingConfig(
+    @CurrentUser('id') adminUserId: string,
+    @Body()
+    body: {
+      general_consultation_fee?: number;
+      general_followup_fee?: number;
+      mental_health_consultation_fee?: number;
+      mental_health_followup_fee?: number;
+      platform_commission_percent?: number;
+    },
+  ) {
+    return this.adminService.updatePlatformPricingConfig(adminUserId, body);
   }
 }

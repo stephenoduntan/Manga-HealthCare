@@ -14,6 +14,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -26,6 +27,7 @@ import { BookingsService } from '../bookings/bookings.service';
 import { QueueService } from '../bookings/queue.service';
 import { CreateSlotDto } from '../bookings/dto/create-slot.dto';
 import { S3Adapter } from '../integrations/s3.adapter';
+import { PaystackAdapter } from '../integrations/paystack.adapter';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { MdcnVerifiedGuard } from '../common/guards/mdcn-verified.guard';
@@ -43,7 +45,32 @@ export class DoctorsService {
     private readonly bookingsService: BookingsService,
     private readonly queueService: QueueService,
     @Optional() private readonly s3Adapter?: S3Adapter,
+    @Optional() private readonly paystackAdapter?: PaystackAdapter,
   ) {}
+
+  async listNigerianBanks() {
+    if (this.paystackAdapter) {
+      return this.paystackAdapter.listNigerianBanks();
+    }
+    return [
+      { name: 'Access Bank', code: '044' },
+      { name: 'Fidelity Bank', code: '070' },
+      { name: 'First Bank of Nigeria', code: '011' },
+      { name: 'Guaranty Trust Bank', code: '058' },
+      { name: 'United Bank For Africa', code: '033' },
+      { name: 'Zenith Bank', code: '057' },
+    ];
+  }
+
+  async resolveBankAccount(accountNumber: string, bankCode: string) {
+    if (!this.paystackAdapter) {
+      return {
+        resolved: false,
+        message: 'Bank resolution service not configured; enter account holder name manually.',
+      };
+    }
+    return this.paystackAdapter.resolveBankAccount(accountNumber, bankCode);
+  }
 
   async getMyProfile(userId: string) {
     if (this.prisma.isConnected) {
@@ -141,8 +168,11 @@ export class DoctorsService {
       license_document_url?: string;
       availability_days?: string[];
       shift_hours?: string;
+      availability_schedule_config?: Record<string, any>;
+      regulatory_body?: string;
       payout_account?: {
         bank_name?: string;
+        bank_code?: string;
         account_number?: string;
         account_name?: string;
       };
@@ -151,19 +181,28 @@ export class DoctorsService {
   ) {
     if (!body.mdcn_license_number || !body.medical_degree_details || !body.specialty) {
       throw new BadRequestException(
-        'mdcn_license_number, medical_degree_details, and specialty are required',
+        'License/registration number, professional degrees, and clinical specialty are required',
       );
     }
 
     const schedulePayload =
-      body.availability_days || body.shift_hours || body.payout_account
+      body.availability_days ||
+      body.shift_hours ||
+      body.availability_schedule_config ||
+      body.payout_account ||
+      body.regulatory_body
         ? {
             days: body.availability_days || ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-            shift_hours: body.shift_hours || '09:00 AM - 05:00 PM (WAT)',
+            shift_hours: body.shift_hours || '09:00 - 17:00',
+            ...(body.regulatory_body ? { regulatory_body: body.regulatory_body } : {}),
+            ...(body.availability_schedule_config
+              ? { schedule_config: body.availability_schedule_config }
+              : {}),
             ...(body.payout_account
               ? {
                   payout_account: {
                     bank_name: body.payout_account.bank_name?.trim() || '',
+                    bank_code: body.payout_account.bank_code?.trim() || '',
                     account_number: body.payout_account.account_number?.trim() || '',
                     account_name: body.payout_account.account_name?.trim() || '',
                   },
@@ -269,8 +308,11 @@ export class DoctorsService {
       followup_fee?: number;
       availability_days?: string[];
       shift_hours?: string;
+      availability_schedule_config?: Record<string, any>;
+      regulatory_body?: string;
       payout_account?: {
         bank_name?: string;
+        bank_code?: string;
         account_number?: string;
         account_name?: string;
       };
@@ -305,10 +347,20 @@ export class DoctorsService {
         const prevSched = (existing.availability_schedule as any) || {};
         const nextSchedule = {
           days: body.availability_days || prevSched.days || ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-          shift_hours: body.shift_hours || prevSched.shift_hours || '09:00 AM - 05:00 PM (WAT)',
+          shift_hours: body.shift_hours || prevSched.shift_hours || '09:00 - 17:00',
+          ...(body.regulatory_body || prevSched.regulatory_body
+            ? { regulatory_body: body.regulatory_body || prevSched.regulatory_body }
+            : {}),
+          ...(body.availability_schedule_config || prevSched.schedule_config
+            ? {
+                schedule_config:
+                  body.availability_schedule_config || prevSched.schedule_config,
+              }
+            : {}),
           payout_account: body.payout_account
             ? {
                 bank_name: body.payout_account.bank_name?.trim() || '',
+                bank_code: body.payout_account.bank_code?.trim() || '',
                 account_number: body.payout_account.account_number?.trim() || '',
                 account_name: body.payout_account.account_name?.trim() || '',
               }
@@ -421,6 +473,21 @@ export class DoctorsService {
 export class DoctorsController {
   constructor(private readonly doctorsService: DoctorsService) {}
 
+  @Get('banks')
+  @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
+  async listNigerianBanks() {
+    return this.doctorsService.listNigerianBanks();
+  }
+
+  @Get('banks/resolve')
+  @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
+  async resolveBankAccount(
+    @Query('account_number') accountNumber = '',
+    @Query('bank_code') bankCode = '',
+  ) {
+    return this.doctorsService.resolveBankAccount(accountNumber, bankCode);
+  }
+
   @Get('me/profile')
   @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
   async getMyProfile(@CurrentUser('id') userId: string) {
@@ -445,8 +512,11 @@ export class DoctorsController {
       followup_fee?: number;
       availability_days?: string[];
       shift_hours?: string;
+      availability_schedule_config?: Record<string, any>;
+      regulatory_body?: string;
       payout_account?: {
         bank_name?: string;
+        bank_code?: string;
         account_number?: string;
         account_name?: string;
       };
@@ -486,8 +556,11 @@ export class DoctorsController {
       license_document_url?: string;
       availability_days?: string[];
       shift_hours?: string;
+      availability_schedule_config?: Record<string, any>;
+      regulatory_body?: string;
       payout_account?: {
         bank_name?: string;
+        bank_code?: string;
         account_number?: string;
         account_name?: string;
       };

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   RefreshCcw,
@@ -9,9 +9,14 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
+  Sliders,
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api-client';
-import { useAdminAnalytics } from '@/hooks/use-admin-queries';
+import {
+  useAdminAnalytics,
+  useAdminPricingConfig,
+  useUpdateAdminPricingConfig,
+} from '@/hooks/use-admin-queries';
 
 interface ChannelBreakdownRow {
   mode: 'VIDEO' | 'AUDIO' | 'CHAT';
@@ -93,6 +98,51 @@ export default function AdminAnalyticsPage() {
     error: queryError,
     refetch: loadAnalytics,
   } = useAdminAnalytics();
+  const { data: pricingConfig } = useAdminPricingConfig();
+  const updatePricingMutation = useUpdateAdminPricingConfig();
+
+  const [generalFee, setGeneralFee] = useState('10000');
+  const [generalFollowupFee, setGeneralFollowupFee] = useState('5000');
+  const [mentalFee, setMentalFee] = useState('15000');
+  const [mentalFollowupFee, setMentalFollowupFee] = useState('7500');
+  const [commissionPercent, setCommissionPercent] = useState('20');
+
+  useEffect(() => {
+    if (!pricingConfig) return;
+    if (pricingConfig.general_consultation_fee !== undefined) {
+      setGeneralFee(String(pricingConfig.general_consultation_fee));
+    }
+    if (pricingConfig.general_followup_fee !== undefined) {
+      setGeneralFollowupFee(String(pricingConfig.general_followup_fee));
+    }
+    if (pricingConfig.mental_health_consultation_fee !== undefined) {
+      setMentalFee(String(pricingConfig.mental_health_consultation_fee));
+    }
+    if (pricingConfig.mental_health_followup_fee !== undefined) {
+      setMentalFollowupFee(String(pricingConfig.mental_health_followup_fee));
+    }
+    if (pricingConfig.platform_commission_percent !== undefined) {
+      setCommissionPercent(String(pricingConfig.platform_commission_percent));
+    }
+  }, [pricingConfig]);
+
+  const handleSavePricingConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res: any = await updatePricingMutation.mutateAsync({
+        general_consultation_fee: Number(generalFee) || 10000,
+        general_followup_fee: Number(generalFollowupFee) || 0,
+        mental_health_consultation_fee: Number(mentalFee) || 15000,
+        mental_health_followup_fee: Number(mentalFollowupFee) || 0,
+        platform_commission_percent: Number(commissionPercent),
+      });
+      setStatusMessage(res?.message || 'Platform consultation fees and commission rate saved.');
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Unable to update platform pricing settings.');
+    }
+  };
 
   const analytics: AnalyticsResponse = (data?.analytics as AnalyticsResponse) || EMPTY_ANALYTICS;
   const bookings: LiveBookingRow[] = Array.isArray(data?.bookings) ? data.bookings : [];
@@ -387,6 +437,118 @@ export default function AdminAnalyticsPage() {
           </table>
         </div>
       </div>
+
+      {/* Platform Consultation Fees & Commission Split Configuration */}
+      <form
+        onSubmit={handleSavePricingConfig}
+        className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-[#0a3922]" />
+              <h3 className="font-serif text-2xl text-[#080331] font-normal">
+                Platform Consultation Fees &amp; Clinician Commission
+              </h3>
+            </div>
+            <p className="text-xs text-[#747679] mt-1">
+              Centralize consultation fees, follow-up pricing, and platform percentage split across
+              General Practitioners, Psychiatrists, Counsellors, and Clinical Psychologists.
+            </p>
+          </div>
+          <span className="bg-[#e1f4df] text-[#0f3e17] px-3 py-1 rounded-full text-xs font-semibold border border-[#b1dbb8]">
+            Clinician Payout Share: {Math.max(0, 100 - (Number(commissionPercent) || 0))}%
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
+          <div>
+            <label className="block font-semibold text-[#080331] mb-1">
+              General Consultation (₦)
+            </label>
+            <input
+              type="number"
+              min={500}
+              required
+              value={generalFee}
+              onChange={(e) => setGeneralFee(e.target.value)}
+              className="w-full border border-neutral-200 rounded-xl px-3 py-2.5 font-mono bg-[#f8f3eb]/20"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-[#080331] mb-1">
+              General Follow-Up (₦)
+            </label>
+            <input
+              type="number"
+              min={0}
+              required
+              value={generalFollowupFee}
+              onChange={(e) => setGeneralFollowupFee(e.target.value)}
+              className="w-full border border-neutral-200 rounded-xl px-3 py-2.5 font-mono bg-[#f8f3eb]/20"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-[#080331] mb-1">
+              Mental Health / Psych (₦)
+            </label>
+            <input
+              type="number"
+              min={500}
+              required
+              value={mentalFee}
+              onChange={(e) => setMentalFee(e.target.value)}
+              className="w-full border border-neutral-200 rounded-xl px-3 py-2.5 font-mono bg-[#f8f3eb]/20"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-[#080331] mb-1">
+              Mental Health Follow-Up (₦)
+            </label>
+            <input
+              type="number"
+              min={0}
+              required
+              value={mentalFollowupFee}
+              onChange={(e) => setMentalFollowupFee(e.target.value)}
+              className="w-full border border-neutral-200 rounded-xl px-3 py-2.5 font-mono bg-[#f8f3eb]/20"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-[#080331] mb-1">
+              Platform Commission (%)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={90}
+              step="0.5"
+              required
+              value={commissionPercent}
+              onChange={(e) => setCommissionPercent(e.target.value)}
+              className="w-full border border-neutral-200 rounded-xl px-3 py-2.5 font-mono bg-[#ebf0f8]/50"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <p className="text-[11px] text-[#747679]">
+            Applies automatically at Paystack checkout and clinician biweekly payout ledger
+            calculations.
+          </p>
+          <button
+            type="submit"
+            disabled={updatePricingMutation.isPending}
+            className="bg-[#0a3922] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] disabled:opacity-50"
+          >
+            {updatePricingMutation.isPending ? 'Saving Fee Schedule...' : 'Save Platform Pricing'}
+          </button>
+        </div>
+      </form>
 
       {/* Biweekly Doctor Payout Ledger Export */}
       <div className="bg-white rounded-xl p-6 sm:p-8 space-y-5">

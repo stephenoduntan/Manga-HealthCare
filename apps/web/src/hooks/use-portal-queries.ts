@@ -376,3 +376,68 @@ export function useConfirmDeleteAccount() {
     },
   });
 }
+
+export interface PlatformPricingConfig {
+  general_consultation_fee: number;
+  general_followup_fee: number;
+  mental_health_consultation_fee: number;
+  mental_health_followup_fee: number;
+  platform_commission_percent: number;
+}
+
+export function usePlatformPricing(enabled = true) {
+  return useQuery<PlatformPricingConfig>({
+    queryKey: ['public', 'pricing'],
+    enabled,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await authorizedApiFetch<PlatformPricingConfig>('/api/v1/pricing');
+      if (!res.ok || !res.data) {
+        return {
+          general_consultation_fee: 10000,
+          general_followup_fee: 5000,
+          mental_health_consultation_fee: 15000,
+          mental_health_followup_fee: 7500,
+          platform_commission_percent: 20,
+        };
+      }
+      return res.data;
+    },
+  });
+}
+
+export function useNigerianBanks(enabled = true) {
+  return useQuery<Array<{ name: string; code: string }>>({
+    queryKey: ['doctor', 'banks'],
+    enabled,
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const res = await authorizedApiFetch<Array<{ name: string; code: string }>>(
+        '/api/v1/doctors/banks',
+      );
+      if (!res.ok || !Array.isArray(res.data)) return [];
+      return res.data;
+    },
+  });
+}
+
+export async function resolveDoctorBankAccount(accountNumber: string, bankCode: string) {
+  const res = await authorizedApiFetch<{
+    resolved: boolean;
+    account_name?: string;
+    account_number?: string;
+    bank_code?: string;
+    message?: string;
+  }>(
+    `/api/v1/doctors/banks/resolve?account_number=${encodeURIComponent(
+      accountNumber,
+    )}&bank_code=${encodeURIComponent(bankCode)}`,
+  );
+  if (!res.ok || !res.data) {
+    return {
+      resolved: false,
+      message: res.errorMessage || 'Unable to verify account details.',
+    };
+  }
+  return res.data;
+}

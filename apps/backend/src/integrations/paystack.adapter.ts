@@ -9,8 +9,123 @@ import * as crypto from 'crypto';
 export class PaystackAdapter {
   private readonly logger = new Logger(PaystackAdapter.name);
   private readonly baseUrl = 'https://api.paystack.co';
+  private cachedBanks: { items: Array<{ name: string; code: string }>; fetchedAt: number } | null =
+    null;
 
   constructor(private readonly configService: ConfigService) {}
+
+  private getFallbackBanks(): Array<{ name: string; code: string }> {
+    return [
+      { name: 'Access Bank', code: '044' },
+      { name: 'Fidelity Bank', code: '070' },
+      { name: 'First Bank of Nigeria', code: '011' },
+      { name: 'First City Monument Bank', code: '214' },
+      { name: 'Guaranty Trust Bank', code: '058' },
+      { name: 'Kuda Bank', code: '50211' },
+      { name: 'Moniepoint MFB', code: '50515' },
+      { name: 'OPay Digital Services Limited (OPay)', code: '999992' },
+      { name: 'PalmPay', code: '999991' },
+      { name: 'Polaris Bank', code: '076' },
+      { name: 'Stanbic IBTC Bank', code: '221' },
+      { name: 'Sterling Bank', code: '232' },
+      { name: 'Union Bank of Nigeria', code: '032' },
+      { name: 'United Bank For Africa', code: '033' },
+      { name: 'Wema Bank', code: '035' },
+      { name: 'Zenith Bank', code: '057' },
+    ];
+  }
+
+  async listNigerianBanks(): Promise<Array<{ name: string; code: string }>> {
+    if (this.cachedBanks && Date.now() - this.cachedBanks.fetchedAt < 60 * 60 * 1000) {
+      return this.cachedBanks.items;
+    }
+
+    const secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY')?.trim();
+    if (!secretKey || secretKey.includes('...')) {
+      return this.getFallbackBanks();
+    }
+
+    try {
+      const response = await fetch(`${this.baseUrl}/bank?country=nigeria`, {
+        headers: { Authorization: `Bearer ${secretKey}` },
+      });
+      const json: any = await response.json();
+      if (json?.status && Array.isArray(json?.data) && json.data.length > 0) {
+        const mapped = json.data
+          .filter((b: any) => b?.active !== false && b?.name && b?.code)
+          .map((b: any) => ({
+            name: String(b.name),
+            code: String(b.code),
+          }));
+        if (mapped.length > 0) {
+          this.cachedBanks = { items: mapped, fetchedAt: Date.now() };
+          return mapped;
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(`Paystack bank list fetch failed: ${err?.message}`);
+    }
+
+    return this.getFallbackBanks();
+  }
+
+  async resolveBankAccount(
+    accountNumber: string,
+    bankCode: string,
+  ): Promise<{
+    resolved: boolean;
+    account_name?: string;
+    account_number?: string;
+    bank_code?: string;
+    message?: string;
+  }> {
+    const cleanAcc = (accountNumber || '').replace(/\D/g, '');
+    const cleanCode = (bankCode || '').trim();
+    if (cleanAcc.length !== 10 || !cleanCode) {
+      return {
+        resolved: false,
+        message: 'Provide a valid 10-digit NUBAN account number and select a bank.',
+      };
+    }
+
+    const secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY')?.trim();
+    if (!secretKey || secretKey.includes('...')) {
+      return {
+        resolved: false,
+        message: 'Paystack API key not configured for live account lookup; enter account holder name manually.',
+      };
+    }
+
+    try {
+      const response = await fetch(
+        `${this.baseUrl}/bank/resolve?account_number=${encodeURIComponent(cleanAcc)}&bank_code=${encodeURIComponent(cleanCode)}`,
+        {
+          headers: { Authorization: `Bearer ${secretKey}` },
+        },
+      );
+      const json: any = await response.json();
+      if (json?.status && json?.data?.account_name) {
+        return {
+          resolved: true,
+          account_name: String(json.data.account_name),
+          account_number: String(json.data.account_number || cleanAcc),
+          bank_code: cleanCode,
+        };
+      }
+      return {
+        resolved: false,
+        message:
+          json?.message ||
+          'Unable to verify account details with bank right now. You may confirm manually.',
+      };
+    } catch (err: any) {
+      this.logger.warn(`Paystack bank resolve error: ${err?.message}`);
+      return {
+        resolved: false,
+        message: 'Bank verification service temporarily unavailable; enter account name manually.',
+      };
+    }
+  }
 
   isConfigured(): boolean {
     const secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY')?.trim();

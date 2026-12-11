@@ -16,6 +16,7 @@ import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
 import {
   useDoctorSlots,
   usePatientProfile,
+  usePlatformPricing,
   useQueueStatus,
   useVerifiedDoctors,
 } from '@/hooks/use-portal-queries';
@@ -62,6 +63,7 @@ export default function PatientBookPage() {
   const [localConsented, setLocalConsented] = useState(false);
 
   const { data: patientProfileData } = usePatientProfile(true);
+  const { data: pricingConfig } = usePlatformPricing(true);
   const { data: doctors = [], isLoading: doctorsLoading } = useVerifiedDoctors(
     specialty === 'THERAPY' ? 'Therapy' : undefined,
     step >= 2,
@@ -129,10 +131,17 @@ export default function PatientBookPage() {
     }
   }, [doctors, selectedDoctorId]);
 
+  const generalFee = pricingConfig?.general_consultation_fee ?? 10000;
+  const generalFollowupFee = pricingConfig?.general_followup_fee ?? 5000;
+  const mentalFee = pricingConfig?.mental_health_consultation_fee ?? 15000;
+  const mentalFollowupFee = pricingConfig?.mental_health_followup_fee ?? 7500;
+
   const getFee = () => {
-    if (isFollowUp) return 5000;
-    if (specialty === 'THERAPY') return 15000;
-    return 10000;
+    if (isFollowUp) {
+      return specialty === 'THERAPY' ? mentalFollowupFee : generalFollowupFee;
+    }
+    if (specialty === 'THERAPY') return mentalFee;
+    return generalFee;
   };
 
   const formatNgn = (val: number) => val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -390,7 +399,9 @@ export default function PatientBookPage() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold uppercase text-[#0f3e17]">General Physician</span>
-                  <span className="font-mono text-xs font-bold text-[#080331]">₦10,000</span>
+                  <span className="font-mono text-xs font-bold text-[#080331]">
+                    ₦{formatNgn(generalFee)}
+                  </span>
                 </div>
                 <h3 className="font-serif text-lg text-[#080331]">General Medical Consultation</h3>
                 <p className="text-xs text-[#747679] mt-1">
@@ -409,7 +420,9 @@ export default function PatientBookPage() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold uppercase text-[#4865ff]">Mental Health &amp; Therapy</span>
-                  <span className="font-mono text-xs font-bold text-[#080331]">₦15,000</span>
+                  <span className="font-mono text-xs font-bold text-[#080331]">
+                    ₦{formatNgn(mentalFee)}
+                  </span>
                 </div>
                 <h3 className="font-serif text-lg text-[#080331]">Clinical Psychologist / Counselor</h3>
                 <p className="text-xs text-[#747679] mt-1">
@@ -569,7 +582,10 @@ export default function PatientBookPage() {
               <span className="text-xs font-semibold text-[#080331] block">
                 14-Day Follow-Up Consultation?
               </span>
-              <p className="text-[11px] text-[#747679]">Discounted follow-up rate: ₦5,000.</p>
+              <p className="text-[11px] text-[#747679]">
+                Discounted follow-up rate: ₦
+                {formatNgn(specialty === 'THERAPY' ? mentalFollowupFee : generalFollowupFee)}.
+              </p>
             </div>
             <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0a3922]">
               <input
