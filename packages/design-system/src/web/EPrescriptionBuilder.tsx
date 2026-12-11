@@ -69,7 +69,7 @@ export function EPrescriptionBuilder({
   return (
     <div className="w-full max-w-4xl mx-auto">
       {/* Slate Hush outer panel */}
-      <div className="bg-[#b6ced5] rounded-3xl p-8 shadow-[0_8px_24px_rgba(75,68,57,0.08)]">
+      <div className="bg-[#b6ced5] rounded-xl p-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <div className="flex items-center gap-2">
@@ -112,7 +112,7 @@ export function EPrescriptionBuilder({
           {items.map((item, index) => (
             <div
               key={item.id}
-              className="bg-white rounded-2xl p-5 shadow-[0_2px_6px_rgba(75,68,57,0.04)]"
+              className="bg-white rounded-lg p-5"
             >
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-semibold text-[#0f3e17] uppercase tracking-wider">

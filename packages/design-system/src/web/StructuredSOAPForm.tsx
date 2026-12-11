@@ -41,7 +41,7 @@ export function StructuredSOAPForm({
   return (
     <div className="w-full max-w-4xl mx-auto">
       {/* Outer Workspace Panel in Slate Hush (#b6ced5) */}
-      <div className="bg-[#b6ced5] rounded-3xl p-6 sm:p-8 shadow-[0_8px_24px_rgba(75,68,57,0.08)] border border-[#a2bcc3]">
+      <div className="bg-[#b6ced5] rounded-xl p-6 sm:p-8 border border-[#a2bcc3]">
         {/* Workspace Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
@@ -71,7 +71,7 @@ export function StructuredSOAPForm({
         {/* Paper White Inner Cards (14px radius per Ease style) */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Card 1: Chief Complaint */}
-          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_2px_6px_rgba(75,68,57,0.04)] border border-[#efeeeb]">
+          <div className="bg-white rounded-lg p-5 sm:p-6 border border-[#efeeeb]">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] mb-1.5">
               S • Chief Complaint (Reason for Encounter)
             </label>
@@ -86,7 +86,7 @@ export function StructuredSOAPForm({
           </div>
 
           {/* Card 2: History of Present Illness */}
-          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_2px_6px_rgba(75,68,57,0.04)] border border-[#efeeeb]">
+          <div className="bg-white rounded-lg p-5 sm:p-6 border border-[#efeeeb]">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] mb-1.5">
               O • History of Present Illness (HPI & Clinical Observations)
             </label>
@@ -101,7 +101,7 @@ export function StructuredSOAPForm({
           </div>
 
           {/* Card 3: Assessment */}
-          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_2px_6px_rgba(75,68,57,0.04)] border border-[#efeeeb]">
+          <div className="bg-white rounded-lg p-5 sm:p-6 border border-[#efeeeb]">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] mb-1.5">
               A • Clinical Assessment & Provisional Diagnosis
             </label>
@@ -116,7 +116,7 @@ export function StructuredSOAPForm({
           </div>
 
           {/* Card 4: Plan */}
-          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_2px_6px_rgba(75,68,57,0.04)] border border-[#efeeeb]">
+          <div className="bg-white rounded-lg p-5 sm:p-6 border border-[#efeeeb]">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] mb-1.5">
               P • Care Plan, Lifestyle Advice & Red-Flag Warnings
             </label>

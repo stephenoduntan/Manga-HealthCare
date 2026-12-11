@@ -19,7 +19,7 @@ export function WarmSkeleton({
         {Array.from({ length: count }).map((_, idx) => (
           <div
             key={idx}
-            className="rounded-3xl p-6 bg-[var(--surface-paper)] border border-[var(--border-mist)] animate-pulse space-y-3"
+            className="rounded-xl p-6 bg-[var(--surface-paper)] border border-[var(--border-mist)] animate-pulse space-y-3"
           >
             <div className="h-3 w-24 rounded-full bg-[#e6dfd3] dark:bg-[#262a33]" />
             <div className="h-8 w-32 rounded-xl bg-[#efe9de] dark:bg-[#2e3440]" />
@@ -33,7 +33,7 @@ export function WarmSkeleton({
   if (variant === 'table') {
     return (
       <div
-        className={`rounded-3xl p-6 bg-[var(--surface-paper)] border border-[var(--border-mist)] animate-pulse space-y-3 ${className}`}
+        className={`rounded-xl p-6 bg-[var(--surface-paper)] border border-[var(--border-mist)] animate-pulse space-y-3 ${className}`}
       >
         <div className="h-5 w-48 rounded-lg bg-[#e6dfd3] dark:bg-[#2e3440]" />
         {Array.from({ length: count }).map((_, idx) => (
@@ -48,7 +48,7 @@ export function WarmSkeleton({
 
   return (
     <div
-      className={`rounded-3xl p-6 bg-[var(--surface-paper)] border border-[var(--border-mist)] animate-pulse space-y-3 ${className}`}
+      className={`rounded-xl p-6 bg-[var(--surface-paper)] border border-[var(--border-mist)] animate-pulse space-y-3 ${className}`}
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div

@@ -18,7 +18,7 @@ export function TalkToDoctorLobbyCard({
   onScheduleSlot,
 }: TalkToDoctorLobbyCardProps) {
   return (
-    <div className="bg-[#0a3922] rounded-3xl p-6 sm:p-9 text-white relative overflow-hidden shadow-[0_16px_32px_rgba(75,68,57,0.12)] w-full max-w-3xl mx-auto">
+    <div className="bg-[#0a3922] rounded-xl p-6 sm:p-9 text-white relative overflow-hidden w-full max-w-3xl mx-auto">
       {/* Background Subtle Wave Accent */}
       <div className="absolute -top-10 -right-10 w-60 h-60 rounded-full bg-[radial-gradient(circle,rgba(29,191,115,0.15)_0%,rgba(10,57,34,0)_70%)] pointer-events-none" />
 

@@ -68,7 +68,7 @@ export default function DoctorHomeScreen() {
         </View>
 
         <View style={styles.credentialRow}>
-          <Text style={styles.credentialBadge}>MDCN: Verified (#MDCN-78320)</Text>
+          <Text style={styles.credentialBadge}> Verified (#MDCN-78320)</Text>
           <Text style={styles.idBadge}>Public ID: {user?.publicId || 'LOC-9941'}</Text>
         </View>
       </View>

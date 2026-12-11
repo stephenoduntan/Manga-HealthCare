@@ -302,8 +302,8 @@ export default function DoctorSettingsPage() {
             <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
               {(
                 [
-                  { key: 'appearance', label: 'Clinical Theme', icon: Sun },
                   { key: 'notifications', label: 'Notifications Preference', icon: Bell },
+                  { key: 'appearance', label: 'Clinical Theme', icon: Sun },
                   { key: 'devices', label: 'Device Management', icon: Laptop },
                   { key: 'support', label: 'Support & Tickets', icon: LifeBuoy },
                   { key: 'danger', label: 'Deactivate & Delete', icon: ShieldAlert },

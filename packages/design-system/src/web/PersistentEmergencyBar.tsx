@@ -37,7 +37,7 @@ export function PersistentEmergencyBar({
       {isOpen ? (
         <div
           role="status"
-          className="pointer-events-auto w-[340px] max-w-[calc(100vw-2.5rem)] rounded-2xl bg-[#0a3922] text-white border border-[#ff643b]/40 shadow-[0_16px_40px_rgba(8,3,49,0.28)] p-4 space-y-3"
+          className="pointer-events-auto w-[340px] max-w-[calc(100vw-2.5rem)] rounded-lg bg-[#0a3922] text-white border border-[#ff643b]/40 p-4 space-y-3"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">

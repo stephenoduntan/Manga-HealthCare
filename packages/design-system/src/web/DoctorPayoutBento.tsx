@@ -32,7 +32,7 @@ export function DoctorPayoutBento({
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
       {/* Top Header Card in Cloud Wash */}
-      <div className="bg-[#ebf0f8] rounded-3xl p-6 sm:p-8 flex flex-col gap-6 border border-[#b6ced5]/40 shadow-[0_8px_20px_rgba(75,68,57,0.06)]">
+      <div className="bg-[#ebf0f8] rounded-xl p-6 sm:p-8 flex flex-col gap-6 border border-[#b6ced5]/40">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -51,7 +51,7 @@ export function DoctorPayoutBento({
             </p>
           </div>
 
-          <div className="bg-white px-5 py-3 rounded-2xl border border-[#efeeeb] self-start sm:self-auto shadow-xs">
+          <div className="bg-white px-5 py-3 rounded-lg border border-[#efeeeb] self-start sm:self-auto">
             <div className="text-[11px] uppercase text-[#747679] tracking-wider font-semibold">
               Cycle Frequency
             </div>
@@ -64,7 +64,7 @@ export function DoctorPayoutBento({
         {/* 3-Column Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
           {/* Card 1: Accrued Fees */}
-          <div className="bg-white rounded-2xl p-6 flex flex-col justify-between shadow-[0_4px_12px_rgba(75,68,57,0.04)] border border-[#efeeeb]">
+          <div className="bg-white rounded-lg p-6 flex flex-col justify-between border border-[#efeeeb]">
             <span className="text-xs font-semibold text-[#747679] uppercase tracking-wider">
               Accrued Consultation Fees
             </span>
@@ -79,7 +79,7 @@ export function DoctorPayoutBento({
           </div>
 
           {/* Card 2: Patients Seen */}
-          <div className="bg-white rounded-2xl p-6 flex flex-col justify-between shadow-[0_4px_12px_rgba(75,68,57,0.04)] border border-[#efeeeb]">
+          <div className="bg-white rounded-lg p-6 flex flex-col justify-between border border-[#efeeeb]">
             <span className="text-xs font-semibold text-[#747679] uppercase tracking-wider">
               Patients Consulted
             </span>
@@ -94,7 +94,7 @@ export function DoctorPayoutBento({
           </div>
 
           {/* Card 3: Payout Ring & Countdown */}
-          <div className="bg-white rounded-2xl p-6 flex items-center justify-between shadow-[0_4px_12px_rgba(75,68,57,0.04)] border border-[#efeeeb]">
+          <div className="bg-white rounded-lg p-6 flex items-center justify-between border border-[#efeeeb]">
             <div>
               <span className="text-xs font-semibold text-[#747679] uppercase tracking-wider">
                 Next Settlement

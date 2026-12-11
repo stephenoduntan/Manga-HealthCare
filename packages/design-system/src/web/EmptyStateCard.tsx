@@ -25,7 +25,7 @@ export function EmptyStateCard({
     <div
       className={`p-8 sm:p-10 text-center flex flex-col items-center justify-center space-y-3 ${className}`}
     >
-      <div className="w-12 h-12 rounded-2xl bg-[var(--surface-keylime)] text-[var(--ink-forest)] flex items-center justify-center">
+      <div className="w-12 h-12 rounded-lg bg-[var(--surface-keylime)] text-[var(--ink-forest)] flex items-center justify-center">
         {icon || (
           <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <circle cx="12" cy="12" r="9" />

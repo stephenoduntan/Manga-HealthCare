@@ -111,7 +111,7 @@ export default function DoctorWorkspacePage() {
                 : 'bg-[#ffede8] text-[#ff643b] border-[#ff643b]/40'
             }`}
           >
-            {/* Verification:{' '} */}
+            {' '}
             {verificationStatus === 'VERIFIED'
               ? 'Verified (Live)'
               : verificationStatus === 'REJECTED'
@@ -164,7 +164,7 @@ export default function DoctorWorkspacePage() {
               className="px-4 py-2 rounded-full border border-neutral-200 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#f8f3eb] transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${queueLoading ? 'animate-spin' : ''}`} />
-              <span>Refresh Queue</span>
+              {/* <span>Refresh Queue</span> */}
             </button>
           )}
         </div>

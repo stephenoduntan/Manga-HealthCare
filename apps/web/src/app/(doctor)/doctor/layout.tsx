@@ -8,6 +8,7 @@ import {
   Award,
   Calendar,
   Wallet,
+  BadgeCheck,
 } from 'lucide-react';
 import { MarketingPageShell } from '../../../components/ecosystem/EcosystemChrome';
 import {
@@ -141,7 +142,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
           icon: <Calendar className="w-4 h-4" />,
         },
         {
-          label: 'Earnings Ledger',
+          label: 'Earnings',
           href: '/doctor/ledger',
           icon: <Wallet className="w-4 h-4" />,
         },
@@ -160,7 +161,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
                 : 'bg-[var(--surface-peach-wash)] text-[#ff643b] border-[#ff643b]/40'
             }`}
           >
-            MDCN: {verStatus}
+            <BadgeCheck className="w-4 h-4"/> {verStatus}
           </span>
           <DoctorNotificationsBell enabled={Boolean(user)} />
         </>

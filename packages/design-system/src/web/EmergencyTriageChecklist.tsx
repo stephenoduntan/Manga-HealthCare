@@ -169,7 +169,7 @@ export function EmergencyTriageChecklist({
 
       {/* Non-Dismissive Emergency Ambulance Redirect Modal / Banner */}
       {isRedirectOpen && (
-        <div className="bg-[#ffede8] rounded-2xl p-6 sm:p-7 border border-[#ff643b]/40 shadow-[0_12px_24px_rgba(75,68,57,0.1)]">
+        <div className="bg-[#ffede8] rounded-lg p-6 sm:p-7 border border-[#ff643b]/40">
           <div className="flex items-start justify-between gap-4 mb-4">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="bg-[#ff643b] text-white text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full">

@@ -683,7 +683,7 @@ export function PortalAppShell({
             )}
 
             {/* Light/Dark Theme Toggle */}
-            <button
+            {/* <button
               type="button"
               onClick={onThemeToggle}
               title={theme === 'DARK' ? 'Switch to Warm Clinical Light Mode' : 'Switch to Dark Clinical Mode'}
@@ -700,7 +700,7 @@ export function PortalAppShell({
                   <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
                 </svg>
               )}
-            </button>
+            </button> */}
 
             {/* Help & Support Drawer Trigger */}
             {showHelpButton && (
