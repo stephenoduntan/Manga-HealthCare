@@ -40,11 +40,11 @@ export default function DoctorLedgerPage() {
   return (
     <div className="w-full space-y-8">
       <div>
-        <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full">
+        {/* <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full">
           Biweekly Provider Ledger (/doctor/ledger)
-        </span>
+        </span> */}
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-          Consultation History &amp; Payout Breakdown
+          Earnings Activity
         </h1>
         <p className="text-xs sm:text-sm text-[#747679] mt-1">
           Live per-consultation fee accruals settled biweekly.
@@ -64,7 +64,7 @@ export default function DoctorLedgerPage() {
         />
       )}
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <h2 className="font-serif text-2xl text-[#080331] font-normal">
             Itemized Settlement Entries
@@ -96,7 +96,7 @@ export default function DoctorLedgerPage() {
             actionHref="/doctor/dashboard"
           />
         ) : (
-          <div className="border border-neutral-200 rounded-2xl overflow-x-auto">
+          <div className="border border-neutral-200 rounded-lg overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#ebf0f8] text-[#080331] font-semibold uppercase tracking-wider text-[11px]">
                 <tr>

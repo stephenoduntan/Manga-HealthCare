@@ -141,7 +141,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
           icon: <Calendar className="w-4 h-4" />,
         },
         {
-          label: 'Biweekly Payout Ledger',
+          label: 'Earnings Ledger',
           href: '/doctor/ledger',
           icon: <Wallet className="w-4 h-4" />,
         },

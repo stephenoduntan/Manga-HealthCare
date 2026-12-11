@@ -6,9 +6,9 @@ export default function DoctorPricingCompensationPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-12 space-y-10">
       <div>
-        <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3.5 py-1 rounded-full">
+        {/* <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3.5 py-1 rounded-full">
           doctor.mangahealthcare.com/pricing
-        </span>
+        </span> */}
         <h1 className="font-serif text-4xl sm:text-5xl text-[#080331] font-normal mt-2">
           Compensation &amp; Biweekly Payout Schedule
         </h1>

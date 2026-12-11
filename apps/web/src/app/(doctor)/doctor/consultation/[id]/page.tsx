@@ -304,7 +304,7 @@ export default function DoctorConsultationWorkspace() {
       </div>
 
       {/* Patient Medical Bio-Data & Severe Allergy Alert Banner */}
-      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#efeeeb] shadow-xs space-y-4">
+      <div className="bg-white rounded-xl p-5 sm:p-6 border border-[#efeeeb] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679]">
@@ -338,7 +338,7 @@ export default function DoctorConsultationWorkspace() {
           </div>
 
           {patientProfile?.emergency_contact?.name && (
-            <div className="bg-[#f8f3eb] px-3.5 py-2.5 rounded-2xl border border-[#efeeeb] text-xs">
+            <div className="bg-[#f8f3eb] px-3.5 py-2.5 rounded-lg border border-[#efeeeb] text-xs">
               <span className="text-[10px] uppercase tracking-wider font-semibold text-[#747679] block">
                 Emergency Contact
               </span>
@@ -355,7 +355,7 @@ export default function DoctorConsultationWorkspace() {
 
         {/* Categorized Allergy Alert Strip */}
         <div
-          className={`p-3.5 rounded-2xl border text-xs flex items-start gap-3 ${
+          className={`p-3.5 rounded-lg border text-xs flex items-start gap-3 ${
             severeAndAllAllergies.hasSevere
               ? 'bg-[#ffede8] border-[#ff643b]/40 text-[#080331]'
               : severeAndAllAllergies.noKnown
@@ -406,7 +406,7 @@ export default function DoctorConsultationWorkspace() {
 
         {/* Chronic Conditions & Active Meds */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="p-3 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+          <div className="p-3 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
             <span className="font-semibold text-[#080331] flex items-center gap-1.5 mb-1">
               <HeartPulse className="w-3.5 h-3.5 text-[#0f3e17]" />
               Chronic Conditions
@@ -418,7 +418,7 @@ export default function DoctorConsultationWorkspace() {
                 : 'None documented'}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-[#f8f3eb]/60 border border-[#efeeeb]">
+          <div className="p-3 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
             <span className="font-semibold text-[#080331] block mb-1">
               Current Medications
             </span>
@@ -440,7 +440,7 @@ export default function DoctorConsultationWorkspace() {
 
       {actionBanner && (
         <div
-          className={`p-4 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
+          className={`p-4 rounded-lg border text-xs flex items-center justify-between gap-3 ${
             actionBanner.type === 'success'
               ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
               : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
@@ -461,7 +461,7 @@ export default function DoctorConsultationWorkspace() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Video & Chat */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#080331] rounded-3xl overflow-hidden shadow-lg relative aspect-4/3 border border-[#080331]/20 flex flex-col justify-between p-5 text-white">
+          <div className="bg-[#080331] rounded-xl overflow-hidden  relative aspect-4/3 border border-[#080331]/20 flex flex-col justify-between p-5 text-white">
             <div className="flex items-center justify-between gap-2 z-10">
               <div className="bg-black/45 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[#31ce01] animate-pulse" />
@@ -534,7 +534,7 @@ export default function DoctorConsultationWorkspace() {
 
           {/* Patient Attachments */}
           {Array.isArray(consultation.attachments) && consultation.attachments.length > 0 && (
-            <div className="bg-white rounded-3xl p-4 border border-[#efeeeb] shadow-xs space-y-2">
+            <div className="bg-white rounded-xl p-4 border border-[#efeeeb] space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#080331]">
                 <ImageIcon className="w-4 h-4 text-[#4865ff]" />
                 <span>Uploaded Clinical Attachments ({consultation.attachments.length})</span>
@@ -556,7 +556,7 @@ export default function DoctorConsultationWorkspace() {
           )}
 
           {/* Clinical Dialogue Notes */}
-          <div className="bg-white rounded-3xl border border-[#efeeeb] shadow-xs flex flex-col h-[260px] overflow-hidden">
+          <div className="bg-white rounded-xl border border-[#efeeeb] flex flex-col h-[260px] overflow-hidden">
             <div className="p-3 border-b border-neutral-100 bg-[#f8f3eb]/40 flex items-center justify-between text-xs">
               <span className="font-semibold text-[#080331]">Session Notes &amp; Quick Prompts</span>
               <span className="text-[10px] font-mono text-[#747679]">NDPR Logged</span>
@@ -578,7 +578,7 @@ export default function DoctorConsultationWorkspace() {
                       {msg.timestamp}
                     </span>
                     <div
-                      className={`p-2.5 rounded-2xl max-w-[85%] leading-relaxed ${
+                      className={`p-2.5 rounded-lg max-w-[85%] leading-relaxed ${
                         msg.sender === 'DOCTOR'
                           ? 'bg-[#0a3922] text-white rounded-tr-none'
                           : 'bg-[#f8f3eb] text-[#222326] border border-neutral-200 rounded-tl-none'
@@ -611,7 +611,7 @@ export default function DoctorConsultationWorkspace() {
 
         {/* Right Column: EHR Workspace */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center gap-2 bg-white p-2 rounded-2xl border border-[#efeeeb] shadow-xs">
+          <div className="flex items-center gap-2 bg-white p-2 rounded-lg border border-[#efeeeb]">
             {(['SOAP', 'PRESCRIPTION', 'REFERRAL'] as const).map((tab, i) => (
               <button
                 key={tab}
@@ -647,7 +647,7 @@ export default function DoctorConsultationWorkspace() {
           {activeEhrTab === 'PRESCRIPTION' && (
             <div className="space-y-4">
               {severeAndAllAllergies.hasSevere && (
-                <div className="bg-[#ffede8] border border-[#ff643b]/40 p-3.5 rounded-2xl text-xs text-[#080331] flex items-center gap-2">
+                <div className="bg-[#ffede8] border border-[#ff643b]/40 p-3.5 rounded-lg text-xs text-[#080331] flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-[#ff643b] shrink-0" />
                   <span>
                     Check documented allergies before signing any new prescription order.
@@ -667,7 +667,7 @@ export default function DoctorConsultationWorkspace() {
           {activeEhrTab === 'REFERRAL' && (
             <form
               onSubmit={handleSaveReferral}
-              className="bg-[#b6ced5] rounded-3xl p-6 sm:p-8 space-y-5 shadow-[0_8px_24px_rgba(75,68,57,0.08)] border border-[#080331]/10"
+              className="bg-[#b6ced5] rounded-xl p-6 sm:p-8 space-y-5 border border-[#080331]/10"
             >
               <div className="border-b border-[#080331]/15 pb-4">
                 <span className="eyebrow-label text-[#080331] bg-white/70 px-3 py-1 rounded-full">

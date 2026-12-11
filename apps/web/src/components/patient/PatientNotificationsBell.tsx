@@ -141,7 +141,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Platform Notifications and Communications"
+        aria-label="Patient Notifications"
         aria-expanded={open}
         title="View announcements, alerts, and personal reminders"
         className="relative w-9 h-9 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-mist)] flex items-center justify-center text-[var(--ink-deep)] hover:border-[#4865ff]/50 transition cursor-pointer"
@@ -163,7 +163,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
           <div className="px-4 py-3 border-b border-[var(--border-mist)] flex items-center justify-between bg-[var(--surface-canvas)]/60">
             <div>
               <strong className="text-xs font-semibold text-[var(--ink-deep)] block">
-                Notifications &amp; Communications
+                Notifications
               </strong>
               <span className="text-[10px] text-[var(--ink-body-gray)]">
                 Announcements, alerts, and your clinical reminders

@@ -365,14 +365,14 @@ export default function PatientSettingsPage() {
               {(
                 [
                   {
-                    key: 'appearance',
-                    label: 'Theme & Location',
-                    icon: Sun,
-                  },
-                  {
                     key: 'notifications',
                     label: 'Notifications Preference',
                     icon: Bell,
+                  },
+                  {
+                    key: 'appearance',
+                    label: 'Theme & Location',
+                    icon: Sun,
                   },
                   {
                     key: 'devices',
@@ -494,7 +494,7 @@ export default function PatientSettingsPage() {
                 className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4"
               >
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-5 h-5 text-[#0a3922]" />
+                  {/* <MapPin className="w-5 h-5 text-[#0a3922]" /> */}
                   <h2 className="font-serif text-xl text-[#080331]">
                     Service Location &amp; Emergency Routing
                   </h2>

@@ -63,11 +63,11 @@ export default function DoctorSchedulePage() {
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
       <div>
-        <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+        {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           Availability Calendar Manager (/doctor/schedule)
-        </span>
+        </span> */}
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-          Scheduled Slots &amp; Therapy Calendar
+          Availability Calendar
         </h1>
         <p className="text-xs sm:text-sm text-[#747679] mt-1">
           Publish availability slots for scheduled general consultations and protected 45-minute therapy sessions.
@@ -75,7 +75,7 @@ export default function DoctorSchedulePage() {
       </div>
 
       {errorMessage && (
-        <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
+        <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -83,7 +83,7 @@ export default function DoctorSchedulePage() {
 
       <form
         onSubmit={handleAddSlot}
-        className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5"
+        className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5"
       >
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
           <Calendar className="w-4 h-4 text-[#4865ff]" />
@@ -144,7 +144,7 @@ export default function DoctorSchedulePage() {
         </div>
       </form>
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
         <h2 className="font-serif text-2xl text-[#080331] font-normal">
           Published Calendar Slots ({slots.length})
         </h2>
@@ -162,7 +162,7 @@ export default function DoctorSchedulePage() {
             {slots.map((slot: any) => (
               <div
                 key={slot.id}
-                className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3">
                   <Clock className="w-4 h-4 text-[#0a3922]" />
