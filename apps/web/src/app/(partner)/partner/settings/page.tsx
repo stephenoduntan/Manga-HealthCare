@@ -265,13 +265,13 @@ export default function PartnerSettingsPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] flex flex-row md:flex-col items-center justify-between gap-8">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Partner Network • Account Settings
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-            Account Settings &amp; Security
+            Account Settings
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
             Manage notification channels, clinical theme, active partner devices, support inquiries, and account lifecycle controls.
@@ -436,7 +436,7 @@ export default function PartnerSettingsPage() {
                       type="button"
                       disabled={updatePrefsMutation.isPending}
                       onClick={handleSaveNotifPrefs}
-                      className="px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0f5132] disabled:opacity-50"
+                      className="px-6 py-2.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 disabled:opacity-50"
                     >
                       {updatePrefsMutation.isPending ? 'Saving...' : 'Save Preferences'}
                     </button>
@@ -650,7 +650,7 @@ export default function PartnerSettingsPage() {
                   <button
                     type="submit"
                     disabled={submittingTicket}
-                    className="px-6 py-2.5 rounded-full bg-[#0a3922] text-white font-semibold inline-flex items-center gap-1.5 hover:bg-[#0f5132] disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-full bg-[#ff643b] text-white font-semibold inline-flex items-center gap-1.5 hover:brightness-110 disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{submittingTicket ? 'Submitting...' : 'Send Ticket'}</span>

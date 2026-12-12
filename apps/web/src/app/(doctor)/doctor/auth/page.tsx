@@ -287,7 +287,7 @@ export default function DoctorAuthPage() {
               className="w-full bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition disabled:opacity-50"
             >
               {isSubmitting
-                ? 'Checking Account & Sending OTP...'
+                ? 'Signing In...'
                 : flow === 'SIGNUP'
                 ? 'Verify Email & Start Registration'
                 : 'Sign-In'}

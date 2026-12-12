@@ -10,9 +10,9 @@ export default function PartnerHomePage() {
       <section className="rounded-[28px] overflow-hidden shadow-[0_16px_36px_rgba(75,68,57,0.1)] border border-[#0f3e17]/15 grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 bg-[#e1f4df] text-[#0f3e17] p-8 md:p-11 flex flex-col justify-between space-y-6">
           <div className="space-y-5">
-            <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] bg-white/80 text-[#0f3e17] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
+            {/* <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] bg-white/80 text-[#0f3e17] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
               FOR PHARMACIES, DIAGNOSTIC LABS &amp; SPECIALIST CLINICS
-            </span>
+            </span> */}
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-[64px] text-[#0f3e17] font-normal leading-[1.04] tracking-[-0.03em]">
               Verify prescriptions, lab orders, and referrals in seconds.
             </h1>

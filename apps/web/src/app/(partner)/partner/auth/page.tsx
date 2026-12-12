@@ -238,7 +238,7 @@ export default function PartnerAuthPage() {
               {flow === 'SIGNUP' && (
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1.5">
-                    Facility Name
+                    Facility Name <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <div className="relative">
                     <Building2 className="w-4 h-4 text-[#747679] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -247,6 +247,7 @@ export default function PartnerAuthPage() {
                       value={facilityNameHint}
                       onChange={(e) => setFacilityNameHint(e.target.value)}
                       placeholder="e.g. MedPlus Pharmacy Victoria Island"
+                      required
                       className="w-full text-sm border border-neutral-200 rounded-xl pl-10 pr-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
                     />
                   </div>
@@ -278,10 +279,10 @@ export default function PartnerAuthPage() {
                 className="w-full bg-[#ff643b] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition disabled:opacity-50"
               >
                 {isSubmitting
-                  ? 'Checking Account & Sending OTP...'
+                  ? 'Signing In...'
                   : flow === 'SIGNUP'
-                  ? 'Verify Email & Start Registration'
-                  : 'Send 6-Digit Partner OTP'}
+                  ? 'Create Account'
+                  : 'Sign-In'}
               </button>
             </form>
           ) : (

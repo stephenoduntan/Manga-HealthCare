@@ -61,7 +61,7 @@ const ADMIN_NAV_TABS: Array<{
     requiredPermission: 'activity:view_stream',
   },
   {
-    label: 'Clinician Vetting',
+    label: 'Vetting & Verification',
     href: '/verifications',
     aliases: ['/doctors', '/verifications', '/admin/verifications'],
     icon: <ShieldCheck className="w-4 h-4" />,

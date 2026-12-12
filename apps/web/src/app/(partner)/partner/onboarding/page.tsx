@@ -322,13 +322,13 @@ export default function PartnerOnboardingPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Dedicated Header Bar with Complete Later */}
-      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Partner Accreditation &amp; Facility Setup
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-            Dedicated Facility Onboarding
+            Partner Accreditation &amp; Facility Setup
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
             Complete all four accreditation sections below to submit your facility to Admin Ops for vetting. You can skip and finish later.
@@ -360,7 +360,7 @@ export default function PartnerOnboardingPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Mini Side Navigation */}
-        <aside className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl p-3 border border-[#efeeeb] space-y-2 lg:sticky lg:top-8">
+        <aside className="lg:col-span-4 xl:col-span-3 bg-white rounded-lg p-3 border border-[#efeeeb] space-y-2 lg:sticky lg:top-8">
           <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
             {SECTIONS.map((sec) => {
               const active = activeSection === sec.key;
@@ -418,7 +418,7 @@ export default function PartnerOnboardingPage() {
 
         {/* Form Sections */}
         <form onSubmit={handleSubmit} className="lg:col-span-8 xl:col-span-9 space-y-6">
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
+          <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-6">
             {/* Section 1: Facility Info */}
             {activeSection === 'facility' && (
               <div className="space-y-5">
@@ -432,7 +432,7 @@ export default function PartnerOnboardingPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">
-                      Facility Name *
+                      Facility Name <span className="text-[#ff3b3b]">*</span>
                     </label>
                     <input
                       type="text"
@@ -444,7 +444,7 @@ export default function PartnerOnboardingPage() {
                   </div>
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">
-                      Facility Type *
+                      Facility Type <span className="text-[#ff3b3b]">*</span>
                     </label>
                     <select
                       value={facilityType}
@@ -483,7 +483,7 @@ export default function PartnerOnboardingPage() {
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block font-semibold text-[#080331] mb-1">
-                      Physical Street Address *
+                      Physical Street Address <span className="text-[#ff3b3b]">*</span>
                     </label>
                     <input
                       type="text"
@@ -494,7 +494,7 @@ export default function PartnerOnboardingPage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#080331] mb-1">State *</label>
+                    <label className="block font-semibold text-[#080331] mb-1">State <span className="text-[#ff3b3b]">*</span></label>
                     <select
                       value={stateName}
                       onChange={(e) => {
@@ -517,7 +517,7 @@ export default function PartnerOnboardingPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#080331] mb-1">City / LGA *</label>
+                    <label className="block font-semibold text-[#080331] mb-1">City / LGA <span className="text-[#ff3b3b]">*</span></label>
                     {citySuggestions.length > 0 ? (
                       <select
                         value={city}
@@ -562,7 +562,7 @@ export default function PartnerOnboardingPage() {
                 <div className="space-y-4 text-xs">
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">
-                      PCN / MLSCN / HEFAMAA License Number *
+                      PCN / MLSCN / HEFAMAA License Number <span className="text-[#ff3b3b]">*</span>
                     </label>
                     <input
                       type="text"
@@ -577,7 +577,7 @@ export default function PartnerOnboardingPage() {
                     <label className="block font-semibold text-[#080331] mb-1">
                       Facility Practice Certificate / Operating Permit
                     </label>
-                    <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-300 rounded-2xl bg-[#f8f3eb]/40 hover:bg-[#f8f3eb] cursor-pointer transition text-center space-y-2">
+                    <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-300 rounded-lg bg-[#f8f3eb]/40 hover:bg-[#f8f3eb] cursor-pointer transition text-center space-y-2">
                       <Upload className="w-6 h-6 text-[#0a3922]" />
                       <span className="text-xs font-semibold text-[#080331]">
                         {isUploadingDoc
@@ -758,7 +758,7 @@ export default function PartnerOnboardingPage() {
                       className="mt-0.5 accent-[#0a3922]"
                     />
                     <span>
-                      <strong>I Agree (NDPR Consent):</strong> I consent to the processing of our facility and staff registration details under NDPR.
+                      <strong>I Agree (NDPR Consent)</strong> <br/>I consent to the processing of our facility and staff registration details under NDPR.
                     </span>
                   </label>
 
@@ -770,7 +770,7 @@ export default function PartnerOnboardingPage() {
                       className="mt-0.5 accent-[#0a3922]"
                     />
                     <span>
-                      <strong>Patient Record Confidentiality:</strong> Our facility commits to restricting patient lookup strictly to verified order fulfillment and preventing duplicate prescription dispensing.
+                      <strong>Patient Record Confidentiality</strong> <br/>Our facility commits to restricting patient lookup strictly to verified order fulfillment and preventing duplicate prescription dispensing.
                     </span>
                   </label>
                 </div>

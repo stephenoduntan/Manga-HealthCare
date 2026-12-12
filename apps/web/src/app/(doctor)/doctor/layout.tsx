@@ -185,15 +185,15 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
             }
             className={`inline-flex items-center gap-2 text-[11px] font-semibold border transition-colors ${
               consultationsPaused
-                ? 'text-[#c23b18] border-[#f4b6a4] dark:text-[#3b1c15]'
+                ? 'text-[#c23b18] dark:text-[#3b1c15]'
                 : 'text-[#080331] dark:text-[#1e2636]'
             } disabled:opacity-60`}
           >
-            {consultationsPaused ? (
+            {/* {consultationsPaused ? (
               <PauseCircle className="w-3.5 h-3.5 text-[#c23b18]" />
             ) : (
               <PlayCircle className="w-3.5 h-3.5 text-[#0a3922]" />
-            )}
+            )} */}
             <span className="hidden sm:inline">
               {consultationsPaused ? 'Consultations Paused' : 'Pause Consultation'}
             </span>

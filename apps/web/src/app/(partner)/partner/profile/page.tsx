@@ -287,11 +287,11 @@ export default function PartnerProfilePage() {
     <div className="space-y-6 pb-10">
       <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Partner Profile • {data?.public_id || 'PRT-PENDING'}
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-            Facility Profile Details
+            Facility Profile Details ({data?.public_id || 'PRT-PENDING'})
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
             Manage facility identity, location state, operating schedule, regulatory credentials, and NDPR consent.
@@ -302,7 +302,7 @@ export default function PartnerProfilePage() {
           href="/partner/lookup"
           className="px-4 py-2 rounded-full border border-neutral-200 text-xs font-semibold text-[#080331] hover:bg-[#f8f3eb] transition"
         >
-          &larr; Back to Patient ID Lookup
+          &larr; Go Back
         </Link>
       </div>
 
@@ -622,19 +622,19 @@ export default function PartnerProfilePage() {
 
             {activeSection === 'license' && (
               <div className="space-y-5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-4">
                   <div>
                     <h2 className="font-serif text-2xl text-[#080331]">Accreditation &amp; License</h2>
                     <p className="text-xs text-[#747679] mt-0.5">
                       Verification status: <strong className="text-[#080331]">{verStatus}</strong>
                     </p>
                   </div>
-                  <Link
+                  {/* <Link
                     href="/partner/onboarding"
                     className="px-4 py-2 rounded-full border border-[#0a3922]/30 text-xs font-semibold text-[#0a3922] hover:bg-[#e1f4df]/50"
                   >
                     Open Full Onboarding Wizard
-                  </Link>
+                  </Link> */}
                 </div>
 
                 <div>
@@ -744,7 +744,7 @@ export default function PartnerProfilePage() {
               <button
                 type="submit"
                 disabled={updateProfile.isPending}
-                className="px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 hover:bg-[#0f5132] disabled:opacity-50"
+                className="px-6 py-2.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 hover:brightness-110 disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{updateProfile.isPending ? 'Saving...' : 'Save Changes'}</span>
