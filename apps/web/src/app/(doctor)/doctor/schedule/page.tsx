@@ -574,7 +574,7 @@ export default function DoctorSchedulePage() {
 
       {/* Synced Weekly Availability, Hours & Slot Duration */}
       <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-row md:flex-col items-center justify-between gap-6">
           <div>
             <h2 className="font-serif text-2xl text-[#080331] font-normal">
               Weekly Availability
@@ -589,7 +589,7 @@ export default function DoctorSchedulePage() {
               onClick={() => setScheduleMode('UNIFORM')}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
                 scheduleMode === 'UNIFORM'
-                  ? 'bg-[#080331] text-white'
+                  ? 'bg-[#0a3922] text-white'
                   : 'text-[#5a5c63]'
               }`}
             >
@@ -600,7 +600,7 @@ export default function DoctorSchedulePage() {
               onClick={() => setScheduleMode('CUSTOM')}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
                 scheduleMode === 'CUSTOM'
-                  ? 'bg-[#080331] text-white'
+                  ? 'bg-[#0a3922] text-white'
                   : 'text-[#5a5c63]'
               }`}
             >
@@ -662,8 +662,8 @@ export default function DoctorSchedulePage() {
                 onChange={(e) => setUniformSlotDuration(e.target.value === '45' ? '45' : '30')}
                 className="w-full text-sm border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white"
               >
-                <option value="30">25–30 mins (General Consultation)</option>
-                <option value="45">40–45 mins (Extended / Therapy)</option>
+                <option value="30">25 – 30 mins</option>
+                <option value="45">40 – 45 mins</option>
               </select>
             </div>
           </div>
@@ -721,8 +721,8 @@ export default function DoctorSchedulePage() {
                     }
                     className="text-xs border border-neutral-200 rounded-lg px-2.5 py-1.5 bg-white"
                   >
-                    <option value="30">25–30 mins</option>
-                    <option value="45">40–45 mins</option>
+                    <option value="30">25 – 30 mins</option>
+                    <option value="45">40 – 45 mins</option>
                   </select>
                 </div>
               </div>
@@ -750,10 +750,10 @@ export default function DoctorSchedulePage() {
       >
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1a1452]">
-            <CalendarX2 className="w-4 h-4 text-[#ff643b]" />
+            <CalendarX2 className="w-4 h-4 text-[#ff3b3b]" />
             <span>Block Calendar Availability</span>
           </div>
-          <div className="inline-flex rounded-full border border-neutral-200 p-1 bg-[#080331]/40">
+          <div className="inline-flex rounded-full border border-neutral-200 p-1 bg-[#e8e8e8]/15">
             {(
               [
                 { key: 'DAY', label: 'Single Day' },
@@ -767,7 +767,7 @@ export default function DoctorSchedulePage() {
                 onClick={() => setBlockType(opt.key)}
                 className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
                   blockType === opt.key
-                    ? 'bg-[#ff643b] text-white'
+                    ? 'bg-[#0a3922] text-white'
                     : 'text-[#5a5c63]'
                 }`}
               >
@@ -854,7 +854,7 @@ export default function DoctorSchedulePage() {
           <button
             type="submit"
             disabled={updateProfile.isPending}
-            className="bg-[#1a1452] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#b83619] inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="bg-[#141414] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <Ban className="w-3.5 h-3.5" />
             <span>{updateProfile.isPending ? 'Blocking...' : 'Block Selected Calendar'}</span>

@@ -303,7 +303,7 @@ export default function PartnerLookupDashboard() {
               placeholder={
                 verificationStatus === 'VERIFIED'
                   ? 'Enter Patient Public ID (PAT-XXXX)'
-                  : 'Patient lookup locked until Admin verification is complete'
+                  : 'Patient lookup locked until Account verification is complete'
               }
               className="w-full text-sm font-mono border border-neutral-200 rounded-xl pl-11 pr-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff] font-bold disabled:bg-neutral-100 disabled:text-[#747679] disabled:cursor-not-allowed"
               required
@@ -322,14 +322,14 @@ export default function PartnerLookupDashboard() {
           </button>
         </form>
 
-        {verificationStatus !== 'VERIFIED' && (
+        {/* {verificationStatus !== 'VERIFIED' && (
           <div className="p-3.5 rounded-xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#c93b18] flex items-center gap-2">
             <Lock className="w-4 h-4 shrink-0" />
             <span>
               Patient Verification &amp; Order Fetch is locked until Admin Ops verifies your partner facility credentials.
             </span>
           </div>
-        )}
+        )} */}
 
         {/* <div className="p-4 bg-[#ebf0f8] rounded-lg border border-[#4865ff]/20 text-xs text-[#080331] flex items-start gap-3">
           <Lock className="w-4 h-4 text-[#4865ff] shrink-0 mt-0.5" />

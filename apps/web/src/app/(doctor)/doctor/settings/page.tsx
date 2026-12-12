@@ -465,7 +465,7 @@ export default function DoctorSettingsPage() {
                 </div>
               )}
 
-              <div className="flex justify-end pt-2 border-t border-[#efeeeb]">
+              <div className="flex justify-end pt-2">
                 <button
                   type="button"
                   disabled={updatePrefsMutation.isPending}
@@ -549,7 +549,7 @@ export default function DoctorSettingsPage() {
                   <button
                     type="submit"
                     disabled={submittingTicket}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f3e17] transition disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold hover:bg-[#0f3e17] transition disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{submittingTicket ? 'Submitting...' : 'Submit Support Request'}</span>
