@@ -149,7 +149,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
       }}
       navItems={[
         {
-          label: 'Dashboard & Queue',
+          label: 'Dashboard',
           href: '/doctor/dashboard',
           icon: <Activity className="w-4 h-4" />,
         },
@@ -183,10 +183,10 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
                 ? 'Consultations paused — patients cannot book you until resumed'
                 : 'Available for bookings — click to pause consultations'
             }
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors ${
+            className={`inline-flex items-center gap-2 text-[11px] font-semibold border transition-colors ${
               consultationsPaused
-                ? 'bg-[#fff1ec] text-[#c23b18] border-[#f4b6a4] dark:bg-[#3b1c15] dark:text-[#ffb4a1]'
-                : 'bg-[#f8f3eb] text-[#080331] border-[#d8d3c9] hover:border-[#0a3922] dark:bg-[#1e2636] dark:text-white dark:border-[#334155]'
+                ? 'text-[#c23b18] border-[#f4b6a4] dark:text-[#3b1c15]'
+                : 'text-[#080331] dark:text-[#1e2636]'
             } disabled:opacity-60`}
           >
             {consultationsPaused ? (

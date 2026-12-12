@@ -63,7 +63,7 @@ export function PortalSettingsView({
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-2">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-2">
         <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           {portalLabel} • Account Settings
         </span>
@@ -76,14 +76,14 @@ export function PortalSettingsView({
       </div>
 
       {savedNotice && (
-        <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
+        <div className="p-3.5 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
           {savedNotice}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Theme Selector */}
-        <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs space-y-4">
+        <div className="bg-white rounded-xl p-6 border border-[#efeeeb] space-y-4">
           <div className="flex items-center gap-2">
             {theme === 'DARK' ? (
               <Moon className="w-5 h-5 text-[#4865ff]" />
@@ -103,7 +103,7 @@ export function PortalSettingsView({
                 setTheme('LIGHT');
                 setSavedNotice('Switched to Warm Clinical Light Mode.');
               }}
-              className={`p-4 rounded-2xl border text-left transition ${
+              className={`p-4 rounded-lg border text-left transition ${
                 theme === 'LIGHT'
                   ? 'border-[#0a3922] bg-[#e1f4df]/50'
                   : 'border-[#efeeeb] bg-[#f8f3eb]/40 hover:bg-[#f8f3eb]'
@@ -120,7 +120,7 @@ export function PortalSettingsView({
                 setTheme('DARK');
                 setSavedNotice('Switched to Deep Slate Night Mode.');
               }}
-              className={`p-4 rounded-2xl border text-left transition ${
+              className={`p-4 rounded-lg border text-left transition ${
                 theme === 'DARK'
                   ? 'border-[#4865ff] bg-[#ebf0f8]'
                   : 'border-[#efeeeb] bg-[#f8f3eb]/40 hover:bg-[#f8f3eb]'
@@ -136,7 +136,7 @@ export function PortalSettingsView({
         {/* Regional Location Configurator */}
         <form
           onSubmit={handleSaveLocation}
-          className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs space-y-4"
+          className="bg-white rounded-xl p-6 border border-[#efeeeb] space-y-4"
         >
           <div className="flex items-center gap-2">
             <MapPin className="w-5 h-5 text-[#0a3922]" />
@@ -189,7 +189,7 @@ export function PortalSettingsView({
             </div>
           </div>
 
-          <div className="p-3 rounded-2xl bg-[#ffede8]/60 border border-[#ff643b]/30 text-xs flex items-center justify-between gap-2">
+          <div className="p-3 rounded-lg bg-[#ffede8]/60 border border-[#ff643b]/30 text-xs flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[#080331]">
               <PhoneCall className="w-3.5 h-3.5 text-[#ff643b]" />
               Local Emergency Desk ({selectedState}):
@@ -211,7 +211,7 @@ export function PortalSettingsView({
       </div>
 
       {/* Identity & Session Controls */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#0f3e17]">
             <ShieldCheck className="w-4 h-4" />

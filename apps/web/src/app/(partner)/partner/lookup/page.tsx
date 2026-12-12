@@ -103,7 +103,7 @@ export default function PartnerLookupDashboard() {
       />
 
       {verificationStatus === 'PENDING' && (
-        <div className="bg-[#ffede8] p-5 rounded-3xl border border-[#ff643b]/40 shadow-xs flex items-start justify-between gap-4">
+        <div className="bg-[#ffede8] p-5 rounded-xl border border-[#ff643b]/40 flex items-start justify-between gap-4">
           <div className="flex items-start gap-4">
             <AlertCircle className="w-6 h-6 text-[#ff643b] shrink-0 mt-0.5" />
             <div className="space-y-1">
@@ -125,7 +125,7 @@ export default function PartnerLookupDashboard() {
         </div>
       )}
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
         <div>
           <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Partner Pharmacy &amp; Diagnostic Counter
@@ -161,7 +161,7 @@ export default function PartnerLookupDashboard() {
           </button>
         </form>
 
-        <div className="p-4 bg-[#ebf0f8] rounded-2xl border border-[#4865ff]/20 text-xs text-[#080331] flex items-start gap-3">
+        <div className="p-4 bg-[#ebf0f8] rounded-lg border border-[#4865ff]/20 text-xs text-[#080331] flex items-start gap-3">
           <Lock className="w-4 h-4 text-[#4865ff] shrink-0 mt-0.5" />
           <div>
             <strong>NDPR Statutory Notice:</strong> Every lookup writes an immutable record to{' '}
@@ -171,13 +171,13 @@ export default function PartnerLookupDashboard() {
         </div>
 
         {statusFeedback && (
-          <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
+          <div className="p-3.5 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
             {statusFeedback}
           </div>
         )}
 
         {searchError && (
-          <div className="p-3.5 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs font-medium text-[#c93b18]">
+          <div className="p-3.5 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs font-medium text-[#c93b18]">
             {searchError}
           </div>
         )}
@@ -201,7 +201,7 @@ export default function PartnerLookupDashboard() {
 
       {!isSearching && result && (
         <div className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white rounded-xl p-6 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <span className="text-[10px] uppercase font-semibold text-[#747679]">
                 Verified Patient Record
@@ -214,7 +214,7 @@ export default function PartnerLookupDashboard() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <div className="p-3 bg-[#ffede8] rounded-2xl border border-[#ff643b]/30 text-xs">
+              <div className="p-3 bg-[#ffede8] rounded-lg border border-[#ff643b]/30 text-xs">
                 <span className="font-bold uppercase tracking-wider text-[#ff643b] block">
                   Allergy Notice:
                 </span>
@@ -235,7 +235,7 @@ export default function PartnerLookupDashboard() {
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+          <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
               <div className="flex items-center gap-2">
                 <Pill className="w-5 h-5 text-[#0a3922]" />
@@ -254,7 +254,7 @@ export default function PartnerLookupDashboard() {
               (result.active_prescriptions || []).map((rx: any) => (
                 <div
                   key={rx.prescription_id}
-                  className="p-5 rounded-2xl bg-[#f8f3eb]/70 border border-neutral-200/90 space-y-4"
+                  className="p-5 rounded-lg bg-[#f8f3eb]/70 border border-neutral-200/90 space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
@@ -336,7 +336,7 @@ export default function PartnerLookupDashboard() {
             )}
           </div>
 
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+          <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
             <div className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-[#4865ff]" />
               <h4 className="font-serif text-xl text-[#080331]">Diagnostic Lab Test Requisitions</h4>
@@ -347,7 +347,7 @@ export default function PartnerLookupDashboard() {
               (result.lab_requests || []).map((lab: any, idx: number) => (
                 <div
                   key={`${lab.consultation_id}-${idx}`}
-                  className="p-5 rounded-2xl bg-[#ebf0f8]/50 border border-[#4865ff]/20 text-xs space-y-1"
+                  className="p-5 rounded-lg bg-[#ebf0f8]/50 border border-[#4865ff]/20 text-xs space-y-1"
                 >
                   <strong className="font-mono text-[#080331] block">
                     Consultation #{String(lab.consultation_id || '').slice(0, 8).toUpperCase()}

@@ -186,7 +186,7 @@ export default function PartnerOnboardingPage() {
         </div>
 
         {/* 3-Step Indicator */}
-        <div className="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl border border-neutral-200 shadow-xs text-xs">
+        <div className="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-lg border border-neutral-200 text-xs">
           {[
             { num: 1 as const, label: '1. Facility Info' },
             { num: 2 as const, label: '2. License Upload' },
@@ -212,14 +212,14 @@ export default function PartnerOnboardingPage() {
         </div>
 
         {errorMessage && (
-          <div className="p-4 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2.5">
+          <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {submittedNotice && (
-          <div className="p-4 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2.5">
+          <div className="p-4 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
             <span>{submittedNotice}</span>
           </div>
@@ -227,7 +227,7 @@ export default function PartnerOnboardingPage() {
 
         <form onSubmit={handleSubmit}>
           {step === 1 && (
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5">
+            <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex items-center gap-2 pb-3 border-b border-neutral-100">
                 <Building2 className="w-5 h-5 text-[#4865ff]" />
                 <h2 className="font-serif text-2xl text-[#080331]">1. Full Facility Information</h2>
@@ -344,7 +344,7 @@ export default function PartnerOnboardingPage() {
           )}
 
           {step === 2 && (
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5">
+            <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex items-center gap-2 pb-3 border-b border-neutral-100">
                 <FileCheck className="w-5 h-5 text-[#31ce01]" />
                 <h2 className="font-serif text-2xl text-[#080331]">2. License &amp; Certification Docs</h2>
@@ -364,7 +364,7 @@ export default function PartnerOnboardingPage() {
                 />
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#f8f3eb] border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 rounded-lg bg-[#f8f3eb] border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <strong className="text-xs text-[#080331] block">
                     Upload Facility Operating License / Certificate (PDF or Image) *
@@ -408,7 +408,7 @@ export default function PartnerOnboardingPage() {
           )}
 
           {step === 3 && (
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-5">
+            <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex items-center gap-2 pb-3 border-b border-neutral-100">
                 <Clock className="w-5 h-5 text-[#0a3922]" />
                 <h2 className="font-serif text-2xl text-[#080331]">3. Operating Schedule &amp; Submission</h2>
@@ -453,7 +453,7 @@ export default function PartnerOnboardingPage() {
                 />
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#f8f3eb] border border-neutral-200 text-xs space-y-1">
+              <div className="p-4 rounded-lg bg-[#f8f3eb] border border-neutral-200 text-xs space-y-1">
                 <strong className="text-[#080331] block">Application Summary for Admin Review</strong>
                 <div>{facilityName} ({facilityType}) • {address}, {city}</div>
                 <div>License: {licenseNumber} • Document: {licenseFileName}</div>

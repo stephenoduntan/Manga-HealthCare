@@ -163,7 +163,7 @@ export default function DoctorWorkspacePage() {
               <button
                 type="button"
                 onClick={() => router.push('/doctor/onboarding/credentials')}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f5132] transition"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold hover:brightness-110 transition"
               >
                 Complete Registration
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -216,7 +216,7 @@ export default function DoctorWorkspacePage() {
             <button
               type="button"
               onClick={() => router.push('/doctor/onboarding/credentials')}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f5132] transition"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold hover:brightness-110 transition"
             >
               Complete Registration
               <ArrowRight className="w-3.5 h-3.5" />

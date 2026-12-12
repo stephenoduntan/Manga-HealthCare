@@ -15,7 +15,7 @@ function formatNgn(val: number): string {
 }
 
 export default function DoctorLedgerPage() {
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACCRUED' | 'PAID_BIWEEKLY'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACCRUED' | 'PAID'>('ALL');
   const [doctorName, setDoctorName] = useState('Clinician');
   const [providerId, setProviderId] = useState('');
   const [verStatus, setVerStatus] = useState<'PENDING' | 'VERIFIED' | 'REJECTED'>('PENDING');
@@ -64,13 +64,13 @@ export default function DoctorLedgerPage() {
         />
       )}
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <h2 className="font-serif text-2xl text-[#080331] font-normal">
             Itemized Settlement Entries
           </h2>
           <div className="flex gap-2 bg-[#f8f3eb] p-1 rounded-full border border-neutral-200 text-xs">
-            {(['ALL', 'ACCRUED', 'PAID_BIWEEKLY'] as const).map((status) => (
+            {(['ALL', 'ACCRUED', 'PAID'] as const).map((status) => (
               <button
                 key={status}
                 type="button"

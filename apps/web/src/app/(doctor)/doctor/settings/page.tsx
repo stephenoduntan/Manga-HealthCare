@@ -487,7 +487,7 @@ export default function DoctorSettingsPage() {
                             }
                             className="accent-[#0a3922]"
                           />
-                          <Mail className="w-3.5 h-3.5 text-[#747679]" />
+                          {/* <Mail className="w-3.5 h-3.5 text-[#747679]" /> */}
                           <span className="font-medium text-[#080331]">Email</span>
                         </label>
 
@@ -503,7 +503,7 @@ export default function DoctorSettingsPage() {
                             }
                             className="accent-[#0a3922]"
                           />
-                          <Smartphone className="w-3.5 h-3.5 text-[#747679]" />
+                          {/* <Smartphone className="w-3.5 h-3.5 text-[#747679]" /> */}
                           <span className="font-medium text-[#080331]">Push</span>
                         </label>
                       </div>
@@ -517,7 +517,7 @@ export default function DoctorSettingsPage() {
                   type="button"
                   disabled={updatePrefsMutation.isPending}
                   onClick={handleSaveNotifications}
-                  className="px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f3e17] transition disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold hover:brightness-110 transition disabled:opacity-50"
                 >
                   {updatePrefsMutation.isPending ? 'Saving...' : 'Save Notification Preferences'}
                 </button>

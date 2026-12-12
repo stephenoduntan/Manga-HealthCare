@@ -107,7 +107,7 @@ export default function PartnerPatientOrdersView() {
       </div>
 
       {/* Patient Verification Header */}
-      <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-6 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block">
             Verified Patient Record
@@ -134,7 +134,7 @@ export default function PartnerPatientOrdersView() {
 
       {feedback && (
         <div
-          className={`p-4 rounded-2xl border text-xs flex items-center gap-2.5 ${
+          className={`p-4 rounded-lg border text-xs flex items-center gap-2.5 ${
             feedback.type === 'success'
               ? 'bg-[#e1f4df] border-[#b1dbb8] text-[#0f3e17]'
               : 'bg-[#ffede8] border-[#ff643b]/40 text-[#c93b18]'
@@ -150,7 +150,7 @@ export default function PartnerPatientOrdersView() {
       )}
 
       {/* Active Prescriptions */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-5">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
         <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
           <Pill className="w-4 h-4 text-[#0a3922]" />
           <h2 className="font-serif text-xl text-[#080331]">
@@ -164,7 +164,7 @@ export default function PartnerPatientOrdersView() {
           prescriptions.map((rx: any) => (
             <div
               key={rx.prescription_id}
-              className="p-5 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-4"
+              className="p-5 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -237,7 +237,7 @@ export default function PartnerPatientOrdersView() {
       </div>
 
       {/* Diagnostic Lab Requests */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
         <div className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-[#0f3e17]" />
           <h2 className="font-serif text-xl text-[#080331]">
@@ -250,7 +250,7 @@ export default function PartnerPatientOrdersView() {
           labRequests.map((lab: any, idx: number) => (
             <div
               key={`${lab.consultation_id}-${idx}`}
-              className="p-4 rounded-2xl bg-[#f8f3eb] border border-neutral-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              className="p-4 rounded-lg bg-[#f8f3eb] border border-neutral-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
             >
               <div>
                 <strong className="text-[#080331] block">

@@ -334,11 +334,11 @@ export default function DoctorProfileDetailsPage() {
     <div className="space-y-6 pb-10">
       <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Clinician Profile Details • {data?.public_id || 'DOC'}
-          </span>
+          </span> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-            {data?.name || 'Clinician Account'}
+            {data?.name || 'Clinician Account'} • {data?.public_id || 'DOC'}
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
             Official name, email, and regulatory folio number remain identity-locked; update your
@@ -346,12 +346,12 @@ export default function DoctorProfileDetailsPage() {
           </p>
         </div>
 
-        <Link
+        {/* <Link
           href="/doctor/onboarding"
           className="px-4 py-2 rounded-full bg-[#f8f3eb] border border-[#efeeeb] text-xs font-semibold text-[#080331] hover:bg-[#e1f4df]/50 transition"
         >
           Open Onboarding / Re-Submit Credentials &rarr;
-        </Link>
+        </Link> */}
       </div>
 
       {feedback && (
@@ -422,7 +422,7 @@ export default function DoctorProfileDetailsPage() {
           {activeSection === 'identity' && (
             <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
               <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-                <User className="w-4 h-4 text-[#0a3922]" />
+                {/* <User className="w-4 h-4 text-[#0a3922]" /> */}
                 <h2 className="font-serif text-xl text-[#080331]">
                   Personal &amp; Regulatory Identity
                 </h2>
@@ -513,7 +513,7 @@ export default function DoctorProfileDetailsPage() {
           {activeSection === 'degrees' && (
             <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
               <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-                <GraduationCap className="w-4 h-4 text-[#0a3922]" />
+                {/* <GraduationCap className="w-4 h-4 text-[#0a3922]" /> */}
                 <h2 className="font-serif text-xl text-[#080331]">
                   Degrees, Languages &amp; Platform Fees
                 </h2>
@@ -547,7 +547,7 @@ export default function DoctorProfileDetailsPage() {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#ebf0f8] border border-[#4865ff]/25 space-y-1">
+                {/* <div className="p-4 rounded-xl bg-[#ebf0f8] border border-[#4865ff]/25 space-y-1">
                   <strong className="text-[#080331] block">
                     Platform-Managed Consultation Fees ({specialtyMeta.value})
                   </strong>
@@ -567,7 +567,7 @@ export default function DoctorProfileDetailsPage() {
                     </strong>
                     ).
                   </p>
-                </div>
+                </div> */}
 
                 <div>
                   <label className="block font-semibold text-[#080331] mb-2">
@@ -607,7 +607,7 @@ export default function DoctorProfileDetailsPage() {
           {activeSection === 'schedule' && (
             <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
               <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-                <Calendar className="w-4 h-4 text-[#0a3922]" />
+                {/* <Calendar className="w-4 h-4 text-[#0a3922]" /> */}
                 <h2 className="font-serif text-xl text-[#080331]">Availability / Schedule</h2>
               </div>
 
@@ -734,9 +734,10 @@ export default function DoctorProfileDetailsPage() {
           {activeSection === 'payout' && (
             <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
               <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-                <Building2 className="w-4 h-4 text-[#0a3922]" />
+                {/* <Building2 className="w-4 h-4 text-[#0a3922]" /> */}
                 <h2 className="font-serif text-xl text-[#080331]">
-                  Payout Bank Account ({Math.max(0, 100 - commissionPct)}% Practitioner Split)
+                  Payout Bank Account 
+                  {/* ({Math.max(0, 100 - commissionPct)}% Practitioner Split) */}
                 </h2>
               </div>
 
@@ -811,7 +812,7 @@ export default function DoctorProfileDetailsPage() {
             <section className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#0a3922]" />
+                  {/* <ShieldCheck className="w-4 h-4 text-[#0a3922]" /> */}
                   <h2 className="font-serif text-xl text-[#080331]">
                     Clinician Consent &amp; Vetting Status
                   </h2>
@@ -847,7 +848,7 @@ export default function DoctorProfileDetailsPage() {
                   type="button"
                   disabled={consentSaving}
                   onClick={handleAcceptConsent}
-                  className="px-6 py-2.5 rounded-full bg-[#0a3922] text-white font-semibold hover:bg-[#0f3e17]"
+                  className="px-6 py-2.5 rounded-full bg-[#ff643b] text-white font-semibold hover:brightness-110 transition disabled:opacity-60"
                 >
                   {consentSaving ? 'Recording Consent...' : 'Accept Clinician Consent Now'}
                 </button>
@@ -880,7 +881,7 @@ export default function DoctorProfileDetailsPage() {
             <button
               type="submit"
               disabled={updateProfile.isPending}
-              className="bg-[#0a3922] text-white px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition shadow-xs disabled:opacity-60"
+              className="bg-[#ff643b] text-white px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-xs disabled:opacity-60"
             >
               {updateProfile.isPending ? 'Saving Changes...' : 'Save Profile Details'}
             </button>
