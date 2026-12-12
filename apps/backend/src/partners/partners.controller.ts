@@ -30,6 +30,38 @@ export class PartnersController {
     return this.partnersService.getMyProfile(userId);
   }
 
+  @Patch('me/profile')
+  @Roles('PARTNER', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async updateMyProfile(
+    @CurrentUser('id') userId: string,
+    @Body()
+    body: {
+      facility_name?: string;
+      facility_type?: string;
+      license_number?: string;
+      license_document_url?: string;
+      contact_person?: string;
+      phone?: string;
+      address?: string;
+      city?: string;
+      state?: string;
+      availability_days?: string[];
+      shift_hours?: string;
+      availability_schedule_config?: Record<string, any>;
+      ndpr_consent?: boolean;
+      telemedicine_consent?: boolean;
+    },
+  ) {
+    return this.partnersService.updateMyProfile(userId, body);
+  }
+
+  @Get('fulfillments')
+  @Roles('PARTNER', 'ADMIN')
+  async getFulfillmentHistory(@CurrentUser('id') userId: string) {
+    return this.partnersService.getFulfillmentHistory(userId);
+  }
+
   @Post('onboarding/document')
   @Roles('PARTNER', 'ADMIN')
   @UseInterceptors(FileInterceptor('document'))
@@ -60,6 +92,9 @@ export class PartnersController {
       license_document_url?: string;
       availability_days?: string[];
       shift_hours?: string;
+      availability_schedule_config?: Record<string, any>;
+      ndpr_consent?: boolean;
+      telemedicine_consent?: boolean;
     },
   ) {
     return this.partnersService.submitOnboarding(userId, body);

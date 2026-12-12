@@ -45,6 +45,15 @@ export function getApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 }
 
+export function formatEditablePhone(phone?: string | null): string {
+  if (!phone) return '';
+  const trimmed = phone.trim();
+  if (!trimmed || trimmed.startsWith('UNSET:') || /^\+234[0-6]\d{9}$/.test(trimmed)) {
+    return '';
+  }
+  return trimmed;
+}
+
 export function getAuthSession(): StoredAuthSession | null {
   if (typeof window === 'undefined') return null;
   try {

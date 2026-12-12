@@ -576,8 +576,8 @@ export class AuthService implements OnModuleInit {
       isNewlyRegistered = true;
       const isEmail = rawIdentifier.includes('@');
       const phone =
-        dto.phone ||
-        (isEmail ? `+234${Math.floor(1000000000 + Math.random() * 9000000000)}` : rawIdentifier);
+        dto.phone?.trim() ||
+        (isEmail ? `UNSET:${crypto.randomBytes(6).toString('hex')}` : rawIdentifier);
       const email = dto.email || (isEmail ? normalized : undefined);
       const name =
         dto.name?.trim() ||
@@ -737,12 +737,19 @@ export class AuthService implements OnModuleInit {
     const effectiveVerificationStatus =
       user.doctor_profile?.verification_status ?? user.partner_profile?.verification_status;
 
+    const sanitizedPhone =
+      !user.phone ||
+      user.phone.startsWith('UNSET:') ||
+      /^\+234[0-6]\d{9}$/.test(user.phone.trim())
+        ? ''
+        : user.phone;
+
     const payload = {
       sub: user.id,
       public_id: user.public_id,
       role: user.role,
       name: user.name,
-      phone: user.phone,
+      phone: sanitizedPhone,
       email: user.email,
       telemedicine_consent: user.telemedicine_consent,
       ndpr_consent: user.ndpr_consent,
@@ -781,7 +788,7 @@ export class AuthService implements OnModuleInit {
         public_id: user.public_id,
         role: user.role,
         name: user.name,
-        phone: user.phone,
+        phone: sanitizedPhone,
         email: user.email,
         telemedicine_consent: user.telemedicine_consent,
         ndpr_consent: user.ndpr_consent,

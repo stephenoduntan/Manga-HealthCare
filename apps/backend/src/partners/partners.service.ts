@@ -28,14 +28,24 @@ export class PartnersService {
         include: { partner_profile: true },
       });
       if (user) {
+        const cleanPhone =
+          !user.phone ||
+          user.phone.startsWith('UNSET:') ||
+          /^\+234[0-6]\d{9}$/.test(user.phone.trim())
+            ? ''
+            : user.phone;
         return {
           id: user.id,
           public_id: user.public_id,
           role: user.role,
           name: user.name,
           email: user.email,
-          phone: user.phone,
+          phone: cleanPhone,
+          ndpr_consent: Boolean(user.ndpr_consent),
+          telemedicine_consent: Boolean(user.telemedicine_consent),
+          consent_accepted_at: user.consent_accepted_at,
           onboarding_tour_completed: user.onboarding_tour_completed,
+          profile_completed: Boolean(user.partner_profile?.profile_completed),
           verification_status:
             user.partner_profile?.verification_status || VerificationStatus.PENDING,
           partner_profile: user.partner_profile,
@@ -46,6 +56,9 @@ export class PartnersService {
     const mem = this.memoryPartnerProfiles.get(userId);
     return {
       id: userId,
+      ndpr_consent: Boolean(mem?.ndpr_consent),
+      telemedicine_consent: Boolean(mem?.telemedicine_consent),
+      profile_completed: Boolean(mem?.profile_completed),
       verification_status: mem?.verification_status || VerificationStatus.PENDING,
       partner_profile: mem || null,
     };
@@ -105,6 +118,9 @@ export class PartnersService {
       license_document_url?: string;
       availability_days?: string[];
       shift_hours?: string;
+      availability_schedule_config?: Record<string, any>;
+      ndpr_consent?: boolean;
+      telemedicine_consent?: boolean;
     },
   ) {
     if (
@@ -122,16 +138,39 @@ export class PartnersService {
       days: body.availability_days?.length
         ? body.availability_days
         : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-      shift_hours: body.shift_hours?.trim() || '08:00 AM - 08:00 PM (WAT)',
+      shift_hours: body.shift_hours?.trim() || '08:00 - 20:00',
+      ...(body.availability_schedule_config
+        ? { schedule_config: body.availability_schedule_config }
+        : {}),
     };
 
+    const cleanPhone = body.phone?.trim();
+
     if (this.prisma.isConnected) {
+      if (cleanPhone) {
+        const collision = await this.prisma.user.findFirst({
+          where: { phone: cleanPhone, id: { not: userId } },
+          select: { id: true },
+        });
+        if (collision) {
+          throw new BadRequestException('This phone number is already registered to another account.');
+        }
+      }
+
+      const acceptConsent = Boolean(body.ndpr_consent || body.telemedicine_consent);
       await this.prisma.user
         .update({
           where: { id: userId },
           data: {
             name: body.facility_name.trim(),
-            ...(body.phone?.trim() ? { phone: body.phone.trim() } : {}),
+            ...(cleanPhone ? { phone: cleanPhone } : {}),
+            ...(body.state?.trim() ? { location_state: body.state.trim() } : {}),
+            ...(body.city?.trim() ? { location_city: body.city.trim() } : {}),
+            ...(body.ndpr_consent !== undefined ? { ndpr_consent: Boolean(body.ndpr_consent) } : {}),
+            ...(body.telemedicine_consent !== undefined
+              ? { telemedicine_consent: Boolean(body.telemedicine_consent) }
+              : {}),
+            ...(acceptConsent ? { consent_accepted_at: new Date() } : {}),
           },
         })
         .catch(() => undefined);
@@ -203,6 +242,206 @@ export class PartnersService {
       next_route: '/partner/lookup?tour=1',
       message: 'Facility registration submitted to Admin Ops for accreditation vetting.',
     };
+  }
+
+  async updateMyProfile(
+    userId: string,
+    body: {
+      facility_name?: string;
+      facility_type?: string;
+      license_number?: string;
+      license_document_url?: string;
+      contact_person?: string;
+      phone?: string;
+      address?: string;
+      city?: string;
+      state?: string;
+      availability_days?: string[];
+      shift_hours?: string;
+      availability_schedule_config?: Record<string, any>;
+      ndpr_consent?: boolean;
+      telemedicine_consent?: boolean;
+    },
+  ) {
+    const cleanPhone = body.phone?.trim();
+
+    if (this.prisma.isConnected) {
+      if (cleanPhone) {
+        const collision = await this.prisma.user.findFirst({
+          where: { phone: cleanPhone, id: { not: userId } },
+          select: { id: true },
+        });
+        if (collision) {
+          throw new BadRequestException('This phone number is already registered to another account.');
+        }
+      }
+
+      const acceptConsent = Boolean(body.ndpr_consent || body.telemedicine_consent);
+      if (
+        cleanPhone ||
+        body.facility_name?.trim() ||
+        body.state?.trim() ||
+        body.city?.trim() ||
+        body.ndpr_consent !== undefined ||
+        body.telemedicine_consent !== undefined
+      ) {
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: {
+            ...(cleanPhone ? { phone: cleanPhone } : {}),
+            ...(body.facility_name?.trim() ? { name: body.facility_name.trim() } : {}),
+            ...(body.state?.trim() ? { location_state: body.state.trim() } : {}),
+            ...(body.city?.trim() ? { location_city: body.city.trim() } : {}),
+            ...(body.ndpr_consent !== undefined
+              ? { ndpr_consent: Boolean(body.ndpr_consent) }
+              : {}),
+            ...(body.telemedicine_consent !== undefined
+              ? { telemedicine_consent: Boolean(body.telemedicine_consent) }
+              : {}),
+            ...(acceptConsent ? { consent_accepted_at: new Date() } : {}),
+          },
+        });
+      }
+
+      const existing = await this.prisma.partnerProfile.findUnique({
+        where: { user_id: userId },
+      });
+
+      const prevSched = (existing?.availability_schedule as any) || {};
+      const nextSchedule = {
+        days:
+          body.availability_days ||
+          prevSched.days ||
+          ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        shift_hours: body.shift_hours || prevSched.shift_hours || '08:00 - 20:00',
+        ...(body.availability_schedule_config || prevSched.schedule_config
+          ? {
+              schedule_config:
+                body.availability_schedule_config || prevSched.schedule_config,
+            }
+          : {}),
+      };
+
+      if (existing) {
+        await this.prisma.partnerProfile.update({
+          where: { user_id: userId },
+          data: {
+            ...(body.facility_name?.trim() ? { facility_name: body.facility_name.trim() } : {}),
+            ...(body.facility_type?.trim() ? { facility_type: body.facility_type.trim() } : {}),
+            ...(body.license_number?.trim() ? { license_number: body.license_number.trim() } : {}),
+            ...(body.license_document_url?.trim()
+              ? { license_document_url: body.license_document_url.trim() }
+              : {}),
+            ...(body.contact_person !== undefined
+              ? { contact_person: body.contact_person?.trim() || null }
+              : {}),
+            ...(body.address !== undefined ? { address: body.address?.trim() || null } : {}),
+            ...(body.city !== undefined ? { city: body.city?.trim() || null } : {}),
+            ...(body.state !== undefined ? { state: body.state?.trim() || null } : {}),
+            availability_schedule: nextSchedule,
+          },
+        });
+      } else {
+        await this.prisma.partnerProfile.create({
+          data: {
+            user_id: userId,
+            facility_name: body.facility_name?.trim() || 'Partner Facility',
+            facility_type: body.facility_type?.trim() || 'PHARMACY',
+            license_number: body.license_number?.trim() || null,
+            license_document_url: body.license_document_url?.trim() || null,
+            contact_person: body.contact_person?.trim() || null,
+            address: body.address?.trim() || null,
+            city: body.city?.trim() || null,
+            state: body.state?.trim() || null,
+            availability_schedule: nextSchedule,
+            profile_completed: false,
+            verification_status: VerificationStatus.PENDING,
+          },
+        });
+      }
+
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'PARTNER_PROFILE_UPDATED',
+            target_record: `PARTNER:${userId}`,
+          },
+        })
+        .catch(() => undefined);
+
+      return {
+        success: true,
+        profile: await this.getMyProfile(userId),
+        message: 'Partner facility profile details saved.',
+      };
+    }
+
+    const mem = this.memoryPartnerProfiles.get(userId) || {};
+    const next = { ...mem, ...body, updated_at: new Date().toISOString() };
+    this.memoryPartnerProfiles.set(userId, next);
+    return {
+      success: true,
+      profile: await this.getMyProfile(userId),
+      message: 'Partner facility profile details saved.',
+    };
+  }
+
+  async getFulfillmentHistory(partnerUserId: string) {
+    if (this.prisma.isConnected) {
+      try {
+        const fulfilled = await this.prisma.prescription.findMany({
+          where: {
+            is_fulfilled: true,
+            fulfilled_by_partner_id: partnerUserId,
+          },
+          include: {
+            consultation: {
+              include: {
+                booking: {
+                  include: {
+                    patient: { select: { public_id: true, name: true } },
+                    doctor: { select: { public_id: true, name: true } },
+                  },
+                },
+              },
+            },
+          },
+          orderBy: { fulfilled_at: 'desc' },
+          take: 50,
+        });
+
+        return fulfilled.map((rx) => ({
+          prescription_id: rx.id,
+          consultation_id: rx.consultation_id,
+          patient_public_id: rx.consultation?.booking?.patient?.public_id || 'PAT-XXXX',
+          patient_name: rx.consultation?.booking?.patient?.name || 'Patient',
+          prescribing_doctor_name: rx.consultation?.booking?.doctor?.name || 'Clinician',
+          prescribing_doctor_id: rx.consultation?.booking?.doctor?.public_id || 'DOC-XXXX',
+          items: Array.isArray(rx.items) ? rx.items : [],
+          fulfilled_at: rx.fulfilled_at?.toISOString() || rx.created_at.toISOString(),
+          download_pdf_url: rx.generated_pdf_url,
+        }));
+      } catch (err: any) {
+        this.logger.warn(`Failed loading partner fulfillment history: ${err?.message}`);
+      }
+    }
+
+    const memRows: any[] = [];
+    for (const [rxId, entry] of this.memoryFulfilled.entries()) {
+      if (entry.partner_id === partnerUserId) {
+        memRows.push({
+          prescription_id: rxId,
+          patient_public_id: 'PAT-MEM',
+          patient_name: 'Patient',
+          prescribing_doctor_name: 'Clinician',
+          prescribing_doctor_id: 'DOC-XXXX',
+          items: [],
+          fulfilled_at: entry.fulfilled_at.toISOString(),
+        });
+      }
+    }
+    return memRows;
   }
 
   /**
@@ -322,7 +561,12 @@ export class PartnersService {
       patient_summary: {
         public_id: patient.public_id,
         name: patient.name,
-        phone: patient.phone,
+        phone:
+          !patient.phone ||
+          patient.phone.startsWith('UNSET:') ||
+          /^\+234[0-6]\d{9}$/.test(String(patient.phone).trim())
+            ? ''
+            : patient.phone,
         preferred_languages: patient.patient_profile?.preferred_languages || ['English'],
         allergies: patient.patient_profile?.allergies || [],
       },

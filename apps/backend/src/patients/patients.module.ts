@@ -48,11 +48,17 @@ export class PatientsService {
         const heightM = p?.height_cm ? p.height_cm / 100 : null;
         const bmi =
           heightM && p?.weight_kg ? Math.round((p.weight_kg / (heightM * heightM)) * 10) / 10 : null;
+        const cleanPhone =
+          !user.phone ||
+          user.phone.startsWith('UNSET:') ||
+          /^\+234[0-6]\d{9}$/.test(user.phone.trim())
+            ? ''
+            : user.phone;
         return {
           id: user.id,
           public_id: user.public_id,
           name: user.name,
-          phone: user.phone,
+          phone: cleanPhone,
           email: user.email,
           location_state: user.location_state || 'Lagos',
           location_city: user.location_city || 'Lagos',

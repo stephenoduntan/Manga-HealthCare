@@ -29,7 +29,7 @@ import {
 } from '@/hooks/use-portal-queries';
 import { usePortalPreferences } from '@/components/AppProviders';
 import { PatientConsentForm } from '@/components/patient/PatientConsentForm';
-import { getAuthSession, saveAuthSession } from '@/lib/api-client';
+import { formatEditablePhone, getAuthSession, saveAuthSession } from '@/lib/api-client';
 
 type ProfileSectionKey =
   | 'personal'
@@ -209,7 +209,7 @@ export default function PatientProfileWizardPage() {
     if (!data) return;
     const p = data.profile || data;
     setFullName(data.name || '');
-    setPhone(data.phone || '');
+    setPhone(formatEditablePhone(data.phone));
     setDateOfBirth(
       p?.date_of_birth ? new Date(p.date_of_birth).toISOString().slice(0, 10) : '',
     );
@@ -475,12 +475,13 @@ export default function PatientProfileWizardPage() {
       await updateLocation({ state: residentialState, city: residentialCity });
 
       const session = getAuthSession();
-      if (session?.user && fullName.trim()) {
+      if (session?.user && (fullName.trim() || phone.trim())) {
         saveAuthSession({
           ...session,
           user: {
             ...session.user,
-            name: fullName.trim(),
+            ...(fullName.trim() ? { name: fullName.trim() } : {}),
+            ...(phone.trim() ? { phone: phone.trim() } : {}),
             location_state: residentialState,
             location_city: residentialCity,
           },
@@ -740,7 +741,7 @@ export default function PatientProfileWizardPage() {
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+2348000000000"
+                placeholder="+234 803 000 0000"
                 className="w-full border border-neutral-200 rounded-xl px-3 py-2.5 bg-[#f8f3eb]/20"
               />
             </div>

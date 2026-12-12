@@ -1,39 +1,76 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { NIGERIA_LOCATIONS } from '@manga/design-system';
 import {
-  Building2,
-  FileCheck,
-  Upload,
-  Clock,
-  ArrowRight,
-  ArrowLeft,
   AlertCircle,
+  ArrowRight,
+  Building2,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FileCheck,
+  ShieldCheck,
+  Upload,
 } from 'lucide-react';
-import { authorizedApiFetch, getAuthSession, saveAuthSession } from '@/lib/api-client';
+import {
+  authorizedApiFetch,
+  formatEditablePhone,
+  getAuthSession,
+  saveAuthSession,
+} from '@/lib/api-client';
+import { usePartnerProfile, useServiceLocations } from '@/hooks/use-portal-queries';
+
+type PartnerOnboardingSection = 'facility' | 'license' | 'schedule' | 'consent';
+
+const SECTIONS: Array<{
+  key: PartnerOnboardingSection;
+  title: string;
+  subtitle: string;
+}> = [
+  { key: 'facility', title: 'Facility Information', subtitle: 'Name, address, state & contact' },
+  { key: 'license', title: 'License & Certification', subtitle: 'PCN / MLSCN number & docs' },
+  { key: 'schedule', title: 'Operating Schedule', subtitle: 'Days & start / end hours' },
+  { key: 'consent', title: 'NDPR & Partner Consent', subtitle: 'Confidentiality & compliance' },
+];
+
+const DAYS_OF_WEEK = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const;
 
 export default function PartnerOnboardingPage() {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const { data: existingProfile } = usePartnerProfile(true);
+  const { data: locationsData } = useServiceLocations(true);
+  const hydratedRef = useRef(false);
 
-  // Step 1: Full Facility Information
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [activeSection, setActiveSection] = useState<PartnerOnboardingSection>('facility');
+
+  // 1. Facility Information
   const [facilityName, setFacilityName] = useState('');
   const [facilityType, setFacilityType] = useState('PHARMACY');
   const [contactPerson, setContactPerson] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [city, setCity] = useState('Lagos');
   const [stateName, setStateName] = useState('Lagos');
+  const [city, setCity] = useState('Lagos');
 
-  // Step 2: License / Certification Upload
+  // 2. License / Certification
   const [licenseNumber, setLicenseNumber] = useState('');
   const [licenseFileName, setLicenseFileName] = useState<string | null>(null);
   const [licenseDocumentUrl, setLicenseDocumentUrl] = useState<string | null>(null);
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
 
-  // Step 3: Availability Schedule
+  // 3. Operating Schedule (Start/End time inputs)
   const [operatingDays, setOperatingDays] = useState<string[]>([
     'Monday',
     'Tuesday',
@@ -42,21 +79,98 @@ export default function PartnerOnboardingPage() {
     'Friday',
     'Saturday',
   ]);
-  const [shiftHours, setShiftHours] = useState('08:00 AM - 08:00 PM (WAT)');
+  const [scheduleMode, setScheduleMode] = useState<'UNIFORM' | 'CUSTOM'>('UNIFORM');
+  const [uniformStart, setUniformStart] = useState('08:00');
+  const [uniformEnd, setUniformEnd] = useState('20:00');
+  const [daySchedules, setDaySchedules] = useState<
+    Record<string, { start_time: string; end_time: string }>
+  >(() =>
+    Object.fromEntries(DAYS_OF_WEEK.map((d) => [d, { start_time: '08:00', end_time: '20:00' }])),
+  );
+
+  // 4. Consent
+  const [ndprConsent, setNdprConsent] = useState(false);
+  const [partnerConfidentialityConsent, setPartnerConfidentialityConsent] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
 
+  const stateOptions = useMemo(() => {
+    const merged = new Map<string, string[]>();
+    for (const loc of NIGERIA_LOCATIONS) {
+      merged.set(loc.state, loc.cities);
+    }
+    if (Array.isArray(locationsData?.locations)) {
+      for (const loc of locationsData.locations) {
+        if (loc.state) {
+          merged.set(
+            loc.state,
+            Array.isArray(loc.cities) && loc.cities.length > 0
+              ? loc.cities
+              : merged.get(loc.state) || [loc.state],
+          );
+        }
+      }
+    }
+    return Array.from(merged.entries()).map(([state, cities]) => ({ state, cities }));
+  }, [locationsData]);
+
+  const citySuggestions = useMemo(() => {
+    const found = stateOptions.find((s) => s.state.toLowerCase() === stateName.toLowerCase());
+    return found?.cities || [];
+  }, [stateName, stateOptions]);
+
   useEffect(() => {
     const session = getAuthSession();
-    if (session?.user?.name && session.user.name !== 'New Healthcare Partner') {
+    if (!session?.access_token) {
+      router.replace('/partner/auth');
+      return;
+    }
+    setIsCheckingAuth(false);
+    if (session.user?.name && session.user.name !== 'New Healthcare Partner') {
       setFacilityName(session.user.name);
     }
-    if (session?.user?.phone) {
-      setPhone(session.user.phone);
+    if (session.user?.phone) {
+      setPhone(formatEditablePhone(session.user.phone));
     }
-  }, []);
+  }, [router]);
+
+  useEffect(() => {
+    if (!existingProfile || hydratedRef.current) return;
+    hydratedRef.current = true;
+    const pp = existingProfile.partner_profile;
+    if (pp?.facility_name && pp.facility_name !== 'New Healthcare Partner') {
+      setFacilityName(pp.facility_name);
+    }
+    if (pp?.facility_type) setFacilityType(pp.facility_type);
+    if (pp?.contact_person) setContactPerson(pp.contact_person);
+    setPhone(formatEditablePhone(existingProfile.phone));
+    if (pp?.address) setAddress(pp.address);
+    if (pp?.state) setStateName(pp.state);
+    if (pp?.city) setCity(pp.city);
+    if (pp?.license_number) setLicenseNumber(pp.license_number);
+    if (pp?.license_document_url) {
+      setLicenseDocumentUrl(pp.license_document_url);
+      setLicenseFileName('Uploaded Facility Certificate');
+    }
+
+    const sched = pp?.availability_schedule;
+    if (Array.isArray(sched?.days) && sched.days.length > 0) {
+      setOperatingDays(sched.days);
+    }
+    if (sched?.schedule_config) {
+      if (sched.schedule_config.mode === 'CUSTOM') setScheduleMode('CUSTOM');
+      if (sched.schedule_config.uniform_start) setUniformStart(sched.schedule_config.uniform_start);
+      if (sched.schedule_config.uniform_end) setUniformEnd(sched.schedule_config.uniform_end);
+      if (sched.schedule_config.day_schedules) {
+        setDaySchedules((prev) => ({ ...prev, ...sched.schedule_config.day_schedules }));
+      }
+    }
+
+    if (existingProfile.ndpr_consent) setNdprConsent(true);
+    if (existingProfile.telemedicine_consent) setPartnerConfidentialityConsent(true);
+  }, [existingProfile]);
 
   const toggleDay = (day: string) => {
     setOperatingDays((prev) =>
@@ -78,10 +192,10 @@ export default function PartnerOnboardingPage() {
       '/api/v1/partners/onboarding/document',
       { method: 'POST', body: formData },
     );
-    setIsUploadingDoc(false);
 
+    setIsUploadingDoc(false);
     if (!res.ok) {
-      setErrorMessage(res.errorMessage || 'Failed to upload facility accreditation document.');
+      setErrorMessage(res.errorMessage || 'Failed to upload facility license document.');
       return;
     }
 
@@ -89,395 +203,619 @@ export default function PartnerOnboardingPage() {
     setLicenseDocumentUrl(res.data?.document_url || `/uploads/${file.name}`);
   };
 
-  const handleNext = () => {
-    setErrorMessage(null);
-    if (step === 1) {
-      if (!facilityName.trim() || !facilityType.trim() || !address.trim() || !contactPerson.trim()) {
-        setErrorMessage('Facility Name, Facility Type, Primary Contact Person, and Street Address are required.');
-        return;
-      }
-      setStep(2);
-      return;
-    }
-    if (step === 2) {
-      if (!licenseNumber.trim() || !licenseDocumentUrl) {
-        setErrorMessage('Regulatory License Number (PCN/MLSCN/HEFAMAA) and Certificate upload are required.');
-        return;
-      }
-      setStep(3);
-    }
-  };
+  const facilityComplete = Boolean(
+    facilityName.trim() && address.trim() && stateName.trim() && city.trim(),
+  );
+  const licenseComplete = Boolean(licenseNumber.trim());
+  const scheduleComplete = operatingDays.length > 0 && Boolean(uniformStart && uniformEnd);
+  const consentComplete = Boolean(ndprConsent && partnerConfidentialityConsent);
+  const allRequiredComplete =
+    facilityComplete && licenseComplete && scheduleComplete && consentComplete;
+
+  const sectionIndex = SECTIONS.findIndex((s) => s.key === activeSection);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-
-    if (operatingDays.length === 0 || !shiftHours.trim()) {
-      setErrorMessage('Select operating days and opening hours for your facility.');
+    if (!allRequiredComplete) {
+      setErrorMessage(
+        'Please complete Facility Information, License Number, Operating Schedule, and Partner NDPR Consent before submitting for Admin vetting.',
+      );
       return;
     }
 
+    const formattedShiftSummary =
+      scheduleMode === 'UNIFORM'
+        ? `${uniformStart} - ${uniformEnd}`
+        : operatingDays
+            .map(
+              (d) =>
+                `${d.slice(0, 3)} ${daySchedules[d]?.start_time || uniformStart}-${daySchedules[d]?.end_time || uniformEnd}`,
+            )
+            .join(', ');
+
+    const selectedDaySchedules = operatingDays.reduce<
+      Record<string, { start_time: string; end_time: string }>
+    >((acc, day) => {
+      acc[day] =
+        scheduleMode === 'UNIFORM'
+          ? { start_time: uniformStart, end_time: uniformEnd }
+          : daySchedules[day] || { start_time: uniformStart, end_time: uniformEnd };
+      return acc;
+    }, {});
+
     setIsSubmitting(true);
-    const res = await authorizedApiFetch('/api/v1/partners/onboarding', {
+    const res = await authorizedApiFetch<{
+      profile?: any;
+      next_route?: string;
+      message?: string;
+    }>('/api/v1/partners/onboarding', {
       method: 'POST',
       body: JSON.stringify({
         facility_name: facilityName.trim(),
         facility_type: facilityType,
-        license_number: licenseNumber.trim(),
-        address: address.trim(),
-        city: city.trim() || undefined,
-        state: stateName.trim() || undefined,
-        contact_person: contactPerson.trim(),
+        contact_person: contactPerson.trim() || undefined,
         phone: phone.trim() || undefined,
+        address: address.trim(),
+        city: city.trim(),
+        state: stateName.trim(),
+        license_number: licenseNumber.trim(),
         license_document_url: licenseDocumentUrl || undefined,
         availability_days: operatingDays,
-        shift_hours: shiftHours.trim(),
+        shift_hours: formattedShiftSummary,
+        availability_schedule_config: {
+          mode: scheduleMode,
+          uniform_start: uniformStart,
+          uniform_end: uniformEnd,
+          days: operatingDays,
+          day_schedules: selectedDaySchedules,
+        },
+        ndpr_consent: true,
+        telemedicine_consent: true,
       }),
     });
     setIsSubmitting(false);
 
     if (!res.ok) {
-      setErrorMessage(res.errorMessage || 'Failed to submit partner accreditation.');
+      setErrorMessage(res.errorMessage || 'Could not submit partner registration.');
       return;
     }
 
     const session = getAuthSession();
     if (session?.user) {
       saveAuthSession({
-        ...session,
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
         user: {
           ...session.user,
           name: facilityName.trim(),
+          ...(phone.trim() ? { phone: phone.trim() } : {}),
+          ndpr_consent: true,
+          telemedicine_consent: true,
           verification_status: 'PENDING',
-          onboarding_tour_completed: false,
           partner_profile: {
+            ...(session.user.partner_profile || {}),
             facility_name: facilityName.trim(),
             facility_type: facilityType,
             license_number: licenseNumber.trim(),
-            verification_status: 'PENDING',
             profile_completed: true,
+            verification_status: 'PENDING',
           },
         },
       });
     }
 
     setSubmittedNotice(
-      'Facility profile & accreditation documents sent to Admin for vetting. Opening your Partner Dashboard tour...',
+      res.data?.message ||
+        'Facility credentials sent to Admin Ops for accreditation vetting.',
     );
 
     setTimeout(() => {
-      router.push('/partner/lookup?tour=1');
+      router.replace(res.data?.next_route || '/partner/lookup?tour=1');
     }, 900);
   };
 
+  if (isCheckingAuth) {
+    return null;
+  }
+
   return (
-    <div className="min-h-screen bg-[#f8f3eb] px-4 py-10">
-      <div className="max-w-3xl mx-auto space-y-6">
+    <div className="space-y-6 pb-12">
+      {/* Dedicated Header Bar with Complete Later */}
+      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
-            Partner Accreditation &amp; Onboarding
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+            Partner Accreditation &amp; Facility Setup
           </span>
-          <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal mt-2">
-            Pharmacy &amp; Diagnostic Facility Setup
+          <h1 className="font-serif text-3xl text-[#080331] font-normal mt-2">
+            Dedicated Facility Onboarding
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
-            Complete all three steps so Admin Ops can verify your PCN/MLSCN accreditation and activate Patient ID fulfillment.
+            Complete all four accreditation sections below to submit your facility to Admin Ops for vetting. You can skip and finish later.
           </p>
         </div>
 
-        {/* 3-Step Indicator */}
-        <div className="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-lg border border-neutral-200 text-xs">
-          {[
-            { num: 1 as const, label: '1. Facility Info' },
-            { num: 2 as const, label: '2. License Upload' },
-            { num: 3 as const, label: '3. Operating Hours' },
-          ].map((item) => (
-            <button
-              key={item.num}
-              type="button"
-              onClick={() => {
-                if (item.num < step) setStep(item.num);
-              }}
-              className={`py-2.5 px-3 rounded-xl font-semibold transition ${
-                step === item.num
-                  ? 'bg-[#0a3922] text-white shadow-xs'
-                  : step > item.num
-                  ? 'bg-[#e1f4df] text-[#0f3e17]'
-                  : 'text-[#747679]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        <button
+          type="button"
+          onClick={() => router.push('/partner/lookup')}
+          className="px-5 py-2.5 rounded-full border border-neutral-200 text-xs font-semibold text-[#080331] hover:bg-[#f8f3eb] transition self-start sm:self-center shrink-0"
+        >
+          Complete Later (Skip to Workspace)
+        </button>
+      </div>
+
+      {errorMessage && (
+        <div className="p-4 rounded-xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#c93b18] flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMessage}</span>
         </div>
+      )}
 
-        {errorMessage && (
-          <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 text-[#ff643b] shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+      {submittedNotice && (
+        <div className="p-4 rounded-xl bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{submittedNotice}</span>
+        </div>
+      )}
 
-        {submittedNotice && (
-          <div className="p-4 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs text-[#0f3e17] font-semibold flex items-center gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-[#31ce01] shrink-0" />
-            <span>{submittedNotice}</span>
-          </div>
-        )}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Mini Side Navigation */}
+        <aside className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl p-3 border border-[#efeeeb] space-y-2 lg:sticky lg:top-8">
+          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+            {SECTIONS.map((sec) => {
+              const active = activeSection === sec.key;
+              const isDone =
+                (sec.key === 'facility' && facilityComplete) ||
+                (sec.key === 'license' && licenseComplete) ||
+                (sec.key === 'schedule' && scheduleComplete) ||
+                (sec.key === 'consent' && consentComplete);
 
-        <form onSubmit={handleSubmit}>
-          {step === 1 && (
-            <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
-              <div className="flex items-center gap-2 pb-3 border-b border-neutral-100">
-                <Building2 className="w-5 h-5 text-[#4865ff]" />
-                <h2 className="font-serif text-2xl text-[#080331]">1. Full Facility Information</h2>
-              </div>
+              const Icon =
+                sec.key === 'facility'
+                  ? Building2
+                  : sec.key === 'license'
+                  ? FileCheck
+                  : sec.key === 'schedule'
+                  ? Clock
+                  : ShieldCheck;
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                    Registered Facility Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={facilityName}
-                    onChange={(e) => setFacilityName(e.target.value)}
-                    placeholder="MedPlus Pharmacy Victoria Island"
-                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                    Facility Category *
-                  </label>
-                  <select
-                    value={facilityType}
-                    onChange={(e) => setFacilityType(e.target.value)}
-                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                  >
-                    <option value="PHARMACY">Registered Community Pharmacy (PCN)</option>
-                    <option value="DIAGNOSTIC_LAB">Diagnostic &amp; Pathology Lab (MLSCN)</option>
-                    <option value="REFERRAL_HOSPITAL">Specialist Referral Hospital (HEFAMAA)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                    Lead Pharmacist / Medical Director *
-                  </label>
-                  <input
-                    type="text"
-                    value={contactPerson}
-                    onChange={(e) => setContactPerson(e.target.value)}
-                    placeholder="Pharm. Funke Adeoye"
-                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                    Facility Contact Phone
-                  </label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+2348000000000"
-                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                  Physical Street Address *
-                </label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="14 Adeola Odeku Street, Victoria Island"
-                  className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                    City
-                  </label>
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                    State
-                  </label>
-                  <input
-                    type="text"
-                    value={stateName}
-                    onChange={(e) => setStateName(e.target.value)}
-                    className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
+              return (
                 <button
+                  key={sec.key}
                   type="button"
-                  onClick={handleNext}
-                  className="bg-[#0a3922] text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#0f3e17]"
+                  onClick={() => setActiveSection(sec.key)}
+                  className={`shrink-0 lg:w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition border ${
+                    active
+                      ? 'bg-[#0a3922] text-white border-[#0a3922]'
+                      : 'text-[#080331] border-transparent hover:bg-[#f8f3eb]'
+                  }`}
                 >
-                  <span>Continue to License Upload</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
-              <div className="flex items-center gap-2 pb-3 border-b border-neutral-100">
-                <FileCheck className="w-5 h-5 text-[#31ce01]" />
-                <h2 className="font-serif text-2xl text-[#080331]">2. License &amp; Certification Docs</h2>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                  Regulatory License / Registration Number (PCN / MLSCN / HEFAMAA) *
-                </label>
-                <input
-                  type="text"
-                  value={licenseNumber}
-                  onChange={(e) => setLicenseNumber(e.target.value)}
-                  placeholder="e.g. PCN-LAG-88412"
-                  className="w-full text-sm font-mono font-bold border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                  required
-                />
-              </div>
-
-              <div className="p-4 rounded-lg bg-[#f8f3eb] border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <strong className="text-xs text-[#080331] block">
-                    Upload Facility Operating License / Certificate (PDF or Image) *
-                  </strong>
-                  <span className="text-[11px] text-[#747679]">
-                    {licenseFileName ? `Uploaded: ${licenseFileName}` : 'No file uploaded yet'}
-                  </span>
-                </div>
-
-                <label className="cursor-pointer bg-white text-[#0a3922] border border-[#0a3922]/25 px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 shrink-0">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{isUploadingDoc ? 'Uploading...' : licenseFileName ? 'Replace Document' : 'Upload Document'}</span>
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={handleDocumentSelect}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-
-              <div className="flex justify-between pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="px-5 py-3 rounded-full border border-neutral-200 text-xs font-semibold text-[#747679] inline-flex items-center gap-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" /> Back
-                </button>
-                <button
-                  type="button"
-                  disabled={isUploadingDoc}
-                  onClick={handleNext}
-                  className="bg-[#0a3922] text-white px-7 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#0f3e17]"
-                >
-                  <span>Continue to Availability Schedule</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
-              <div className="flex items-center gap-2 pb-3 border-b border-neutral-100">
-                <Clock className="w-5 h-5 text-[#0a3922]" />
-                <h2 className="font-serif text-2xl text-[#080331]">3. Operating Schedule &amp; Submission</h2>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-2">
-                  Active Operating Days *
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
-                  {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(
-                    (day) => {
-                      const active = operatingDays.includes(day);
-                      return (
-                        <button
-                          key={day}
-                          type="button"
-                          onClick={() => toggleDay(day)}
-                          className={`py-2 px-2 rounded-xl text-xs font-medium border text-center transition ${
-                            active
-                              ? 'bg-[#e1f4df] text-[#0f3e17] border-[#b1dbb8] font-semibold'
-                              : 'bg-white text-[#747679] border-neutral-200'
-                          }`}
-                        >
-                          {day.slice(0, 3)}
-                        </button>
-                      );
-                    },
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold block truncate">{sec.title}</span>
+                      <span
+                        className={`text-[10px] block truncate ${
+                          active ? 'text-[#e1f4df]' : 'text-[#747679]'
+                        }`}
+                      >
+                        {sec.subtitle}
+                      </span>
+                    </div>
+                  </div>
+                  {isDone && (
+                    <CheckCircle2
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-[#e1f4df]' : 'text-[#0a3922]'
+                      }`}
+                    />
                   )}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Form Sections */}
+        <form onSubmit={handleSubmit} className="lg:col-span-8 xl:col-span-9 space-y-6">
+          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
+            {/* Section 1: Facility Info */}
+            {activeSection === 'facility' && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="font-serif text-2xl text-[#080331]">Facility Information</h2>
+                  <p className="text-xs text-[#747679] mt-0.5">
+                    Provide official registered facility details, location state, and direct contact info.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <label className="block font-semibold text-[#080331] mb-1">
+                      Facility Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={facilityName}
+                      onChange={(e) => setFacilityName(e.target.value)}
+                      placeholder="e.g., HealthPlus Central Pharmacy"
+                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#080331] mb-1">
+                      Facility Type *
+                    </label>
+                    <select
+                      value={facilityType}
+                      onChange={(e) => setFacilityType(e.target.value)}
+                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white"
+                    >
+                      <option value="PHARMACY">Retail / Community Pharmacy</option>
+                      <option value="LABORATORY">Diagnostic Laboratory</option>
+                      <option value="DIAGNOSTIC_CENTER">Radiology / Diagnostic Center</option>
+                      <option value="HOSPITAL">Referral Hospital / Clinic</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#080331] mb-1">
+                      Primary Contact Person
+                    </label>
+                    <input
+                      type="text"
+                      value={contactPerson}
+                      onChange={(e) => setContactPerson(e.target.value)}
+                      placeholder="Lead Pharmacist / Lab Director"
+                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#080331] mb-1">
+                      Facility Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+234 803 000 0000"
+                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block font-semibold text-[#080331] mb-1">
+                      Physical Street Address *
+                    </label>
+                    <input
+                      type="text"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="14 Adeola Odeku Street, Victoria Island"
+                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#080331] mb-1">State *</label>
+                    <select
+                      value={stateName}
+                      onChange={(e) => {
+                        const nextState = e.target.value;
+                        setStateName(nextState);
+                        const found = stateOptions.find(
+                          (s) => s.state.toLowerCase() === nextState.toLowerCase(),
+                        );
+                        if (found?.cities?.[0]) {
+                          setCity(found.cities[0]);
+                        }
+                      }}
+                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white"
+                    >
+                      {stateOptions.map((opt) => (
+                        <option key={opt.state} value={opt.state}>
+                          {opt.state}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#080331] mb-1">City / LGA *</label>
+                    {citySuggestions.length > 0 ? (
+                      <select
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white"
+                      >
+                        {!citySuggestions.includes(city) && city && (
+                          <option value={city}>{city}</option>
+                        )}
+                        {citySuggestions.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="City"
+                        className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
+            )}
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331] mb-1">
-                  Dispensing / Lab Collection Hours *
-                </label>
-                <input
-                  type="text"
-                  value={shiftHours}
-                  onChange={(e) => setShiftHours(e.target.value)}
-                  className="w-full text-sm border border-neutral-200 rounded-xl px-4 py-2.5 bg-[#f8f3eb]/20"
-                />
+            {/* Section 2: License & Certification */}
+            {activeSection === 'license' && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="font-serif text-2xl text-[#080331]">
+                    Regulatory License &amp; Certification
+                  </h2>
+                  <p className="text-xs text-[#747679] mt-0.5">
+                    Enter your PCN, MLSCN, or state Ministry of Health accreditation reference and upload supporting documentation.
+                  </p>
+                </div>
+
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <label className="block font-semibold text-[#080331] mb-1">
+                      PCN / MLSCN / HEFAMAA License Number *
+                    </label>
+                    <input
+                      type="text"
+                      value={licenseNumber}
+                      onChange={(e) => setLicenseNumber(e.target.value)}
+                      placeholder="e.g., PCN-LAG-88412"
+                      className="w-full font-mono border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-[#080331] mb-1">
+                      Facility Practice Certificate / Operating Permit
+                    </label>
+                    <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-300 rounded-2xl bg-[#f8f3eb]/40 hover:bg-[#f8f3eb] cursor-pointer transition text-center space-y-2">
+                      <Upload className="w-6 h-6 text-[#0a3922]" />
+                      <span className="text-xs font-semibold text-[#080331]">
+                        {isUploadingDoc
+                          ? 'Encrypting & uploading certificate...'
+                          : licenseFileName
+                          ? `Uploaded: ${licenseFileName}`
+                          : 'Click to upload PDF, PNG, or JPG license document'}
+                      </span>
+                      <span className="text-[11px] text-[#747679]">
+                        Stored under NDPR-encrypted Cloudflare R2 vault for Admin vetting
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg"
+                        onChange={handleDocumentSelect}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
               </div>
+            )}
 
-              <div className="p-4 rounded-lg bg-[#f8f3eb] border border-neutral-200 text-xs space-y-1">
-                <strong className="text-[#080331] block">Application Summary for Admin Review</strong>
-                <div>{facilityName} ({facilityType}) • {address}, {city}</div>
-                <div>License: {licenseNumber} • Document: {licenseFileName}</div>
+            {/* Section 3: Operating Hours */}
+            {activeSection === 'schedule' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-serif text-2xl text-[#080331]">
+                      Operating Days &amp; Schedule
+                    </h2>
+                    <p className="text-xs text-[#747679] mt-0.5">
+                      Set standard opening and closing times or configure custom hours for specific days.
+                    </p>
+                  </div>
+
+                  <div className="inline-flex rounded-full border border-neutral-200 p-1 bg-[#f8f3eb]/40">
+                    <button
+                      type="button"
+                      onClick={() => setScheduleMode('UNIFORM')}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
+                        scheduleMode === 'UNIFORM' ? 'bg-[#080331] text-white' : 'text-[#5a5c63]'
+                      }`}
+                    >
+                      Same Hours All Days
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScheduleMode('CUSTOM')}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
+                        scheduleMode === 'CUSTOM' ? 'bg-[#080331] text-white' : 'text-[#5a5c63]'
+                      }`}
+                    >
+                      Custom Per Day
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {DAYS_OF_WEEK.map((day) => {
+                    const active = operatingDays.includes(day);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => toggleDay(day)}
+                        className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition ${
+                          active
+                            ? 'bg-[#e1f4df] text-[#0f3e17] border-[#72c37d]'
+                            : 'bg-white text-[#747679] border-neutral-200'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {scheduleMode === 'UNIFORM' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div>
+                      <label className="block font-semibold text-[#080331] mb-1">
+                        Opening Time
+                      </label>
+                      <input
+                        type="time"
+                        value={uniformStart}
+                        onChange={(e) => setUniformStart(e.target.value)}
+                        className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-[#080331] mb-1">
+                        Closing Time
+                      </label>
+                      <input
+                        type="time"
+                        value={uniformEnd}
+                        onChange={(e) => setUniformEnd(e.target.value)}
+                        className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    {operatingDays.map((day) => (
+                      <div
+                        key={day}
+                        className="p-3 rounded-xl border border-neutral-200 bg-[#f8f3eb]/30 flex items-center justify-between gap-2"
+                      >
+                        <span className="font-semibold text-[#080331]">{day}</span>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="time"
+                            value={daySchedules[day]?.start_time || '08:00'}
+                            onChange={(e) =>
+                              setDaySchedules((prev) => ({
+                                ...prev,
+                                [day]: {
+                                  start_time: e.target.value,
+                                  end_time: prev[day]?.end_time || '20:00',
+                                },
+                              }))
+                            }
+                            className="border border-neutral-200 rounded-lg px-2 py-1 bg-white"
+                          />
+                          <span>-</span>
+                          <input
+                            type="time"
+                            value={daySchedules[day]?.end_time || '20:00'}
+                            onChange={(e) =>
+                              setDaySchedules((prev) => ({
+                                ...prev,
+                                [day]: {
+                                  start_time: prev[day]?.start_time || '08:00',
+                                  end_time: e.target.value,
+                                },
+                              }))
+                            }
+                            className="border border-neutral-200 rounded-lg px-2 py-1 bg-white"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
+            )}
 
-              <div className="flex justify-between pt-2">
+            {/* Section 4: Partner NDPR Consent */}
+            {activeSection === 'consent' && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="font-serif text-2xl text-[#080331]">
+                    NDPR &amp; Partner Confidentiality Consent
+                  </h2>
+                  <p className="text-xs text-[#747679] mt-0.5">
+                    Review and accept partner data protection obligations prior to verification.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#f8f3eb] border border-[#efeeeb] text-xs text-[#080331] leading-relaxed space-y-2 max-h-60 overflow-y-auto">
+                  <p className="font-bold">NDPR &amp; Partner Data Handling Agreement</p>
+                  <p>
+                    By accessing Manga Healthcare patient records using a Patient Public ID (PAT-XXXX), our facility agrees to process patient personal health information strictly in accordance with the Nigeria Data Protection Regulation (NDPR) and applicable pharmacy/diagnostic confidentiality laws.
+                  </p>
+                  <p>
+                    We acknowledge that every lookup, prescription dispensing action, and lab order query is immutably logged in Manga Healthcare audit trails, and unauthorized copying, marketing use, or disclosure of patient clinical records is strictly prohibited.
+                  </p>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <label className="flex items-start gap-3 p-3.5 rounded-xl border border-neutral-200 cursor-pointer hover:bg-[#f8f3eb]/40">
+                    <input
+                      type="checkbox"
+                      checked={ndprConsent}
+                      onChange={(e) => setNdprConsent(e.target.checked)}
+                      className="mt-0.5 accent-[#0a3922]"
+                    />
+                    <span>
+                      <strong>I Agree (NDPR Consent):</strong> I consent to the processing of our facility and staff registration details under NDPR.
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-3 p-3.5 rounded-xl border border-neutral-200 cursor-pointer hover:bg-[#f8f3eb]/40">
+                    <input
+                      type="checkbox"
+                      checked={partnerConfidentialityConsent}
+                      onChange={(e) => setPartnerConfidentialityConsent(e.target.checked)}
+                      className="mt-0.5 accent-[#0a3922]"
+                    />
+                    <span>
+                      <strong>Patient Record Confidentiality:</strong> Our facility commits to restricting patient lookup strictly to verified order fulfillment and preventing duplicate prescription dispensing.
+                    </span>
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {/* Step Navigation Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-neutral-100">
+              <button
+                type="button"
+                disabled={sectionIndex <= 0}
+                onClick={() => {
+                  const prev = SECTIONS[sectionIndex - 1];
+                  if (prev) setActiveSection(prev.key);
+                }}
+                className="px-4 py-2 rounded-full border border-neutral-200 text-xs font-semibold text-[#080331] inline-flex items-center gap-1.5 disabled:opacity-40"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Previous</span>
+              </button>
+
+              {sectionIndex < SECTIONS.length - 1 ? (
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
-                  className="px-5 py-3 rounded-full border border-neutral-200 text-xs font-semibold text-[#747679] inline-flex items-center gap-1.5"
+                  onClick={() => {
+                    const next = SECTIONS[sectionIndex + 1];
+                    if (next) setActiveSection(next.key);
+                  }}
+                  className="px-5 py-2 rounded-full bg-[#080331] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" /> Back
+                  <span>Next Section</span>
+                  <ChevronRight className="w-4 h-4" />
                 </button>
+              ) : (
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="bg-[#ff643b] text-white px-8 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-105 disabled:opacity-50"
+                  disabled={!allRequiredComplete || isSubmitting}
+                  className="px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#0f5132] disabled:opacity-45"
                 >
-                  <span>{isSubmitting ? 'Submitting to Admin...' : 'Submit Facility for Admin Vetting'}</span>
+                  <span>{isSubmitting ? 'Submitting...' : 'Submit for Admin Vetting'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
-              </div>
+              )}
             </div>
-          )}
+          </div>
         </form>
       </div>
     </div>

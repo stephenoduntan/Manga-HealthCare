@@ -80,13 +80,19 @@ export class DoctorsService {
       });
       if (user) {
         const sched = (user.doctor_profile?.availability_schedule as any) || null;
+        const cleanPhone =
+          !user.phone ||
+          user.phone.startsWith('UNSET:') ||
+          /^\+234[0-6]\d{9}$/.test(user.phone.trim())
+            ? ''
+            : user.phone;
         return {
           id: user.id,
           public_id: user.public_id,
           role: user.role,
           name: user.name,
           email: user.email,
-          phone: user.phone,
+          phone: cleanPhone,
           gender: user.gender || null,
           ndpr_consent: user.ndpr_consent,
           telemedicine_consent: user.telemedicine_consent,

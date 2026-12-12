@@ -228,6 +228,36 @@ export function usePartnerProfile(enabled = true) {
   });
 }
 
+export function useUpdatePartnerProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Record<string, any>) => {
+      const res = await authorizedApiFetch('/api/v1/partners/me/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to save partner facility profile');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['partner', 'profile'] });
+    },
+  });
+}
+
+export function usePartnerFulfillments(enabled = true) {
+  return useQuery({
+    queryKey: ['partner', 'fulfillments'],
+    enabled,
+    staleTime: 10_000,
+    queryFn: async () => {
+      const res = await authorizedApiFetch('/api/v1/partners/fulfillments');
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load fulfillment history');
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+}
+
 export async function runPortalGlobalSearch(query: string) {
   const res = await authorizedApiFetch<{ results?: any[] }>(
     `/api/v1/search?q=${encodeURIComponent(query)}`,

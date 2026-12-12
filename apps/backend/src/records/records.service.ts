@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { UpdateIntakeDto } from './dto/update-intake.dto';
 
@@ -120,11 +120,27 @@ export class RecordsService {
 
     if (this.prisma.isConnected) {
       try {
-        if (dto.full_name?.trim() || dto.residential_state?.trim() || dto.residential_city?.trim()) {
+        const cleanPhone = dto.phone?.trim();
+        if (cleanPhone) {
+          const collision = await this.prisma.user.findFirst({
+            where: { phone: cleanPhone, id: { not: patientId } },
+            select: { id: true },
+          });
+          if (collision) {
+            throw new BadRequestException('This phone number is already registered to another account.');
+          }
+        }
+        if (
+          dto.full_name?.trim() ||
+          cleanPhone ||
+          dto.residential_state?.trim() ||
+          dto.residential_city?.trim()
+        ) {
           await this.prisma.user.update({
             where: { id: patientId },
             data: {
               ...(dto.full_name?.trim() ? { name: dto.full_name.trim() } : {}),
+              ...(cleanPhone ? { phone: cleanPhone } : {}),
               ...(dto.residential_state?.trim()
                 ? { location_state: dto.residential_state.trim() }
                 : {}),

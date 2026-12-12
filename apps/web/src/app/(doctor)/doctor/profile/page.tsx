@@ -21,7 +21,12 @@ import {
   usePlatformPricing,
   useUpdateDoctorProfile,
 } from '@/hooks/use-portal-queries';
-import { authorizedApiFetch, getAuthSession, saveAuthSession } from '@/lib/api-client';
+import {
+  authorizedApiFetch,
+  formatEditablePhone,
+  getAuthSession,
+  saveAuthSession,
+} from '@/lib/api-client';
 import {
   CLINICIAN_SPECIALTY_OPTIONS,
   ClinicianSpecialtyOption,
@@ -116,7 +121,7 @@ export default function DoctorProfileDetailsPage() {
     if (!data || hydratedRef.current) return;
     hydratedRef.current = true;
     const dp = data.doctor_profile;
-    setPhone(data.phone || '');
+    setPhone(formatEditablePhone(data.phone));
     setGender(data.gender || '');
     setSpecialty(getSpecialtyMeta(dp?.specialty).value);
     setQualifications(dp?.medical_degree_details || '');
@@ -488,7 +493,7 @@ export default function DoctorProfileDetailsPage() {
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+2348000000000"
+                    placeholder="+234 803 000 0000"
                     className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
                   />
                 </div>
