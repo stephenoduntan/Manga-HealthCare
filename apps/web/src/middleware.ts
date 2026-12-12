@@ -12,10 +12,28 @@ import { NextRequest, NextResponse } from 'next/server';
  * - legal.mangahealthcare.com / legal.localhost     -> /legal/*
  * - mangahealthcare.com/portal/*                    -> /patient/*
  */
+
+const SUBDOMAIN_RULES: Array<{
+  prefix: string;
+  target: string;
+  rootTarget: string;
+}> = [
+  { prefix: 'app.', target: '/patient', rootTarget: '/patient/home' },
+  { prefix: 'doctor.', target: '/doctor', rootTarget: '/doctor' },
+  { prefix: 'partner.', target: '/partner', rootTarget: '/partner' },
+  { prefix: 'help.', target: '/help', rootTarget: '/help' },
+  { prefix: 'blog.', target: '/blog', rootTarget: '/blog' },
+  { prefix: 'legal.', target: '/legal', rootTarget: '/legal' },
+];
+
 export function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
-  const hostHeader = request.headers.get('host') || '';
-  const hostname = (hostHeader.split(':')[0] ?? '').toLowerCase();
+  const rawHost =
+    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
+    request.headers.get('host') ||
+    '';
+  const [rawHostname = '', rawPort = ''] = rawHost.split(':');
+  const hostname = rawHostname.toLowerCase();
   const { pathname } = url;
 
   if (
@@ -26,29 +44,43 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Main domain `/portal` alias -> `/patient`
-  if (pathname === '/portal' || pathname.startsWith('/portal/')) {
-    url.pathname = pathname.replace(/^\/portal/, '/patient');
+  const activeRule = SUBDOMAIN_RULES.find((r) => hostname.startsWith(r.prefix));
+
+  // Main apex domain or Vercel preview URLs: keep path-based routing + `/portal` alias
+  if (!activeRule) {
+    if (pathname === '/portal' || pathname.startsWith('/portal/')) {
+      url.pathname = pathname.replace(/^\/portal/, '/patient');
+      return NextResponse.rewrite(url);
+    }
+    return NextResponse.next();
+  }
+
+  // Enforce strict cross-subdomain isolation: redirect requests targeting another portal
+  const baseDomain = hostname.slice(activeRule.prefix.length);
+  const foreignRule = SUBDOMAIN_RULES.find(
+    (r) =>
+      r.prefix !== activeRule.prefix &&
+      (pathname === r.target || pathname.startsWith(`${r.target}/`)),
+  );
+
+  if (foreignRule && baseDomain) {
+    const strippedPath = pathname.slice(foreignRule.target.length) || '/';
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.hostname = `${foreignRule.prefix}${baseDomain}`;
+    if (rawPort) redirectUrl.port = rawPort;
+    redirectUrl.pathname = strippedPath;
+    return NextResponse.redirect(redirectUrl, 307);
+  }
+
+  // Transparently rewrite clean subdomain paths into the internal App Router namespace
+  if (pathname === '/') {
+    url.pathname = activeRule.rootTarget;
     return NextResponse.rewrite(url);
   }
 
-  const subdomainPrefixMap: Array<{ prefix: string; target: string; rootTarget: string }> = [
-    { prefix: 'app.', target: '/patient', rootTarget: '/patient/home' },
-    { prefix: 'doctor.', target: '/doctor', rootTarget: '/doctor' },
-    { prefix: 'partner.', target: '/partner', rootTarget: '/partner' },
-    { prefix: 'help.', target: '/help', rootTarget: '/help' },
-    { prefix: 'blog.', target: '/blog', rootTarget: '/blog' },
-    { prefix: 'legal.', target: '/legal', rootTarget: '/legal' },
-  ];
-
-  for (const rule of subdomainPrefixMap) {
-    if (hostname.startsWith(rule.prefix)) {
-      if (!pathname.startsWith(rule.target)) {
-        url.pathname = pathname === '/' ? rule.rootTarget : `${rule.target}${pathname}`;
-        return NextResponse.rewrite(url);
-      }
-      break;
-    }
+  if (pathname !== activeRule.target && !pathname.startsWith(`${activeRule.target}/`)) {
+    url.pathname = `${activeRule.target}${pathname}`;
+    return NextResponse.rewrite(url);
   }
 
   return NextResponse.next();
