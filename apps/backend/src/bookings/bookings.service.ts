@@ -60,6 +60,10 @@ export class BookingsService {
     const patientName = user?.name || 'Patient';
     const patientPhone = user?.phone || '+2348000000000';
 
+    if (dto.doctor_id && this.prisma.isConnected) {
+      await this.assertDoctorEligibleForCare(dto.doctor_id);
+    }
+
     // 3. PRD Therapy Rule Enforcement
     if (dto.booking_type === BookingType.THERAPY_MANDATORY_SLOT) {
       if (!dto.slot_id && !dto.slot_label) {
@@ -172,29 +176,82 @@ export class BookingsService {
       // Check slot availability atomically
       if (this.prisma.isConnected && dto.slot_id) {
         try {
-          const slot = await this.prisma.availabilitySlot.findUnique({
-            where: { id: dto.slot_id },
-          });
+          let resolvedSlotId = dto.slot_id;
 
-          if (!slot) {
-            throw new NotFoundException('Selected availability slot not found');
-          }
-          if (slot.is_booked) {
-            throw new BadRequestException('This slot has already been reserved by another patient');
-          }
+          if (dto.slot_id.startsWith('dyn::')) {
+            const parts = dto.slot_id.split('::');
+            const dynDoctorId = parts[1];
+            const startMs = Number(parts[2]);
+            const durationMins = Number(parts[3]) || 30;
+            if (!dynDoctorId || !Number.isFinite(startMs) || startMs <= Date.now()) {
+              throw new BadRequestException('Selected dynamic availability slot is invalid or has expired');
+            }
+            const targetDoctorId = dto.doctor_id || dynDoctorId;
+            if (targetDoctorId !== dynDoctorId) {
+              throw new BadRequestException('Selected slot does not belong to the chosen clinician');
+            }
+            const { blockedPeriods } = await this.assertDoctorEligibleForCare(targetDoctorId);
+            const slotStart = new Date(startMs);
+            const slotEnd = new Date(startMs + durationMins * 60000);
+            if (this.isSlotBlocked(slotStart, slotEnd, blockedPeriods)) {
+              throw new BadRequestException('This clinician has blocked the selected date or time window');
+            }
 
-          // Mark slot as booked
-          await this.prisma.availabilitySlot.update({
-            where: { id: dto.slot_id },
-            data: { is_booked: true },
-          });
+            const overlap = await this.prisma.availabilitySlot.findFirst({
+              where: {
+                doctor_id: targetDoctorId,
+                is_booked: true,
+                start_time: { lt: slotEnd },
+                end_time: { gt: slotStart },
+              },
+              select: { id: true },
+            });
+            if (overlap) {
+              throw new BadRequestException('This slot has already been reserved by another patient');
+            }
+
+            const createdSlot = await this.prisma.availabilitySlot.create({
+              data: {
+                id: crypto.randomUUID(),
+                doctor_id: targetDoctorId,
+                start_time: slotStart,
+                end_time: slotEnd,
+                is_booked: true,
+              },
+            });
+            resolvedSlotId = createdSlot.id;
+          } else {
+            const slot = await this.prisma.availabilitySlot.findUnique({
+              where: { id: dto.slot_id },
+            });
+
+            if (!slot) {
+              throw new NotFoundException('Selected availability slot not found');
+            }
+            if (dto.doctor_id && slot.doctor_id !== dto.doctor_id) {
+              throw new BadRequestException('Selected slot does not belong to the chosen clinician');
+            }
+            const { blockedPeriods } = await this.assertDoctorEligibleForCare(slot.doctor_id);
+            if (this.isSlotBlocked(slot.start_time, slot.end_time, blockedPeriods)) {
+              throw new BadRequestException('This slot falls inside a blocked period and cannot be booked');
+            }
+            if (slot.is_booked) {
+              throw new BadRequestException('This slot has already been reserved by another patient');
+            }
+
+            // Mark slot as booked
+            await this.prisma.availabilitySlot.update({
+              where: { id: dto.slot_id },
+              data: { is_booked: true },
+            });
+          }
 
           const booking = await this.prisma.booking.create({
             data: {
               id: bookingId,
               patient_id: patientId,
               doctor_id: dto.doctor_id,
-              slot_id: dto.slot_id,
+              slot_id: resolvedSlotId,
               booking_type: dto.booking_type,
               is_followup: isFollowup,
               status: BookingStatus.PENDING,
@@ -213,7 +270,13 @@ export class BookingsService {
             message: 'Scheduled consultation reserved. Proceed to payment verification to confirm.',
           };
         } catch (err: any) {
-          if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
+          if (
+            err instanceof BadRequestException ||
+            err instanceof NotFoundException ||
+            err instanceof ForbiddenException
+          ) {
+            throw err;
+          }
           this.logger.warn(`Prisma scheduled booking error: ${err?.message}`);
         }
       }
@@ -252,6 +315,10 @@ export class BookingsService {
    * Active Doctor claims the next patient in the instant lobby queue
    */
   async claimNextFromQueue(doctorId: string) {
+    if (this.prisma.isConnected) {
+      await this.assertDoctorEligibleForCare(doctorId);
+    }
+
     const queueItem = await this.queueService.claimNextPatient();
     if (!queueItem) {
       return {
@@ -461,6 +528,37 @@ export class BookingsService {
     return memSlot;
   }
 
+  private async assertDoctorEligibleForCare(doctorId: string): Promise<{ blockedPeriods: any[] }> {
+    const profile = await this.prisma.doctorProfile
+      .findUnique({
+        where: { user_id: doctorId },
+        include: {
+          user: { select: { is_suspended: true } },
+        },
+      })
+      .catch(() => null);
+
+    if (!profile || profile.verification_status !== VerificationStatus.VERIFIED) {
+      throw new ForbiddenException(
+        'Clinician verification is required before accepting bookings or claiming patients.',
+      );
+    }
+    if (profile.user?.is_suspended) {
+      throw new ForbiddenException('This clinician account is currently suspended.');
+    }
+
+    const sched = (profile.availability_schedule as any) || {};
+    if (sched.consultations_paused === true) {
+      throw new BadRequestException(
+        'This clinician has temporarily paused consultations and is unavailable for booking.',
+      );
+    }
+
+    return {
+      blockedPeriods: Array.isArray(sched.blocked_periods) ? sched.blocked_periods : [],
+    };
+  }
+
   private isSlotBlocked(slotStart: Date, slotEnd: Date, blockedPeriods: any[]): boolean {
     if (!Array.isArray(blockedPeriods) || blockedPeriods.length === 0) return false;
     const sMs = slotStart.getTime();
@@ -470,26 +568,133 @@ export class BookingsService {
       const startTimeStr = bp.start_time || '00:00';
       const endTimeStr = bp.end_time || '23:59';
       const endDateStr = bp.end_date || bp.start_date;
-      const bStart = new Date(`${bp.start_date}T${startTimeStr}:00`).getTime();
-      const bEnd = new Date(`${endDateStr}T${endTimeStr}:59`).getTime();
-      if (Number.isFinite(bStart) && Number.isFinite(bEnd) && sMs <= bEnd && eMs >= bStart) {
+      const bStart = new Date(`${bp.start_date}T${startTimeStr}:00+01:00`).getTime();
+      const bEnd = new Date(`${endDateStr}T${endTimeStr}:59+01:00`).getTime();
+      if (Number.isFinite(bStart) && Number.isFinite(bEnd) && sMs < bEnd && eMs > bStart) {
         return true;
       }
     }
     return false;
   }
 
+  private parseTimeParts(timeStr: string | undefined, fallbackH: number, fallbackM: number) {
+    if (!timeStr) return { hh: fallbackH, mm: fallbackM };
+    const m = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return { hh: fallbackH, mm: fallbackM };
+    const hh = Math.min(23, Math.max(0, Number(m[1])));
+    const mm = Math.min(59, Math.max(0, Number(m[2])));
+    return { hh, mm };
+  }
+
+  private buildDynamicWeeklySlots(
+    doctorId: string,
+    sched: Record<string, any>,
+    blockedPeriods: any[],
+    occupiedRanges: Array<{ startMs: number; endMs: number }>,
+  ) {
+    const WEEKDAYS = [
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ];
+    const activeDays: string[] =
+      Array.isArray(sched?.days) && sched.days.length > 0
+        ? sched.days
+        : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    const cfg = sched?.schedule_config || {};
+    const isCustom = cfg.mode === 'CUSTOM';
+
+    let fallbackStart = '09:00';
+    let fallbackEnd = '17:00';
+    if (typeof sched?.shift_hours === 'string' && sched.shift_hours.includes('-')) {
+      const [s, e] = sched.shift_hours.split('-').map((x: string) => x.trim());
+      if (s && /^\d{1,2}:\d{2}/.test(s)) fallbackStart = s.slice(0, 5);
+      if (e && /^\d{1,2}:\d{2}/.test(e)) fallbackEnd = e.slice(0, 5);
+    }
+
+    const uniformStart = cfg.uniform_start || fallbackStart;
+    const uniformEnd = cfg.uniform_end || fallbackEnd;
+    const uniformDuration = Math.min(120, Math.max(15, Number(cfg.uniform_slot_duration) || 30));
+
+    const results: any[] = [];
+    const nowMs = Date.now();
+    // Anchor calendar dates in WAT (+01:00) so patient scheduling matches Nigerian local hours
+    const watNow = new Date(nowMs + 3600_000);
+
+    for (let dayOffset = 0; dayOffset < 14; dayOffset++) {
+      const target = new Date(watNow.getTime() + dayOffset * 86400_000);
+      const yyyy = target.getUTCFullYear();
+      const mm = String(target.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(target.getUTCDate()).padStart(2, '0');
+      const dateStr = `${yyyy}-${mm}-${dd}`;
+      const weekdayName = WEEKDAYS[target.getUTCDay()] || 'Monday';
+
+      if (!activeDays.includes(weekdayName)) continue;
+
+      const dayConf = cfg.day_schedules?.[weekdayName] || {};
+      const startRaw = isCustom
+        ? dayConf.start_time || dayConf.start || uniformStart
+        : uniformStart;
+      const endRaw = isCustom ? dayConf.end_time || dayConf.end || uniformEnd : uniformEnd;
+      const durationMins = isCustom
+        ? Math.min(120, Math.max(15, Number(dayConf.slot_duration) || uniformDuration))
+        : uniformDuration;
+
+      const sParts = this.parseTimeParts(startRaw, 9, 0);
+      const eParts = this.parseTimeParts(endRaw, 17, 0);
+      const sPad = `${String(sParts.hh).padStart(2, '0')}:${String(sParts.mm).padStart(2, '0')}`;
+      const ePad = `${String(eParts.hh).padStart(2, '0')}:${String(eParts.mm).padStart(2, '0')}`;
+
+      const windowStartMs = new Date(`${dateStr}T${sPad}:00+01:00`).getTime();
+      const windowEndMs = new Date(`${dateStr}T${ePad}:00+01:00`).getTime();
+      if (!Number.isFinite(windowStartMs) || !Number.isFinite(windowEndMs) || windowEndMs <= windowStartMs) {
+        continue;
+      }
+
+      const stepMs = durationMins * 60000;
+      for (let cursor = windowStartMs; cursor + stepMs <= windowEndMs; cursor += stepMs) {
+        const slotEndMs = cursor + stepMs;
+        if (cursor <= nowMs + 60_000) continue;
+
+        const slotStart = new Date(cursor);
+        const slotEnd = new Date(slotEndMs);
+        if (this.isSlotBlocked(slotStart, slotEnd, blockedPeriods)) continue;
+
+        const isOccupied = occupiedRanges.some(
+          (r) => cursor < r.endMs && slotEndMs > r.startMs,
+        );
+        if (isOccupied) continue;
+
+        results.push({
+          id: `dyn::${doctorId}::${cursor}::${durationMins}`,
+          doctor_id: doctorId,
+          start_time: slotStart.toISOString(),
+          end_time: slotEnd.toISOString(),
+          duration_minutes: durationMins,
+          is_booked: false,
+          source: 'WEEKLY_AVAILABILITY',
+        });
+      }
+    }
+
+    return results;
+  }
+
   /**
-   * Get doctor availability slots (filtering out blocked calendar dates/periods)
+   * Get doctor availability slots dynamically from Weekly Availability,
+   * automatically excluding booked consultations and blocked dates/durations/periods.
    */
   async getDoctorSlots(doctorId: string) {
     if (this.prisma.isConnected) {
       try {
-        const [slots, profile] = await Promise.all([
+        const [allSlots, profile] = await Promise.all([
           this.prisma.availabilitySlot.findMany({
             where: {
               doctor_id: doctorId,
-              is_booked: false,
               start_time: { gte: new Date() },
             },
             orderBy: { start_time: 'asc' },
@@ -497,17 +702,47 @@ export class BookingsService {
           this.prisma.doctorProfile
             .findUnique({
               where: { user_id: doctorId },
-              select: { availability_schedule: true },
+              include: { user: { select: { is_suspended: true } } },
             })
             .catch(() => null),
         ]);
-        const sched = (profile?.availability_schedule as any) || {};
-        if (sched.consultations_paused) {
+
+        if (
+          !profile ||
+          profile.verification_status !== VerificationStatus.VERIFIED ||
+          profile.user?.is_suspended
+        ) {
           return [];
         }
+
+        const sched = (profile.availability_schedule as any) || {};
+        if (sched.consultations_paused === true) {
+          return [];
+        }
+
         const blocked = Array.isArray(sched.blocked_periods) ? sched.blocked_periods : [];
-        if (blocked.length === 0) return slots;
-        return slots.filter((slot) => !this.isSlotBlocked(slot.start_time, slot.end_time, blocked));
+        const occupiedRanges = allSlots
+          .filter((s) => s.is_booked)
+          .map((s) => ({
+            startMs: new Date(s.start_time).getTime(),
+            endMs: new Date(s.end_time).getTime(),
+          }));
+
+        const openManualSlots = allSlots.filter(
+          (slot) => !slot.is_booked && !this.isSlotBlocked(slot.start_time, slot.end_time, blocked),
+        );
+
+        const dynamicSlots = this.buildDynamicWeeklySlots(doctorId, sched, blocked, [
+          ...occupiedRanges,
+          ...openManualSlots.map((s) => ({
+            startMs: new Date(s.start_time).getTime(),
+            endMs: new Date(s.end_time).getTime(),
+          })),
+        ]);
+
+        return [...openManualSlots, ...dynamicSlots].sort(
+          (a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime(),
+        );
       } catch (err: any) {
         this.logger.warn(`Prisma getDoctorSlots error: ${err?.message}`);
       }
@@ -581,6 +816,10 @@ export class BookingsService {
    * Claims a specific waiting patient (or next FIFO if bookingId === 'next')
    */
   async claimSpecificOrNextFromQueue(doctorId: string, bookingId: string) {
+    if (this.prisma.isConnected) {
+      await this.assertDoctorEligibleForCare(doctorId);
+    }
+
     if (bookingId === 'next') {
       return this.claimNextFromQueue(doctorId);
     }

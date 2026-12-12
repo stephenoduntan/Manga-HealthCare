@@ -4,19 +4,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Ban,
-  Calendar,
   CalendarX2,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Plus,
   Save,
   Trash2,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
-import { authorizedApiFetch } from '@/lib/api-client';
+import { WarmSkeleton } from '@manga/design-system';
 import {
   useDoctorProfile,
   useDoctorSlots,
@@ -65,16 +61,10 @@ function toLocalDateStr(d: Date): string {
 
 export default function DoctorSchedulePage() {
   const qc = useQueryClient();
-  const { data: slots = [], isLoading: slotsLoading, refetch } = useDoctorSlots();
+  const { data: slots = [], isLoading: slotsLoading } = useDoctorSlots();
   const { data: myBookings = [] } = useUserBookings(true);
   const { data: profileData, isLoading: profileLoading } = useDoctorProfile(true);
   const updateProfile = useUpdateDoctorProfile();
-
-  // Individual slot creation
-  const [dateInput, setDateInput] = useState(() => toLocalDateStr(new Date()));
-  const [startTimeInput, setStartTimeInput] = useState('09:00');
-  const [durationMinutes, setDurationMinutes] = useState('45');
-  const [isSubmittingSlot, setIsSubmittingSlot] = useState(false);
 
   // Synced weekly availability state (mirrors onboarding & profile details)
   const [activeDays, setActiveDays] = useState<string[]>([
@@ -87,10 +77,16 @@ export default function DoctorSchedulePage() {
   const [scheduleMode, setScheduleMode] = useState<'UNIFORM' | 'CUSTOM'>('UNIFORM');
   const [uniformStart, setUniformStart] = useState('09:00');
   const [uniformEnd, setUniformEnd] = useState('17:00');
+  const [uniformSlotDuration, setUniformSlotDuration] = useState<'30' | '45'>('30');
   const [daySchedules, setDaySchedules] = useState<
-    Record<string, { start: string; end: string }>
+    Record<string, { start_time: string; end_time: string; slot_duration: '30' | '45' }>
   >(() =>
-    Object.fromEntries(WORKDAY_LABELS.map((d) => [d, { start: '09:00', end: '17:00' }])),
+    Object.fromEntries(
+      WORKDAY_LABELS.map((d) => [
+        d,
+        { start_time: '09:00', end_time: '17:00', slot_duration: '30' },
+      ]),
+    ),
   );
 
   // Blocked calendar periods
@@ -126,8 +122,28 @@ export default function DoctorSchedulePage() {
       if (sched.schedule_config.uniform_end) {
         setUniformEnd(sched.schedule_config.uniform_end);
       }
+      if (sched.schedule_config.uniform_slot_duration) {
+        setUniformSlotDuration(
+          String(sched.schedule_config.uniform_slot_duration) === '45' ? '45' : '30',
+        );
+      }
       if (sched.schedule_config.day_schedules) {
-        setDaySchedules((prev) => ({ ...prev, ...sched.schedule_config.day_schedules }));
+        setDaySchedules((prev) => {
+          const next = { ...prev };
+          for (const [dayKey, val] of Object.entries(
+            sched.schedule_config.day_schedules as Record<string, any>,
+          )) {
+            next[dayKey] = {
+              start_time: val?.start_time || val?.start || prev[dayKey]?.start_time || '09:00',
+              end_time: val?.end_time || val?.end || prev[dayKey]?.end_time || '17:00',
+              slot_duration:
+                String(val?.slot_duration) === '45'
+                  ? '45'
+                  : prev[dayKey]?.slot_duration || '30',
+            };
+          }
+          return next;
+        });
       }
     } else if (typeof sched?.shift_hours === 'string' && sched.shift_hours.includes('-')) {
       const [s, e] = sched.shift_hours.split('-').map((v: string) => v.trim());
@@ -160,8 +176,29 @@ export default function DoctorSchedulePage() {
       scheduleMode === 'UNIFORM'
         ? `${uniformStart} - ${uniformEnd}`
         : activeDays
-            .map((d) => `${d.slice(0, 3)} ${daySchedules[d]?.start || '09:00'}-${daySchedules[d]?.end || '17:00'}`)
+            .map(
+              (d) =>
+                `${d.slice(0, 3)} ${daySchedules[d]?.start_time || uniformStart}-${daySchedules[d]?.end_time || uniformEnd}`,
+            )
             .join(', ');
+
+    const selectedDaySchedules = activeDays.reduce<
+      Record<string, { start_time: string; end_time: string; slot_duration: number }>
+    >((acc, day) => {
+      acc[day] =
+        scheduleMode === 'UNIFORM'
+          ? {
+              start_time: uniformStart,
+              end_time: uniformEnd,
+              slot_duration: Number(uniformSlotDuration),
+            }
+          : {
+              start_time: daySchedules[day]?.start_time || uniformStart,
+              end_time: daySchedules[day]?.end_time || uniformEnd,
+              slot_duration: Number(daySchedules[day]?.slot_duration || uniformSlotDuration),
+            };
+      return acc;
+    }, {});
 
     try {
       await updateProfile.mutateAsync({
@@ -171,10 +208,15 @@ export default function DoctorSchedulePage() {
           mode: scheduleMode,
           uniform_start: uniformStart,
           uniform_end: uniformEnd,
-          day_schedules: daySchedules,
+          uniform_slot_duration: Number(uniformSlotDuration),
+          days: activeDays,
+          day_schedules: selectedDaySchedules,
         },
       });
-      setSuccessMessage('Weekly availability synced with your Profile & Onboarding schedule.');
+      void qc.invalidateQueries({ queryKey: ['doctor', 'slots'] });
+      setSuccessMessage(
+        'Weekly availability & slot durations synced. Patients will automatically see open times based on these hours (excluding booked & blocked dates).',
+      );
     } catch (err: any) {
       setErrorMessage(err?.message || 'Unable to save weekly schedule.');
     }
@@ -235,54 +277,6 @@ export default function DoctorSchedulePage() {
     } catch (err: any) {
       setErrorMessage(err?.message || 'Unable to remove block.');
     }
-  };
-
-  const handleAddSlot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    if (!dateInput) {
-      setErrorMessage('Please pick a date for the availability slot.');
-      return;
-    }
-
-    const start = new Date(`${dateInput}T${startTimeInput}:00`);
-    if (Number.isNaN(start.getTime())) {
-      setErrorMessage('Invalid start date or time.');
-      return;
-    }
-    const end = new Date(start.getTime() + Number(durationMinutes || 30) * 60000);
-
-    setIsSubmittingSlot(true);
-    const res = await authorizedApiFetch('/api/v1/doctors/slots', {
-      method: 'POST',
-      body: JSON.stringify({
-        start_time: start.toISOString(),
-        end_time: end.toISOString(),
-      }),
-    });
-    setIsSubmittingSlot(false);
-
-    if (!res.ok) {
-      setErrorMessage(res.errorMessage || 'Failed to publish availability slot.');
-      return;
-    }
-
-    setSuccessMessage('Availability slot published.');
-    void refetch();
-  };
-
-  const handleRemoveSlot = async (id: string) => {
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    const res = await authorizedApiFetch(`/api/v1/doctors/slots/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    if (!res.ok) {
-      setErrorMessage(res.errorMessage || 'Unable to delete slot.');
-      return;
-    }
-    void refetch();
   };
 
   const slotsByDate = useMemo(() => {
@@ -356,14 +350,15 @@ export default function DoctorSchedulePage() {
   const isSelectedDayWeeklyActive = activeDays.includes(selectedWeekdayName);
   const selectedDayShift =
     scheduleMode === 'UNIFORM'
-      ? `${uniformStart} - ${uniformEnd}`
-      : `${daySchedules[selectedWeekdayName]?.start || uniformStart} - ${
-          daySchedules[selectedWeekdayName]?.end || uniformEnd
-        }`;
+      ? `${uniformStart} - ${uniformEnd} (${uniformSlotDuration === '45' ? '40–45 mins' : '25–30 mins'})`
+      : `${daySchedules[selectedWeekdayName]?.start_time || uniformStart} - ${
+          daySchedules[selectedWeekdayName]?.end_time || uniformEnd
+        } (${
+          daySchedules[selectedWeekdayName]?.slot_duration === '45' ? '40–45 mins' : '25–30 mins'
+        })`;
 
   const handleSelectCalendarDate = (dateStr: string) => {
     setSelectedDate(dateStr);
-    setDateInput(dateStr);
     setBlockStartDate(dateStr);
     setBlockEndDate(dateStr);
   };
@@ -572,12 +567,12 @@ export default function DoctorSchedulePage() {
             </p>
           </div>
           <div className="text-[11px] text-[#747679]">
-            Date automatically pre-filled in Block & Publish forms below.
+            Date automatically pre-filled in Block Calendar form below.
           </div>
         </div>
       </div>
 
-      {/* Synced Weekly Availability & Shift Schedule */}
+      {/* Synced Weekly Availability, Hours & Slot Duration */}
       <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -585,7 +580,7 @@ export default function DoctorSchedulePage() {
               Weekly Availability
             </h2>
             <p className="text-xs text-[#747679] mt-0.5">
-              Changes made here update your Profile Details and Onboarding Schedule automatically.
+              Patients can schedule bookings on these active weekdays and slot durations automatically (excluding booked consultations and blocked dates).
             </p>
           </div>
           <div className="inline-flex rounded-full border border-neutral-200 p-1 bg-[#f8f3eb]/40">
@@ -598,7 +593,7 @@ export default function DoctorSchedulePage() {
                   : 'text-[#5a5c63]'
               }`}
             >
-              Same Hours All Days
+              Same Hours &amp; Duration All Days
             </button>
             <button
               type="button"
@@ -635,7 +630,7 @@ export default function DoctorSchedulePage() {
         </div>
 
         {scheduleMode === 'UNIFORM' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
                 Shift Start Time
@@ -658,39 +653,77 @@ export default function DoctorSchedulePage() {
                 className="w-full text-sm border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
               />
             </div>
+            <div>
+              <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
+                Slot Duration
+              </label>
+              <select
+                value={uniformSlotDuration}
+                onChange={(e) => setUniformSlotDuration(e.target.value === '45' ? '45' : '30')}
+                className="w-full text-sm border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white"
+              >
+                <option value="30">25–30 mins (General Consultation)</option>
+                <option value="45">40–45 mins (Extended / Therapy)</option>
+              </select>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {activeDays.map((day) => (
               <div
                 key={day}
-                className="p-3 rounded-xl border border-neutral-200 bg-[#f8f3eb]/30 flex items-center justify-between gap-2"
+                className="p-3.5 rounded-xl border border-neutral-200 bg-[#f8f3eb]/30 flex flex-wrap items-center justify-between gap-3"
               >
                 <span className="text-xs font-semibold text-[#080331] w-24">{day}</span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <input
                     type="time"
-                    value={daySchedules[day]?.start || '09:00'}
+                    value={daySchedules[day]?.start_time || '09:00'}
                     onChange={(e) =>
                       setDaySchedules((prev) => ({
                         ...prev,
-                        [day]: { start: e.target.value, end: prev[day]?.end || '17:00' },
+                        [day]: {
+                          start_time: e.target.value,
+                          end_time: prev[day]?.end_time || '17:00',
+                          slot_duration: prev[day]?.slot_duration || '30',
+                        },
                       }))
                     }
-                    className="text-xs border border-neutral-200 rounded-lg px-2 py-1.5 bg-white"
+                    className="text-xs border border-neutral-200 rounded-lg px-2.5 py-1.5 bg-white"
                   />
                   <span className="text-xs text-[#747679]">to</span>
                   <input
                     type="time"
-                    value={daySchedules[day]?.end || '17:00'}
+                    value={daySchedules[day]?.end_time || '17:00'}
                     onChange={(e) =>
                       setDaySchedules((prev) => ({
                         ...prev,
-                        [day]: { start: prev[day]?.start || '09:00', end: e.target.value },
+                        [day]: {
+                          start_time: prev[day]?.start_time || '09:00',
+                          end_time: e.target.value,
+                          slot_duration: prev[day]?.slot_duration || '30',
+                        },
                       }))
                     }
-                    className="text-xs border border-neutral-200 rounded-lg px-2 py-1.5 bg-white"
+                    className="text-xs border border-neutral-200 rounded-lg px-2.5 py-1.5 bg-white"
                   />
+                  <select
+                    value={daySchedules[day]?.slot_duration || '30'}
+                    onChange={(e) =>
+                      setDaySchedules((prev) => ({
+                        ...prev,
+                        [day]: {
+                          start_time: prev[day]?.start_time || '09:00',
+                          end_time: prev[day]?.end_time || '17:00',
+                          slot_duration: e.target.value === '45' ? '45' : '30',
+                        },
+                      }))
+                    }
+                    className="text-xs border border-neutral-200 rounded-lg px-2.5 py-1.5 bg-white"
+                  >
+                    <option value="30">25–30 mins</option>
+                    <option value="45">40–45 mins</option>
+                  </select>
                 </div>
               </div>
             ))}
@@ -863,120 +896,6 @@ export default function DoctorSchedulePage() {
           </div>
         )}
       </form>
-
-      {/* Publish Individual Slot */}
-      <form
-        onSubmit={handleAddSlot}
-        className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5"
-      >
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
-          <Calendar className="w-4 h-4 text-[#4865ff]" />
-          <span>Publish New Availability Slot</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
-              Date
-            </label>
-            <input
-              type="date"
-              value={dateInput}
-              onChange={(e) => setDateInput(e.target.value)}
-              className="w-full text-sm border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
-              Start Time
-            </label>
-            <input
-              type="time"
-              value={startTimeInput}
-              onChange={(e) => setStartTimeInput(e.target.value)}
-              className="w-full text-sm border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
-              Slot Duration
-            </label>
-            <select
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(e.target.value)}
-              className="w-full text-sm border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
-            >
-              <option value="30">General Consult (30 mins)</option>
-              <option value="45">Therapy Mandatory Slot (45 mins)</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={isSubmittingSlot}
-            className="bg-[#0a3922] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] inline-flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{isSubmittingSlot ? 'Publishing...' : 'Add Availability Slot'}</span>
-          </button>
-        </div>
-      </form>
-
-      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
-        <h2 className="font-serif text-2xl text-[#080331] font-normal">
-          Published Calendar Slots ({slots.length})
-        </h2>
-
-        {slotsLoading ? (
-          <WarmSkeleton variant="table" count={3} />
-        ) : slots.length === 0 ? (
-          <EmptyStateCard
-            icon={<Clock className="w-6 h-6" />}
-            title="No availability slots published yet"
-            description="Create a calendar slot above so patients can book scheduled or mental health therapy appointments with you."
-          />
-        ) : (
-          <div className="space-y-3">
-            {slots.map((slot: any) => (
-              <div
-                key={slot.id}
-                className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3">
-                  <Clock className="w-4 h-4 text-[#0a3922]" />
-                  <div>
-                    <strong className="text-sm text-[#080331] block">
-                      {new Date(slot.start_time).toLocaleString()} —{' '}
-                      {new Date(slot.end_time).toLocaleTimeString()}
-                    </strong>
-                    <span
-                      className={`inline-block text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full mt-1 ${
-                        slot.is_booked
-                          ? 'bg-[#eff6ff] text-[#1d4ed8]'
-                          : 'bg-[#e1f4df] text-[#0f3e17]'
-                      }`}
-                    >
-                      {slot.is_booked ? 'Booked' : 'Open for Booking'}
-                    </span>
-                  </div>
-                </div>
-
-                {!slot.is_booked && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveSlot(slot.id)}
-                    className="text-xs font-semibold text-[#ff643b] inline-flex items-center gap-1 hover:underline self-start sm:self-auto"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> Remove
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

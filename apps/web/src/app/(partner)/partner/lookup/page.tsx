@@ -95,6 +95,12 @@ export default function PartnerLookupDashboard() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (verificationStatus !== 'VERIFIED') {
+      setSearchError(
+        'Your partner facility account must be verified by Admin Ops before looking up patient records or fetching orders.',
+      );
+      return;
+    }
     const normalizedId = searchQuery.trim().toUpperCase();
     if (!normalizedId) return;
 
@@ -292,20 +298,38 @@ export default function PartnerLookupDashboard() {
             <input
               type="text"
               value={searchQuery}
+              disabled={verificationStatus !== 'VERIFIED'}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Enter Patient Public ID (PAT-XXXX)"
-              className="w-full text-sm font-mono border border-neutral-200 rounded-xl pl-11 pr-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff] font-bold"
+              placeholder={
+                verificationStatus === 'VERIFIED'
+                  ? 'Enter Patient Public ID (PAT-XXXX)'
+                  : 'Patient lookup locked until Admin verification is complete'
+              }
+              className="w-full text-sm font-mono border border-neutral-200 rounded-xl pl-11 pr-4 py-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff] font-bold disabled:bg-neutral-100 disabled:text-[#747679] disabled:cursor-not-allowed"
               required
             />
           </div>
           <button
             type="submit"
-            disabled={isSearching}
-            className="bg-[#ff643b] text-white px-6 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-xs disabled:opacity-60"
+            disabled={isSearching || verificationStatus !== 'VERIFIED'}
+            className="bg-[#ff643b] text-white px-6 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSearching ? 'Verifying...' : 'Verify & Fetch Orders'}
+            {isSearching
+              ? 'Verifying...'
+              : verificationStatus !== 'VERIFIED'
+              ? 'Verification Required'
+              : 'Verify & Fetch Orders'}
           </button>
         </form>
+
+        {verificationStatus !== 'VERIFIED' && (
+          <div className="p-3.5 rounded-xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#c93b18] flex items-center gap-2">
+            <Lock className="w-4 h-4 shrink-0" />
+            <span>
+              Patient Verification &amp; Order Fetch is locked until Admin Ops verifies your partner facility credentials.
+            </span>
+          </div>
+        )}
 
         {/* <div className="p-4 bg-[#ebf0f8] rounded-lg border border-[#4865ff]/20 text-xs text-[#080331] flex items-start gap-3">
           <Lock className="w-4 h-4 text-[#4865ff] shrink-0 mt-0.5" />

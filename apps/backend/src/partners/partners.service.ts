@@ -443,10 +443,42 @@ export class PartnersService {
     return memRows;
   }
 
+  private async assertPartnerVerified(partnerUserId: string): Promise<{ facilityType: string }> {
+    if (!this.prisma.isConnected) {
+      return { facilityType: 'PHARMACY' };
+    }
+    const partnerUser = await this.prisma.user
+      .findUnique({
+        where: { id: partnerUserId },
+        select: {
+          role: true,
+          partner_profile: {
+            select: { verification_status: true, facility_type: true },
+          },
+        },
+      })
+      .catch(() => null);
+
+    if (partnerUser?.role === Role.ADMIN) {
+      return { facilityType: 'HOSPITAL' };
+    }
+
+    if (partnerUser?.partner_profile?.verification_status !== VerificationStatus.VERIFIED) {
+      throw new ForbiddenException(
+        'Your partner facility account must be verified by Admin Ops before looking up patient records or fulfilling orders.',
+      );
+    }
+
+    return {
+      facilityType: partnerUser.partner_profile.facility_type || 'PHARMACY',
+    };
+  }
+
   /**
    * Verified Pharmacy/Lab/Referral Partner lookup by Patient Public ID (PAT-XXXX)
    */
   async lookupPatientRecords(patientPublicId: string, partnerUserId: string) {
+    const { facilityType } = await this.assertPartnerVerified(partnerUserId);
     const normalizedPublicId = patientPublicId.trim().toUpperCase();
 
     let patient: any = null;
@@ -508,22 +540,6 @@ export class PartnersService {
     this.logger.log(
       `[PARTNER LOOKUP] Partner ${partnerUserId} queried medical records for patient ${normalizedPublicId}`,
     );
-
-    // Resolve calling partner facility type for strict record scoping
-    let facilityType = 'PHARMACY';
-    if (this.prisma.isConnected && partnerUserId) {
-      const callingPartner = await this.prisma.user
-        .findUnique({
-          where: { id: partnerUserId },
-          select: { role: true, partner_profile: { select: { facility_type: true } } },
-        })
-        .catch(() => null);
-      if (callingPartner?.role === Role.ADMIN) {
-        facilityType = 'HOSPITAL';
-      } else if (callingPartner?.partner_profile?.facility_type) {
-        facilityType = callingPartner.partner_profile.facility_type;
-      }
-    }
 
     const isPharmacy = facilityType === 'PHARMACY';
     const isDiagnosticsFacility =
@@ -629,6 +645,7 @@ export class PartnersService {
    * Marks an e-prescription as dispensed/fulfilled by a Partner Pharmacy to prevent duplicate dispensing
    */
   async fulfillPrescription(prescriptionId: string, partnerUserId: string) {
+    await this.assertPartnerVerified(partnerUserId);
     const fulfilledAt = new Date();
 
     if (this.prisma.isConnected) {
@@ -693,6 +710,7 @@ export class PartnersService {
     file?: Express.Multer.File,
     body?: { test_name?: string; notes?: string; file_name?: string },
   ) {
+    await this.assertPartnerVerified(partnerUserId);
     const safeName = (
       file?.originalname ||
       body?.file_name ||
