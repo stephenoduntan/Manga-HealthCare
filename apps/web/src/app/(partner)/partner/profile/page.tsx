@@ -420,11 +420,11 @@ export default function PartnerProfilePage() {
                       <option value="DIAGNOSTIC_CENTER">Radiology / Diagnostic Center</option>
                       <option value="HOSPITAL">Referral Hospital / Clinic</option>
                     </select>
-                    <span className="text-[10px] text-[#747679] block mt-1">
+                    {/* <span className="text-[10px] text-[#747679] block mt-1">
                       {verStatus === 'VERIFIED'
                         ? 'Locked once verified. Contact Admin Ops if your facility classification changes.'
                         : 'Editable only while verification status is Pending or Rejected.'}
-                    </span>
+                    </span> */}
                   </div>
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">Contact Person</label>

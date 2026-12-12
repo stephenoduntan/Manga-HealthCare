@@ -218,7 +218,7 @@ export default function PartnerSettingsPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] flex flex-row md:flex-col items-center justify-between gap-8">
+      <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] flex flex-col md:flex-row items-left md:items-center justify-between gap-8">
         <div>
           {/* <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Partner Network • Account Settings
@@ -257,7 +257,7 @@ export default function PartnerSettingsPage() {
         {/* Mini Side Navigation */}
         <aside
           aria-label="Partner Account Settings Navigation"
-          className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl p-3 border border-[#efeeeb] space-y-4 lg:sticky lg:top-20"
+          className="lg:col-span-4 xl:col-span-3 bg-white rounded-lg p-3 border border-[#efeeeb] space-y-4 lg:sticky lg:top-20"
         >
           <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
             {(
@@ -314,7 +314,7 @@ export default function PartnerSettingsPage() {
         <div className="lg:col-span-8 xl:col-span-9 space-y-6">
           {/* 1. Notifications */}
           {activeSection === 'notifications' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-6">
               <div>
                 <h2 className="font-serif text-2xl text-[#080331]">Notifications Preference</h2>
                 <p className="text-xs text-[#747679] mt-1">
@@ -365,7 +365,7 @@ export default function PartnerSettingsPage() {
                             }
                             className="accent-[#0a3922]"
                           />
-                          <Mail className="w-3.5 h-3.5 text-[#747679]" />
+                          {/* <Mail className="w-3.5 h-3.5 text-[#747679]" /> */}
                           <span>Email</span>
                         </label>
                         <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -377,7 +377,7 @@ export default function PartnerSettingsPage() {
                             }
                             className="accent-[#0a3922]"
                           />
-                          <Bell className="w-3.5 h-3.5 text-[#747679]" />
+                          {/* <Bell className="w-3.5 h-3.5 text-[#747679]" /> */}
                           <span>Push</span>
                         </label>
                       </div>
@@ -401,7 +401,7 @@ export default function PartnerSettingsPage() {
 
           {/* 2. Theme */}
           {activeSection === 'appearance' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-4">
               <div>
                 <h2 className="font-serif text-2xl text-[#080331]">Workspace Theme Mode</h2>
                 <p className="text-xs text-[#747679] mt-1">
@@ -460,7 +460,7 @@ export default function PartnerSettingsPage() {
             <div className="space-y-6">
               <form
                 onSubmit={handleSubmitTicket}
-                className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4 text-xs"
+                className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-4 text-xs"
               >
                 <h2 className="font-serif text-2xl text-[#080331]">Submit Partner Support Request</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -512,7 +512,7 @@ export default function PartnerSettingsPage() {
                 </div>
               </form>
 
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-3">
                 <h3 className="font-serif text-xl text-[#080331]">Submitted Tickets</h3>
                 {ticketsLoading ? (
                   <p className="text-xs text-[#747679]">Loading tickets...</p>
@@ -548,7 +548,7 @@ export default function PartnerSettingsPage() {
           {/* 5. Deactivate & Delete */}
           {activeSection === 'danger' && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-4">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="w-5 h-5 text-[#ff643b] shrink-0 mt-0.5" />
                   <div>
@@ -610,7 +610,7 @@ export default function PartnerSettingsPage() {
                 )}
               </div>
 
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#ff643b]/30 space-y-4">
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#ff643b]/30 space-y-4">
                 <div className="flex items-start gap-3">
                   <Trash2 className="w-5 h-5 text-[#c93b18] shrink-0 mt-0.5" />
                   <div>

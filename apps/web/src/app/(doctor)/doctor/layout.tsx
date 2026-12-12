@@ -183,7 +183,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
                 ? 'Consultations paused — patients cannot book you until resumed'
                 : 'Available for bookings — click to pause consultations'
             }
-            className={`inline-flex items-center gap-2 text-[11px] font-semibold border transition-colors ${
+            className={`inline-flex items-center gap-2 text-[11px] font-semibold transition-colors ${
               consultationsPaused
                 ? 'text-[#c23b18] dark:text-[#3b1c15]'
                 : 'text-[#080331] dark:text-[#1e2636]'

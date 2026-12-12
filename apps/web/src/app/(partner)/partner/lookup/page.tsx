@@ -174,7 +174,7 @@ export default function PartnerLookupDashboard() {
           aria-modal="true"
           aria-labelledby="partner-incomplete-title"
         >
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#141a29] border border-[#efeeeb] dark:border-[#2a3347] shadow-2xl p-6 sm:p-7 space-y-5 relative">
+          <div className="w-full max-w-md rounded-lg bg-white dark:bg-[#141a29] border border-[#efeeeb] dark:border-[#2a3347] shadow-2xl p-6 sm:p-7 space-y-5 relative">
             <button
               type="button"
               onClick={() => {
@@ -187,7 +187,7 @@ export default function PartnerLookupDashboard() {
               <X className="w-4 h-4" />
             </button>
 
-            <div className="w-11 h-11 rounded-2xl bg-[#ffede8] text-[#ff643b] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-lg bg-[#ffede8] text-[#ff643b] flex items-center justify-center">
               <AlertTriangle className="w-5 h-5" />
             </div>
 
@@ -229,7 +229,7 @@ export default function PartnerLookupDashboard() {
 
       {/* Pending / Incomplete Accreditation Notice */}
       {verificationStatus !== 'VERIFIED' && (
-        <div className="bg-[#ffede8] p-5 rounded-3xl border border-[#ff643b]/40 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-[#ffede8] p-5 rounded-xl border border-[#ff643b]/40 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <AlertCircle className="w-6 h-6 text-[#ff643b] shrink-0 mt-0.5" />
             <div className="space-y-1">
@@ -271,7 +271,7 @@ export default function PartnerLookupDashboard() {
       )}
 
       {/* 1. Prescription & Diagnostic Order Verification */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-6">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
         <div>
           {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Partner Pharmacy &amp; Diagnostic Counter
@@ -307,7 +307,7 @@ export default function PartnerLookupDashboard() {
           </button>
         </form>
 
-        {/* <div className="p-4 bg-[#ebf0f8] rounded-2xl border border-[#4865ff]/20 text-xs text-[#080331] flex items-start gap-3">
+        {/* <div className="p-4 bg-[#ebf0f8] rounded-lg border border-[#4865ff]/20 text-xs text-[#080331] flex items-start gap-3">
           <Lock className="w-4 h-4 text-[#4865ff] shrink-0 mt-0.5" />
           <div>
             <strong>NDPR Statutory Notice:</strong> Every lookup writes an immutable record to{' '}
@@ -317,19 +317,19 @@ export default function PartnerLookupDashboard() {
         </div> */}
 
         {statusFeedback && (
-          <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
+          <div className="p-3.5 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
             {statusFeedback}
           </div>
         )}
 
         {searchError && (
-          <div className="p-3.5 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs font-medium text-[#c93b18]">
+          <div className="p-3.5 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs font-medium text-[#c93b18]">
             {searchError}
           </div>
         )}
 
         {result && !isLookupModalOpen && (
-          <div className="p-4 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs">
               <strong className="text-[#080331]">
                 Last verified: {result.patient_summary?.name} ({result.patient_summary?.public_id})
@@ -351,7 +351,7 @@ export default function PartnerLookupDashboard() {
       </div>
 
       {/* 2. Prescription Fulfillment History */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-5">
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-100">
           <div className="flex items-center gap-2.5">
             {/* <div className="w-9 h-9 rounded-full bg-[#e1f4df] text-[#0a3922] flex items-center justify-center">
@@ -386,7 +386,7 @@ export default function PartnerLookupDashboard() {
             description="When you verify a Patient ID above and mark an electronic prescription as dispensed, it will appear in your fulfillment ledger here."
           />
         ) : (
-          <div className="overflow-x-auto border border-neutral-200 rounded-2xl">
+          <div className="overflow-x-auto border border-neutral-200 rounded-lg">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#f8f3eb] text-[#080331] font-semibold text-[11px] uppercase tracking-wider">
                 <tr>
@@ -449,7 +449,7 @@ export default function PartnerLookupDashboard() {
           aria-modal="true"
           aria-labelledby="verified-patient-modal-title"
         >
-          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[#f8f3eb] border border-[#efeeeb] shadow-2xl p-6 sm:p-8 space-y-6 relative">
+          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl bg-[#f8f3eb] border border-[#efeeeb] shadow-2xl p-6 sm:p-8 space-y-6 relative">
             <div className="flex items-start justify-between gap-4 pb-4">
               <div>
                 {/* <span className="text-[10px] uppercase font-bold tracking-wider text-[#0f3e17] bg-[#e1f4df] px-2.5 py-1 rounded-full border border-[#b1dbb8]">
@@ -479,25 +479,17 @@ export default function PartnerLookupDashboard() {
             </div>
 
             {statusFeedback && (
-              <div className="p-3.5 rounded-2xl bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
+              <div className="p-3.5 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-medium text-[#0f3e17]">
                 {statusFeedback}
               </div>
             )}
 
             {searchError && (
-              <div className="p-3.5 rounded-2xl bg-[#ffede8] border border-[#ff643b]/40 text-xs font-medium text-[#c93b18]">
+              <div className="p-3.5 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs font-medium text-[#c93b18]">
                 {searchError}
               </div>
             )}
 
-            <div className="flex justify-end">
-              <Link
-                href={`/partner/patient/${encodeURIComponent(result.patient_summary?.public_id || '')}`}
-                className="bg-[#ff643b] text-white px-4 py-2 rounded-full text-xs font-semibold hover:brightness-110 transition"
-              >
-                Open Full Fulfillment View &rarr;
-              </Link>
-            </div>
 
             <PartnerPatientRecordView
               result={result}
@@ -524,7 +516,7 @@ export default function PartnerLookupDashboard() {
               }}
             />
 
-            <div className="flex justify-end pt-1">
+            <div className="flex justify-between pt-1">
               <button
                 type="button"
                 onClick={() => setIsLookupModalOpen(false)}
@@ -532,6 +524,13 @@ export default function PartnerLookupDashboard() {
               >
                 Close
               </button>
+
+              <Link
+                href={`/partner/patient/${encodeURIComponent(result.patient_summary?.public_id || '')}`}
+                className="bg-[#ff643b] text-white px-4 py-2 rounded-full text-xs font-semibold hover:brightness-110 transition"
+              >
+                Open Full Fulfillment View &rarr;
+              </Link>
             </div>
           </div>
         </div>

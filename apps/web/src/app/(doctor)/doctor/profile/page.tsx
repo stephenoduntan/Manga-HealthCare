@@ -436,7 +436,7 @@ export default function DoctorProfileDetailsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <label className="block font-semibold text-[#747679] mb-1">
-                    Full Name (Locked)
+                    Full Name
                   </label>
                   <input
                     type="text"
@@ -447,7 +447,7 @@ export default function DoctorProfileDetailsPage() {
                 </div>
                 <div>
                   <label className="block font-semibold text-[#747679] mb-1">
-                    Official Email (Locked)
+                    Official Email
                   </label>
                   <input
                     type="email"
@@ -491,11 +491,11 @@ export default function DoctorProfileDetailsPage() {
                       </option>
                     ))}
                   </select>
-                  <span className="text-[10px] text-[#747679] block mt-1">
+                  {/* <span className="text-[10px] text-[#747679] block mt-1">
                     {verStatus === 'VERIFIED'
                       ? 'Locked once verified. Editable only while verification status is Pending or Rejected.'
                       : 'Editable while verification status is Pending or Rejected.'}
-                  </span>
+                  </span> */}
                 </div>
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">Phone Number</label>
@@ -517,7 +517,6 @@ export default function DoctorProfileDetailsPage() {
                     <option value="">Not specified</option>
                     <option value="FEMALE">Female</option>
                     <option value="MALE">Male</option>
-                    <option value="OTHER">Other</option>
                     <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
                   </select>
                 </div>

@@ -582,7 +582,7 @@ export default function DoctorSchedulePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-serif text-2xl text-[#080331] font-normal">
-              Synced Weekly Availability
+              Weekly Availability
             </h2>
             <p className="text-xs text-[#747679] mt-0.5">
               Changes made here update your Profile Details and Onboarding Schedule automatically.
@@ -702,7 +702,7 @@ export default function DoctorSchedulePage() {
             type="button"
             disabled={updateProfile.isPending}
             onClick={handleSaveWeeklyAvailability}
-            className="bg-[#080331] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#1a1452] inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="bg-[#fb643b] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{updateProfile.isPending ? 'Saving...' : 'Sync Weekly Schedule'}</span>
@@ -716,11 +716,11 @@ export default function DoctorSchedulePage() {
         className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5"
       >
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#a3290e]">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1a1452]">
             <CalendarX2 className="w-4 h-4 text-[#ff643b]" />
             <span>Block Calendar Availability</span>
           </div>
-          <div className="inline-flex rounded-full border border-neutral-200 p-1 bg-[#f8f3eb]/40">
+          <div className="inline-flex rounded-full border border-neutral-200 p-1 bg-[#080331]/40">
             {(
               [
                 { key: 'DAY', label: 'Single Day' },
@@ -821,7 +821,7 @@ export default function DoctorSchedulePage() {
           <button
             type="submit"
             disabled={updateProfile.isPending}
-            className="bg-[#d94826] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#b83619] inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="bg-[#1a1452] text-white px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#b83619] inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <Ban className="w-3.5 h-3.5" />
             <span>{updateProfile.isPending ? 'Blocking...' : 'Block Selected Calendar'}</span>
