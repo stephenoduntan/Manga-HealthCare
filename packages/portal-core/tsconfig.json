@@ -1,0 +1,26 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@manga/portal-core/*": ["./src/*"],
+      "@manga/design-system": ["../design-system/src/index.ts"],
+      "@manga/design-system/tokens": ["../design-system/src/tokens/index.ts"],
+      "@manga/design-system/native": ["../design-system/src/native/index.ts"],
+      "@manga/api-contract": ["../api-contract/src/index.ts"],
+      "@manga/api-contract/triage": ["../api-contract/src/triage.contract.ts"]
+    }
+  },
+  "include": ["src/**/*"]
+}

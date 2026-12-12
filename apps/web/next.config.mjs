@@ -7,7 +7,7 @@ const packagesDir = path.resolve(__dirname, '../../packages');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ['@manga/design-system', '@manga/api-contract'],
+  transpilePackages: ['@manga/design-system', '@manga/api-contract', '@manga/portal-core'],
   webpack(config) {
     config.resolve.alias = {
       ...config.resolve.alias,
@@ -20,6 +20,7 @@ const nextConfig = {
         packagesDir,
         'api-contract/src/triage.contract.ts',
       ),
+      '@manga/portal-core': path.join(packagesDir, 'portal-core/src'),
     };
     return config;
   },

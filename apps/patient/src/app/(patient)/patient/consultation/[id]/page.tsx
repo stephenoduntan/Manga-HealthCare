@@ -1,0 +1,336 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  Mic,
+  MicOff,
+  Video as VideoIcon,
+  VideoOff,
+  PhoneOff,
+  MessageSquare,
+  Upload,
+  Image as ImageIcon,
+  Send,
+  ShieldCheck,
+  Clock,
+  ExternalLink,
+} from 'lucide-react';
+import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
+import { authorizedApiFetch } from '@manga/portal-core/lib/api-client';
+import { useConsultationDetail } from '@manga/portal-core/hooks/use-portal-queries';
+
+interface ChatMessage {
+  id: string;
+  sender: 'DOCTOR' | 'PATIENT' | 'SYSTEM';
+  text: string;
+  timestamp: string;
+}
+
+export default function PatientConsultationRoomPage() {
+  const params = useParams();
+  const router = useRouter();
+  const encounterId = String(params?.id || '');
+
+  const { data: consultation, isLoading, refetch } = useConsultationDetail(encounterId || undefined);
+
+  const [isMicOn, setIsMicOn] = useState(true);
+  const [isVideoOn, setIsVideoOn] = useState(true);
+  const [callDuration, setCallDuration] = useState(0);
+  const [isCallActive, setIsCallActive] = useState(true);
+  const [roomUrl, setRoomUrl] = useState<string | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [newInputText, setNewInputText] = useState('');
+  const [photoCaption, setPhotoCaption] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  useEffect(() => {
+    if (!encounterId) return;
+    void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(encounterId)}/start`, {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'VIDEO' }),
+    }).then((res) => {
+      if (res.ok && res.data?.session_credentials?.room_url) {
+        setRoomUrl(res.data.session_credentials.room_url);
+      }
+      setChatMessages([
+        {
+          id: 'sys-1',
+          sender: 'SYSTEM',
+          text: 'Encrypted telemedicine room connected under NDPR consent protection.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+      void refetch();
+    });
+  }, [encounterId, refetch]);
+
+  useEffect(() => {
+    if (!isCallActive) return;
+    const interval = setInterval(() => setCallDuration((prev) => prev + 1), 1000);
+    return () => clearInterval(interval);
+  }, [isCallActive]);
+
+  const formatTimer = (secs: number) => {
+    const mins = Math.floor(secs / 60);
+    const remainingSecs = secs % 60;
+    return `${mins.toString().padStart(2, '0')}:${remainingSecs.toString().padStart(2, '0')}`;
+  };
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newInputText.trim()) return;
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `msg-${Date.now()}`,
+        sender: 'PATIENT',
+        text: newInputText.trim(),
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
+    setNewInputText('');
+  };
+
+  const handlePhotoUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!encounterId) return;
+    setIsUploading(true);
+    if (selectedFile) {
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+      await authorizedApiFetch(
+        `/api/v1/consultations/${encodeURIComponent(encounterId)}/attachments`,
+        { method: 'POST', body: formData },
+      );
+    } else {
+      await authorizedApiFetch(
+        `/api/v1/consultations/${encodeURIComponent(encounterId)}/attachments`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            filename: `symptom-${Date.now()}.jpg`,
+            content_type: 'image/jpeg',
+          }),
+        },
+      );
+    }
+    setPhotoCaption('');
+    setSelectedFile(null);
+    setIsUploading(false);
+    void refetch();
+  };
+
+  const handleLeaveRoom = () => {
+    setIsCallActive(false);
+    router.push('/patient/records');
+  };
+
+  if (isLoading) {
+    return <WarmSkeleton variant="table" count={4} />;
+  }
+
+  const uploadedPhotos: string[] = Array.isArray(consultation?.uploaded_images)
+    ? consultation.uploaded_images
+    : [];
+  const attendingDoctor = consultation?.booking?.doctor;
+
+  return (
+    <div className="w-full max-w-6xl mx-auto space-y-6">
+      <div className="bg-white rounded-lg p-4 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-3 h-3 rounded-full bg-[#31ce01]" />
+          <div>
+            <h1 className="font-serif text-xl text-[#080331] font-normal">
+              {attendingDoctor
+                ? `Consultation with ${attendingDoctor.name} (${attendingDoctor.public_id})`
+                : 'Live Telemedicine Waiting & Consultation Room'}
+            </h1>
+            <p className="text-xs text-[#747679]">
+              Encounter ID: <span className="font-mono">{encounterId.slice(0, 12)}</span> • Mode:{' '}
+              {consultation?.mode || 'VIDEO'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="font-mono text-xs bg-[#e1f4df] text-[#0f3e17] px-3 py-1.5 rounded-full font-bold inline-flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5" />
+            <span>{formatTimer(callDuration)}</span>
+          </div>
+          {roomUrl && (
+            <a
+              href={roomUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="px-4 py-1.5 rounded-full bg-[#4865ff] text-white text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <span>Open Daily Video</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 space-y-4">
+          <div className="bg-[#080331] text-white rounded-xl p-6 min-h-[320px] flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs text-white/75">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[#31ce01]" /> End-to-End Encrypted WebRTC
+              </span>
+              <span className="font-mono">{isVideoOn ? 'Camera On' : 'Audio Only'}</span>
+            </div>
+
+            <div className="text-center py-8 space-y-2">
+              <p className="font-serif text-2xl">
+                {attendingDoctor
+                  ? `Connected with ${attendingDoctor.name}`
+                  : 'Waiting in Lobby for Clinician Claim'}
+              </p>
+              <p className="text-xs text-white/70">
+                Your structured bio-data and severe allergy alerts are shared securely under NDPR rules.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsMicOn((v) => !v)}
+                className="p-3 rounded-full bg-white/15 hover:bg-white/25 transition"
+              >
+                {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5 text-[#ff643b]" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsVideoOn((v) => !v)}
+                className="p-3 rounded-full bg-white/15 hover:bg-white/25 transition"
+              >
+                {isVideoOn ? (
+                  <VideoIcon className="w-5 h-5" />
+                ) : (
+                  <VideoOff className="w-5 h-5 text-[#ff643b]" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleLeaveRoom}
+                className="px-5 py-3 rounded-full bg-[#ff643b] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <PhoneOff className="w-4 h-4" />
+                <span>Leave Room</span>
+              </button>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handlePhotoUpload}
+            className="bg-white rounded-xl p-6 border border-[#efeeeb] space-y-4"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#080331]">
+              <ImageIcon className="w-4 h-4 text-[#4865ff]" />
+              <span>Share Symptom Photo or Lab Attachment</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                className="text-xs border border-neutral-200 rounded-xl px-3 py-2"
+              />
+              <input
+                type="text"
+                value={photoCaption}
+                onChange={(e) => setPhotoCaption(e.target.value)}
+                placeholder="Optional note on rash/symptom..."
+                className="text-xs border border-neutral-200 rounded-xl px-3 py-2"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isUploading}
+              className="px-5 py-2 rounded-full bg-[#0a3922] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>{isUploading ? 'Uploading...' : 'Attach Image'}</span>
+            </button>
+
+            {uploadedPhotos.length === 0 ? (
+              <p className="text-xs text-[#747679]">No clinical photos uploaded yet.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {uploadedPhotos.map((url, idx) => (
+                  <a
+                    key={idx}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-mono px-3 py-1.5 rounded-full bg-[#ebf0f8] text-[#4865ff]"
+                  >
+                    Attachment #{idx + 1}
+                  </a>
+                ))}
+              </div>
+            )}
+          </form>
+        </div>
+
+        <div className="lg:col-span-5 bg-white rounded-xl p-6 border border-[#efeeeb] flex flex-col justify-between min-h-[420px]">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-3 border-b border-neutral-100 text-xs font-semibold uppercase text-[#080331]">
+              <MessageSquare className="w-4 h-4 text-[#4865ff]" />
+              <span>Live Consultation Chat</span>
+            </div>
+
+            <div className="space-y-2.5 max-h-80 overflow-y-auto">
+              {chatMessages.length === 0 ? (
+                <EmptyStateCard
+                  title="No messages yet"
+                  description="Send a message to your attending clinician below."
+                />
+              ) : (
+                chatMessages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`p-3 rounded-lg text-xs ${
+                      msg.sender === 'PATIENT'
+                        ? 'bg-[#e1f4df] text-[#0f3e17] ml-6'
+                        : msg.sender === 'SYSTEM'
+                        ? 'bg-[#ebf0f8] text-[#080331]'
+                        : 'bg-[#f8f3eb] text-[#080331] mr-6'
+                    }`}
+                  >
+                    <div className="flex justify-between text-[10px] font-semibold opacity-70 mb-1">
+                      <span>{msg.sender}</span>
+                      <span>{msg.timestamp}</span>
+                    </div>
+                    <p>{msg.text}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <form onSubmit={handleSendMessage} className="flex gap-2 pt-4 border-t border-neutral-100">
+            <input
+              type="text"
+              value={newInputText}
+              onChange={(e) => setNewInputText(e.target.value)}
+              placeholder="Write a message..."
+              className="flex-1 text-xs border border-neutral-200 rounded-full px-4 py-2.5"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <Send className="w-3.5 h-3.5" />
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

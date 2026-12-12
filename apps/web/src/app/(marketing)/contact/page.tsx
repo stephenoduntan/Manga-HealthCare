@@ -1,8 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { AlertTriangle, PhoneCall, Users, Stethoscope, Building2, Scale } from 'lucide-react';
-import { MarketingPageShell } from '../../../components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '../../../lib/domains';
+import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
+import { getPortalUrl } from '@manga/portal-core/lib/domains';
 
 export default function MarketingContactPage() {
   return (

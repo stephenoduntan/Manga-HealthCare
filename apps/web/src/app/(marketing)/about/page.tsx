@@ -1,8 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Lock, AlertTriangle } from 'lucide-react';
-import { MarketingPageShell } from '../../../components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '../../../lib/domains';
+import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
+import { getPortalUrl } from '@manga/portal-core/lib/domains';
 
 export default function MarketingAboutPage() {
   return (

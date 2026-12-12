@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { getPortalUrl } from '../lib/domains';
+import { getPortalUrl } from '@manga/portal-core/lib/domains';
 
 export default function NotFoundPage() {
   return (

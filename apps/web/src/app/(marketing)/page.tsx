@@ -16,8 +16,8 @@ import {
   Stethoscope,
   MessageSquare,
 } from 'lucide-react';
-import { MarketingPageShell } from '../../components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '../../lib/domains';
+import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
+import { getPortalUrl } from '@manga/portal-core/lib/domains';
 
 export default function MarketingPage() {
   const instantAuthHref = getPortalUrl('patient', '/auth?intent=instant');
