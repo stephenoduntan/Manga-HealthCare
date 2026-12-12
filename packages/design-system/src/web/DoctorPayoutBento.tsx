@@ -33,32 +33,32 @@ export function DoctorPayoutBento({
     <div className="w-full max-w-4xl mx-auto space-y-6">
       {/* Top Header Card in Cloud Wash */}
       <div className="bg-[#ebf0f8] rounded-xl p-6 sm:p-8 flex flex-col gap-6 border border-[#b6ced5]/40">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-start gap-8">
           <div>
-            <div className="flex items-center gap-2">
+            {/* <div className="flex items-center gap-2">
               <span className="text-[11px] font-semibold tracking-wider uppercase text-[#415eee] bg-white px-2.5 py-0.5 rounded-full border border-[#415eee]/20">
                 Provider Ledger (Beta)
               </span>
               <span className="text-[11px] font-semibold tracking-wider uppercase text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full border border-[#b1dbb8]">
                 MDCN: {verificationStatus}
               </span>
-            </div>
+            </div> */}
             <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#222326] mt-2 mb-0.5 tracking-[-0.025em]">
               {doctorName}
             </h2>
             <p className="text-xs text-[#747679] m-0">
-              Assigned ID: <strong className="text-[#222326]">{providerId}</strong> • Biweekly Automatic Settlement
+              Assigned ID: <strong className="text-[#222326]">{providerId}</strong>
             </p>
           </div>
 
-          <div className="bg-white px-5 py-3 rounded-lg border border-[#efeeeb] self-start sm:self-auto">
+          {/* <div className="bg-white px-5 py-3 rounded-lg border border-[#efeeeb] self-start sm:self-auto">
             <div className="text-[11px] uppercase text-[#747679] tracking-wider font-semibold">
               Cycle Frequency
             </div>
             <div className="text-sm font-semibold text-[#222326] mt-0.5">
               Biweekly (Every 2nd Friday)
             </div>
-          </div>
+          </div> */}
         </div>
 
         {/* 3-Column Bento Grid */}

@@ -54,7 +54,7 @@ export function EmptyStateCard({
             <button
               type="button"
               onClick={onAction}
-              className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition"
+              className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#ff643b] text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition"
             >
               {actionLabel}
             </button>

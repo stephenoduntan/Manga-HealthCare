@@ -97,13 +97,13 @@ export default function DoctorWorkspacePage() {
             Clinician Workspace
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1">
-            {doctorName} ({providerId || '—'} {mdcnNumber ? `• ${mdcnNumber}` : ''})
+            {doctorName} ({providerId || '—'} {/*{mdcnNumber ? `• ${mdcnNumber}` : ''}*/})
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <span
-            className={`px-4 py-2 rounded-full text-xs font-semibold border ${
+            className={`text-xs font-semibold border ${
               verificationStatus === 'VERIFIED'
                 ? 'bg-[#e1f4df] text-[#0f3e17] border-[#b1dbb8]'
                 : verificationStatus === 'REJECTED'
@@ -113,7 +113,7 @@ export default function DoctorWorkspacePage() {
           >
             {' '}
             {verificationStatus === 'VERIFIED'
-              ? 'Verified (Live)'
+              ? '● Live'
               : verificationStatus === 'REJECTED'
               ? 'Rejected'
               : 'Pending Admin Vetting'}
@@ -220,7 +220,7 @@ export default function DoctorWorkspacePage() {
                   <button
                     type="button"
                     onClick={() => handleClaimEncounter(item.booking_id)}
-                    className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] shrink-0"
+                    className="bg-[#ff643b] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 shrink-0"
                   >
                     Claim &amp; Start Consultation
                   </button>

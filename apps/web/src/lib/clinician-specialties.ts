@@ -16,7 +16,7 @@ export const CLINICIAN_SPECIALTY_OPTIONS: ClinicianSpecialtyOption[] = [
     label: 'General Practitioner (MDCN)',
     regulatoryBody: 'MDCN',
     sectionTitle: 'MDCN Practicing License Verification',
-    licenseLabel: 'MDCN Folio / License Number *',
+    licenseLabel: 'MDCN Folio / License Number',
     licensePlaceholder: 'e.g. MDCN/R/48291',
     certificateLabel: 'Annual MDCN Practicing License Certificate (PDF, JPG, PNG) *',
     certificateDescription:

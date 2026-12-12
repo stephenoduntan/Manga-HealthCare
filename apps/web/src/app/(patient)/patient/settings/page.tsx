@@ -84,7 +84,7 @@ const DEFAULT_PREFS: NotificationPrefsState = {
 export default function PatientSettingsPage() {
   const router = useRouter();
   const { theme, setTheme, location, updateLocation } = usePortalPreferences();
-  const [activeSection, setActiveSection] = useState<SettingsSectionKey>('appearance');
+  const [activeSection, setActiveSection] = useState<SettingsSectionKey>('notifications');
   const [sessionUser, setSessionUser] = useState<any>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,

@@ -93,7 +93,7 @@ export default function DoctorSchedulePage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
-              Date *
+              Date <span className="text-[#ff3b3b]">*</span>
             </label>
             <input
               type="date"
@@ -106,7 +106,7 @@ export default function DoctorSchedulePage() {
 
           <div>
             <label className="block text-[11px] font-semibold uppercase text-[#747679] mb-1">
-              Start Time *
+              Start Time <span className="text-[#ff3b3b]">*</span>
             </label>
             <input
               type="time"

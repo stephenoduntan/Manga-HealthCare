@@ -71,7 +71,7 @@ const DEFAULT_PREFS: DoctorNotificationPrefsState = {
 export default function DoctorSettingsPage() {
   const router = useRouter();
   const { theme, setTheme } = usePortalPreferences();
-  const [activeSection, setActiveSection] = useState<SettingsSectionKey>('appearance');
+  const [activeSection, setActiveSection] = useState<SettingsSectionKey>('notifications');
   const [sessionUser, setSessionUser] = useState<any>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,
@@ -253,7 +253,7 @@ export default function DoctorSettingsPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb]  flex flex-wrap items-center justify-between gap-4">
         <div>
           {/* <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
             Clinician Portal • Account Settings
@@ -293,12 +293,12 @@ export default function DoctorSettingsPage() {
         {/* Mini Side Navigation (No Location Settings) */}
         <aside
           aria-label="Clinician Account Settings Navigation"
-          className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl p-3 border border-[#efeeeb] shadow-xs space-y-4 lg:sticky lg:top-20"
+          className="lg:col-span-4 xl:col-span-3 bg-white rounded-lg p-3 border border-[#efeeeb] space-y-4 lg:sticky lg:top-20"
         >
           <div className="space-y-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] px-3 py-1 block">
+            {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] px-3 py-1 block">
               Settings Sections
-            </span>
+            </span> */}
             <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
               {(
                 [
@@ -336,9 +336,9 @@ export default function DoctorSettingsPage() {
           </div>
 
           <div className="pt-3 border-t border-[#efeeeb] space-y-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] px-3 py-1 block">
+            {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] px-3 py-1 block">
               Legal &amp; Policies (Website)
-            </span>
+            </span> */}
             {EXTERNAL_POLICY_LINKS.map((doc) => (
               <a
                 key={doc.href}
@@ -358,13 +358,13 @@ export default function DoctorSettingsPage() {
         <div className="lg:col-span-8 xl:col-span-9 space-y-6">
           {/* 1. Theme Control */}
           {activeSection === 'appearance' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-4">
               <div className="flex items-center gap-2">
-                {theme === 'DARK' ? (
+                {/* {theme === 'DARK' ? (
                   <Moon className="w-5 h-5 text-[#4865ff]" />
                 ) : (
                   <Sun className="w-5 h-5 text-[#ff643b]" />
-                )}
+                )} */}
                 <h2 className="font-serif text-xl text-[#080331]">Clinical Theme Mode</h2>
               </div>
               <p className="text-xs text-[#747679]">
@@ -378,7 +378,7 @@ export default function DoctorSettingsPage() {
                     setTheme('LIGHT');
                     setFeedback({ type: 'success', message: 'Switched to Light Clinical Mode.' });
                   }}
-                  className={`p-4 rounded-2xl border text-left transition ${
+                  className={`p-4 rounded-lg border text-left transition ${
                     theme === 'LIGHT'
                       ? 'border-[#0a3922] bg-[#e1f4df]/50'
                       : 'border-[#efeeeb] bg-[#f8f3eb]/40 hover:bg-[#f8f3eb]'
@@ -394,7 +394,7 @@ export default function DoctorSettingsPage() {
                     setTheme('DARK');
                     setFeedback({ type: 'success', message: 'Switched to Dark Clinical Mode.' });
                   }}
-                  className={`p-4 rounded-2xl border text-left transition ${
+                  className={`p-4 rounded-lg border text-left transition ${
                     theme === 'DARK'
                       ? 'border-[#4865ff] bg-[#ebf0f8]'
                       : 'border-[#efeeeb] bg-[#f8f3eb]/40 hover:bg-[#f8f3eb]'
@@ -410,7 +410,7 @@ export default function DoctorSettingsPage() {
 
           {/* 2. Notifications Preference */}
           {activeSection === 'notifications' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-6">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-6">
               <div>
                 <h2 className="font-serif text-2xl text-[#080331]">Notifications Preference</h2>
                 <p className="text-xs text-[#747679] mt-1">
@@ -511,7 +511,7 @@ export default function DoctorSettingsPage() {
 
           {/* 3. Device Management */}
           {activeSection === 'devices' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-6">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-serif text-2xl text-[#080331]">Device Management</h2>
@@ -601,10 +601,10 @@ export default function DoctorSettingsPage() {
             <div className="space-y-6">
               <form
                 onSubmit={handleSubmitTicket}
-                className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4"
+                className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-4"
               >
                 <div className="flex items-center gap-2">
-                  <LifeBuoy className="w-5 h-5 text-[#0a3922]" />
+                  {/* <LifeBuoy className="w-5 h-5 text-[#0a3922]" /> */}
                   <h2 className="font-serif text-2xl text-[#080331]">
                     Contact Clinician Operations Support
                   </h2>
@@ -665,7 +665,7 @@ export default function DoctorSettingsPage() {
                 </div>
               </form>
 
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-4">
                 <h3 className="font-serif text-xl text-[#080331]">Your Support Tickets</h3>
                 {ticketsLoading ? (
                   <p className="text-xs text-[#747679]">Loading tickets...</p>
@@ -704,7 +704,7 @@ export default function DoctorSettingsPage() {
           {/* 5. Account Deactivation & OTP-Verified Deletion */}
           {activeSection === 'danger' && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] shadow-xs space-y-4">
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h2 className="font-serif text-xl text-[#080331]">
@@ -777,7 +777,7 @@ export default function DoctorSettingsPage() {
                 )}
               </div>
 
-              <div className="bg-[#ffede8]/55 rounded-2xl p-6 sm:p-8 border-2 border-[#ff643b]/40 shadow-xs space-y-4">
+              <div className="bg-[#ffede8]/55 rounded-lg p-6 sm:p-8 border-2 border-[#ff643b]/40 space-y-4">
                 <div className="flex items-start gap-3">
                   <Trash2 className="w-5 h-5 text-[#ff643b] shrink-0 mt-0.5" />
                   <div>

@@ -161,7 +161,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
                 : 'bg-[var(--surface-peach-wash)] text-[#ff643b] border-[#ff643b]/40'
             }`}
           >
-            <BadgeCheck className="w-4 h-4"/> {verStatus}
+            {/*<BadgeCheck className="w-4 h-4"/>*/} {verStatus}
           </span>
           <DoctorNotificationsBell enabled={Boolean(user)} />
         </>

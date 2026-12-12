@@ -480,21 +480,21 @@ export default function DoctorOnboardingPage() {
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6">
       {/* Focused Header (Dedicated Onboarding Screen) */}
-      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#efeeeb] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-lg p-6 sm:p-7 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          {/* <div className="flex items-center gap-2">
             <span className="w-7 h-7 rounded-full bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-sm">
               M
             </span>
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17] bg-[#e1f4df] px-3 py-0.5 rounded-full border border-[#b1dbb8]">
               Clinician Onboarding Setup
             </span>
-          </div>
+          </div> */}
           <h1 className="font-serif text-3xl text-[#080331] font-normal pt-1">
-            Complete Your Practitioner Registration
+            Clinician Onboarding Setup
           </h1>
           <p className="text-xs sm:text-sm text-[#747679]">
-            Supports General Practitioners (MDCN), Psychiatrists (MDCN), Counsellors (CPCN/CASSON),
+            Supports General Practitioners, Psychiatrists, Counsellors (CPCN/CASSON),
             and Clinical Psychologists (NACP/NPA). Complete all 5 sections to submit for vetting.
           </p>
         </div>
@@ -526,14 +526,14 @@ export default function DoctorOnboardingPage() {
         {/* Mini Side Navigation */}
         <aside
           aria-label="Clinician Onboarding Sections"
-          className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl p-3 border border-[#efeeeb] shadow-xs space-y-3 lg:sticky lg:top-6"
+          className="lg:col-span-4 xl:col-span-3 bg-white rounded-lg p-3 border border-[#efeeeb] space-y-3 lg:sticky lg:top-6"
         >
-          <div className="px-3 py-1.5 border-b border-[#efeeeb] hidden lg:block">
+          {/* <div className="px-3 py-1.5 border-b border-[#efeeeb] hidden lg:block">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679]">
               Setup Checklist (
               {ONBOARDING_SECTIONS.filter((s) => sectionStatus[s.key]).length}/5)
             </span>
-          </div>
+          </div> */}
 
           <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
             {ONBOARDING_SECTIONS.map((sec, idx) => {
@@ -569,7 +569,8 @@ export default function DoctorOnboardingPage() {
                     />
                     <div className="min-w-0">
                       <span className="text-xs font-semibold block truncate">
-                        {idx + 1}. {sec.title}
+                        {/* {idx + 1}.  */}
+                        {sec.title}
                       </span>
                       <span
                         className={`text-[10px] hidden lg:block truncate ${
@@ -614,26 +615,26 @@ export default function DoctorOnboardingPage() {
         <form onSubmit={handleSubmitOnboarding} className="lg:col-span-8 xl:col-span-9 space-y-6">
           {/* 1. Primary Specialty Dropdown + Dynamic Regulatory License & Upload */}
           {activeSection === 'license' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-100">
                 <div className="flex items-center gap-2.5">
-                  <FileCheck className="w-5 h-5 text-[#0a3922]" />
+                  {/* <FileCheck className="w-5 h-5 text-[#0a3922]" /> */}
                   <div>
                     <h2 className="font-serif text-xl text-[#080331]">
-                      1. {specialtyMeta.sectionTitle}
+                      {specialtyMeta.sectionTitle}
                     </h2>
                     <p className="text-xs text-[#747679]">{specialtyMeta.certificateDescription}</p>
                   </div>
                 </div>
-                <span className="text-[11px] font-mono font-bold px-3 py-1 rounded-full bg-[#ebf0f8] text-[#4865ff]">
+                {/* <span className="text-[11px] font-mono font-bold px-3 py-1 rounded-full bg-[#ebf0f8] text-[#4865ff]">
                   Registry: {specialtyMeta.regulatoryBody}
-                </span>
+                </span> */}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">
-                    Full Registered Name *
+                    Full Registered Name <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <input
                     type="text"
@@ -657,7 +658,7 @@ export default function DoctorOnboardingPage() {
 
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">
-                    Primary Clinical Specialty *
+                    Primary Clinical Specialty <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <select
                     value={primarySpecialty}
@@ -676,7 +677,7 @@ export default function DoctorOnboardingPage() {
 
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">
-                    {specialtyMeta.licenseLabel}
+                    {specialtyMeta.licenseLabel} <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <input
                     type="text"
@@ -723,12 +724,12 @@ export default function DoctorOnboardingPage() {
 
           {/* 2. Medical/Professional Degrees & Platform-Governed Fees (Read-Only) */}
           {activeSection === 'degrees' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex items-center gap-2.5 pb-3 border-b border-neutral-100">
-                <GraduationCap className="w-5 h-5 text-[#0a3922]" />
+                {/* <GraduationCap className="w-5 h-5 text-[#0a3922]" /> */}
                 <div>
                   <h2 className="font-serif text-xl text-[#080331]">
-                    2. Professional Degrees, Languages &amp; Background
+                    Professional Degrees, Languages &amp; Background
                   </h2>
                   <p className="text-xs text-[#747679]">
                     Enter your academic qualifications, years in practice, spoken languages, and
@@ -740,7 +741,7 @@ export default function DoctorOnboardingPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div className="sm:col-span-2">
                   <label className="block font-semibold text-[#080331] mb-1">
-                    Academic Degrees, Fellowships &amp; Accreditations *
+                    Academic Degrees, Fellowships &amp; Accreditations <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <input
                     type="text"
@@ -752,7 +753,7 @@ export default function DoctorOnboardingPage() {
                 </div>
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">
-                    Years Experience *
+                    Years Experience <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <input
                     type="number"
@@ -766,7 +767,7 @@ export default function DoctorOnboardingPage() {
               </div>
 
               {/* Read-Only Platform Fee Schedule Banner */}
-              <div className="p-4 rounded-xl bg-[#ebf0f8] border border-[#4865ff]/25 text-xs space-y-1.5">
+              {/* <div className="p-4 rounded-xl bg-[#ebf0f8] border border-[#4865ff]/25 text-xs space-y-1.5">
                 <strong className="text-[#080331] block">
                   Platform-Managed Consultation Fees ({specialtyMeta.value})
                 </strong>
@@ -790,11 +791,11 @@ export default function DoctorOnboardingPage() {
                   Consultation pricing and commission splits are centrally managed by Manga
                   Operations.
                 </span>
-              </div>
+              </div> */}
 
               <div>
                 <label className="block text-xs font-semibold text-[#080331] mb-2">
-                  Spoken Consultation Languages *
+                  Spoken Consultation Languages <span className="text-[#ff3b3b]">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {LANGUAGES.map((lang) => (
@@ -831,12 +832,12 @@ export default function DoctorOnboardingPage() {
 
           {/* 3. Availability & Weekly Schedule (Separate Start & End Time inputs; Uniform or Per-Day) */}
           {activeSection === 'schedule' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex items-center gap-2.5 pb-3 border-b border-neutral-100">
-                <Clock className="w-5 h-5 text-[#0a3922]" />
+                {/* <Clock className="w-5 h-5 text-[#0a3922]" /> */}
                 <div>
                   <h2 className="font-serif text-xl text-[#080331]">
-                    3. Availability &amp; Weekly Schedule
+                    Availability &amp; Weekly Schedule
                   </h2>
                   <p className="text-xs text-[#747679]">
                     Select active days and specify Start Time &amp; End Time uniformly or individually
@@ -847,7 +848,7 @@ export default function DoctorOnboardingPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#080331] mb-2">
-                  Weekly Consultation Days *
+                  Weekly Consultation Days <span className="text-[#ff3b3b]">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {DAYS_OF_WEEK.map((day) => (
@@ -868,7 +869,7 @@ export default function DoctorOnboardingPage() {
               </div>
 
               {/* Uniform vs Custom Per-Day Toggle */}
-              <div className="flex flex-wrap gap-2 bg-[#f8f3eb] p-1.5 rounded-2xl text-xs">
+              <div className="flex flex-wrap gap-2 bg-[#f8f3eb] p-1.5 rounded-lg text-xs">
                 <button
                   type="button"
                   onClick={() => setScheduleMode('UNIFORM')}
@@ -897,7 +898,7 @@ export default function DoctorOnboardingPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs p-4 rounded-xl bg-[#f8f3eb]/50 border border-[#efeeeb]">
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">
-                      Start Time (WAT) *
+                      Start Time (WAT) <span className="text-[#ff3b3b]">*</span>
                     </label>
                     <input
                       type="time"
@@ -908,7 +909,7 @@ export default function DoctorOnboardingPage() {
                   </div>
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">
-                      End Time (WAT) *
+                      End Time (WAT) <span className="text-[#ff3b3b]">*</span>
                     </label>
                     <input
                       type="time"
@@ -984,12 +985,12 @@ export default function DoctorOnboardingPage() {
 
           {/* 4. Payout Account with Paystack Bank List & Auto Account Resolution */}
           {activeSection === 'payout' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex items-center gap-2.5 pb-3 border-b border-neutral-100">
-                <Building2 className="w-5 h-5 text-[#0a3922]" />
+                {/* <Building2 className="w-5 h-5 text-[#0a3922]" /> */}
                 <div>
                   <h2 className="font-serif text-xl text-[#080331]">
-                    4. Biweekly Payout Bank Account
+                    Biweekly Payout Bank Account
                   </h2>
                   <p className="text-xs text-[#747679]">
                     Select your bank and enter your 10-digit NUBAN account number to verify and
@@ -1001,7 +1002,7 @@ export default function DoctorOnboardingPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="sm:col-span-2">
                   <label className="block font-semibold text-[#080331] mb-1">
-                    Settlement Bank Name *
+                    Bank Name <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <select
                     value={bankCode}
@@ -1024,7 +1025,7 @@ export default function DoctorOnboardingPage() {
 
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">
-                    10-Digit NUBAN Account Number *
+                    10-Digit NUBAN Account Number <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1039,7 +1040,7 @@ export default function DoctorOnboardingPage() {
 
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">
-                    Account Holder Name *
+                    Account Holder Name <span className="text-[#ff3b3b]">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -1051,6 +1052,7 @@ export default function DoctorOnboardingPage() {
                           ? 'Looking up account holder name...'
                           : 'Auto-filled via bank lookup or enter name'
                       }
+                      disabled
                       className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 pr-8"
                     />
                     {resolvingBank && (
@@ -1077,12 +1079,12 @@ export default function DoctorOnboardingPage() {
 
           {/* 5. Clinician Consent Form */}
           {activeSection === 'consent' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
+            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-5">
               <div className="flex items-center gap-2.5 pb-3 border-b border-neutral-100">
-                <ShieldCheck className="w-5 h-5 text-[#0a3922]" />
+                {/* <ShieldCheck className="w-5 h-5 text-[#0a3922]" /> */}
                 <div>
                   <h2 className="font-serif text-xl text-[#080331]">
-                    5. Clinician NDPR &amp; Telemedicine Practice Consent
+                    Clinician NDPR &amp; Telemedicine Practice Consent
                   </h2>
                   <p className="text-xs text-[#747679]">
                     Mandatory practitioner attestation before Operations activates live consultations.
@@ -1090,7 +1092,7 @@ export default function DoctorOnboardingPage() {
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3 text-xs text-[#222326] leading-relaxed">
+              <div className="p-5 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3 text-xs text-[#222326] leading-relaxed">
                 <h3 className="font-serif text-lg text-[#080331] font-normal">
                   NDPR &amp; Regulatory Telemedicine Practitioner Attestation
                 </h3>
@@ -1131,7 +1133,7 @@ export default function DoctorOnboardingPage() {
                   />
                   <div>
                     <strong className="text-[#080331] block">
-                      NDPR Data Processing &amp; Credential Verification Consent *
+                      NDPR Data Processing &amp; Credential Verification Consent <span className="text-[#ff3b3b]">*</span>
                     </strong>
                     <span className="text-[#747679]">
                       I agree to Manga Healthcare processing and verifying my practicing license and
@@ -1155,7 +1157,7 @@ export default function DoctorOnboardingPage() {
                   />
                   <div>
                     <strong className="text-[#080331] block">
-                      Telemedicine Standard of Care Attestation ({specialtyMeta.regulatoryBody}) *
+                      Telemedicine Standard of Care Attestation ({specialtyMeta.regulatoryBody}) <span className="text-[#ff3b3b]">*</span>
                     </strong>
                     <span className="text-[#747679]">
                       I affirm compliance with remote consultation ethics, clinical documentation,
@@ -1168,7 +1170,7 @@ export default function DoctorOnboardingPage() {
           )}
 
           {/* Bottom Stepper + Strictly Gated Admin Vetting Submit Bar */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white rounded-lg p-4 sm:p-5 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -1195,7 +1197,7 @@ export default function DoctorOnboardingPage() {
               disabled={!sectionStatus.allComplete || isSubmitting}
               className={`px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 transition ${
                 sectionStatus.allComplete && !isSubmitting
-                  ? 'bg-[#0a3922] text-white hover:bg-[#0f3e17] shadow-xs'
+                  ? 'bg-[#ff643b] text-white hover:brightness-110 shadow-xs'
                   : 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
               }`}
             >
