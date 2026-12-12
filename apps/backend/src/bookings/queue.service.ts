@@ -138,8 +138,7 @@ export class QueueService {
       waitSamples.length > 0
         ? Math.round(waitSamples.reduce((sum, s) => sum + s, 0) / waitSamples.length)
         : 0;
-    const estimatedWaitMinutes =
-      length === 0 ? 0 : Math.max(Math.round(averageWaitSeconds / 60), length * 4);
+    const estimatedWaitMinutes = length === 0 ? 0 : length * 4;
 
     return {
       queue_length: length,

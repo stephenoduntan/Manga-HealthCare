@@ -10,6 +10,7 @@ import {
   Logger,
   Module,
   Optional,
+  Param,
   Patch,
   Post,
   Query,
@@ -128,6 +129,20 @@ export class UsersService {
     { otp: string; expiresAt: number; attempts: number }
   >();
   private memoryRevokedOtherAt = new Map<string, string>();
+  private memoryDeviceSessions = new Map<
+    string,
+    Map<
+      string,
+      {
+        id: string;
+        device_label: string;
+        browser: string;
+        os: string;
+        last_active_at: string;
+        revoked?: boolean;
+      }
+    >
+  >();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -417,49 +432,211 @@ export class UsersService {
     return { label: `${browser} on ${os}`, browser, os, raw: clean };
   }
 
-  async getDeviceSessions(userId: string, userAgent = '') {
+  async getDeviceSessions(userId: string, userAgent = '', deviceId = '') {
     const current = this.parseUserAgent(userAgent);
-    let lastRevokedAt: string | null = this.memoryRevokedOtherAt.get(userId) || null;
-    let recentEvents: Array<{ id: string; action: string; timestamp: string }> = [];
+    const activeDeviceId =
+      deviceId?.trim() ||
+      `ua-${crypto
+        .createHash('sha1')
+        .update(`${userId}:${current.label}`)
+        .digest('hex')
+        .slice(0, 12)}`;
+    const nowIso = new Date().toISOString();
+
+    let lastRevokedAllAt: string | null = this.memoryRevokedOtherAt.get(userId) || null;
+    const devicesMap = new Map<
+      string,
+      {
+        id: string;
+        device_label: string;
+        browser: string;
+        os: string;
+        last_active_at: string;
+        revoked?: boolean;
+      }
+    >();
+
+    // Record/refresh current active device in memory map
+    let userMemMap = this.memoryDeviceSessions.get(userId);
+    if (!userMemMap) {
+      userMemMap = new Map();
+      this.memoryDeviceSessions.set(userId, userMemMap);
+    }
+    userMemMap.set(activeDeviceId, {
+      id: activeDeviceId,
+      device_label: current.label,
+      browser: current.browser,
+      os: current.os,
+      last_active_at: nowIso,
+      revoked: false,
+    });
 
     if (this.prisma.isConnected) {
+      // Persist current device heartbeat in AuditLog
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'USER_DEVICE_SESSION_ACTIVE',
+            target_record: JSON.stringify({
+              id: activeDeviceId,
+              device_label: current.label,
+              browser: current.browser,
+              os: current.os,
+              last_active_at: nowIso,
+            }),
+          },
+        })
+        .catch(() => undefined);
+
       const logs = await this.prisma.auditLog
         .findMany({
-          where: { user_id: userId },
+          where: {
+            user_id: userId,
+            action: {
+              in: [
+                'USER_DEVICE_SESSION_ACTIVE',
+                'USER_DEVICE_SESSION_REVOKED',
+                'USER_SESSIONS_REVOKED',
+              ],
+            },
+          },
           orderBy: { timestamp: 'desc' },
-          take: 12,
+          take: 60,
         })
         .catch(() => []);
 
-      const revokeLog = logs.find((l) => l.action === 'USER_SESSIONS_REVOKED');
-      if (revokeLog) {
-        lastRevokedAt = revokeLog.timestamp.toISOString();
+      const revokedAllLog = logs.find((l) => l.action === 'USER_SESSIONS_REVOKED');
+      const revokedAllMs = revokedAllLog ? revokedAllLog.timestamp.getTime() : 0;
+      if (revokedAllLog) {
+        lastRevokedAllAt = revokedAllLog.timestamp.toISOString();
       }
-      recentEvents = logs.slice(0, 6).map((l) => ({
-        id: l.id,
-        action: l.action,
-        timestamp: l.timestamp.toISOString(),
-      }));
+
+      const revokedIds = new Map<string, number>();
+      for (const l of logs) {
+        if (l.action === 'USER_DEVICE_SESSION_REVOKED') {
+          const targetId = l.target_record.replace('SESSION_REVOKED:', '').trim();
+          const prevTs = revokedIds.get(targetId) || 0;
+          if (l.timestamp.getTime() > prevTs) {
+            revokedIds.set(targetId, l.timestamp.getTime());
+          }
+        }
+      }
+
+      for (const l of logs) {
+        if (l.action !== 'USER_DEVICE_SESSION_ACTIVE') continue;
+        try {
+          const parsed = JSON.parse(l.target_record);
+          const id = String(parsed?.id || '');
+          if (!id || devicesMap.has(id)) continue;
+          const logMs = l.timestamp.getTime();
+          if (id !== activeDeviceId) {
+            if (revokedAllMs && logMs <= revokedAllMs) continue;
+            const revokedAtMs = revokedIds.get(id) || 0;
+            if (revokedAtMs && logMs <= revokedAtMs) continue;
+          }
+          devicesMap.set(id, {
+            id,
+            device_label: parsed.device_label || 'Web Browser',
+            browser: parsed.browser || 'Browser',
+            os: parsed.os || 'Desktop',
+            last_active_at: parsed.last_active_at || l.timestamp.toISOString(),
+          });
+        } catch {
+          // skip malformed
+        }
+      }
+    } else {
+      for (const dev of userMemMap.values()) {
+        if (!dev.revoked || dev.id === activeDeviceId) {
+          devicesMap.set(dev.id, dev);
+        }
+      }
     }
 
-    return {
-      current_session: {
-        id: 'current-browser-session',
+    if (!devicesMap.has(activeDeviceId)) {
+      devicesMap.set(activeDeviceId, {
+        id: activeDeviceId,
         device_label: current.label,
         browser: current.browser,
         os: current.os,
-        is_current: true,
+        last_active_at: nowIso,
+      });
+    }
+
+    const fallbackCurrentSession = {
+      id: activeDeviceId,
+      device_label: current.label,
+      browser: current.browser,
+      os: current.os,
+      last_active_at: nowIso,
+      is_current: true,
+      status: 'ACTIVE',
+    };
+
+    const sessions = Array.from(devicesMap.values())
+      .map((s) => ({
+        ...s,
+        is_current: s.id === activeDeviceId,
         status: 'ACTIVE',
-        last_active_at: new Date().toISOString(),
-      },
-      last_revoked_other_at: lastRevokedAt,
-      recent_security_events: recentEvents,
+      }))
+      .sort((a, b) => (a.is_current === b.is_current ? 0 : a.is_current ? -1 : 1));
+
+    return {
+      current_session: sessions.find((s) => s.is_current) ?? fallbackCurrentSession,
+      sessions,
+      last_revoked_other_at: lastRevokedAllAt,
     };
   }
 
-  async revokeOtherSessions(userId: string) {
+  async revokeSpecificSession(userId: string, sessionId: string, currentDeviceId = '') {
+    const cleanTarget = (sessionId || '').trim();
+    if (!cleanTarget) {
+      throw new BadRequestException('Session ID is required.');
+    }
+    if (cleanTarget === currentDeviceId?.trim()) {
+      throw new BadRequestException(
+        'Cannot revoke your currently active device session from Device Management.',
+      );
+    }
+
+    const userMemMap = this.memoryDeviceSessions.get(userId);
+    const existingMem = userMemMap?.get(cleanTarget);
+    if (existingMem) {
+      existingMem.revoked = true;
+    }
+
+    if (this.prisma.isConnected) {
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'USER_DEVICE_SESSION_REVOKED',
+            target_record: `SESSION_REVOKED:${cleanTarget}`,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    return {
+      success: true,
+      revoked_session_id: cleanTarget,
+      message: 'Selected device session has been signed out.',
+    };
+  }
+
+  async revokeOtherSessions(userId: string, currentDeviceId = '') {
     const timestamp = new Date().toISOString();
     this.memoryRevokedOtherAt.set(userId, timestamp);
+
+    const userMemMap = this.memoryDeviceSessions.get(userId);
+    if (userMemMap) {
+      for (const dev of userMemMap.values()) {
+        if (dev.id !== currentDeviceId?.trim()) {
+          dev.revoked = true;
+        }
+      }
+    }
 
     if (this.prisma.isConnected) {
       await this.prisma.auditLog
@@ -476,7 +653,7 @@ export class UsersService {
     return {
       success: true,
       revoked_at: timestamp,
-      message: 'All other device sessions have been signed out and security audit logged.',
+      message: 'All other device sessions have been signed out.',
     };
   }
 
@@ -967,14 +1144,28 @@ export class UsersController {
   async getSessions(
     @CurrentUser('id') userId: string,
     @Headers('user-agent') userAgent = '',
+    @Headers('x-device-id') deviceId = '',
   ) {
-    return this.usersService.getDeviceSessions(userId, userAgent);
+    return this.usersService.getDeviceSessions(userId, userAgent, deviceId);
+  }
+
+  @Post('me/sessions/:sessionId/revoke')
+  @HttpCode(HttpStatus.OK)
+  async revokeSpecificSession(
+    @CurrentUser('id') userId: string,
+    @Param('sessionId') sessionId: string,
+    @Headers('x-device-id') deviceId = '',
+  ) {
+    return this.usersService.revokeSpecificSession(userId, sessionId, deviceId);
   }
 
   @Post('me/sessions/revoke-others')
   @HttpCode(HttpStatus.OK)
-  async revokeOtherSessions(@CurrentUser('id') userId: string) {
-    return this.usersService.revokeOtherSessions(userId);
+  async revokeOtherSessions(
+    @CurrentUser('id') userId: string,
+    @Headers('x-device-id') deviceId = '',
+  ) {
+    return this.usersService.revokeOtherSessions(userId, deviceId);
   }
 
   @Post('me/deactivate')

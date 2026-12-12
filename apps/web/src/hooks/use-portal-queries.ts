@@ -3,6 +3,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
 
+export function getOrCreateClientDeviceId(): string {
+  if (typeof window === 'undefined') return 'server-ssr';
+  try {
+    const key = 'manga_device_id_v1';
+    let existing = window.localStorage.getItem(key);
+    if (!existing) {
+      existing =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(key, existing);
+    }
+    return existing;
+  } catch {
+    return 'browser-session';
+  }
+}
+
 export function usePatientDashboard(enabled = true) {
   return useQuery({
     queryKey: ['patient', 'dashboard'],
@@ -109,6 +127,24 @@ export function useUpdateDoctorProfile() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['doctor', 'profile'] });
+    },
+  });
+}
+
+export function useToggleDoctorLiveStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { is_online?: boolean; consultations_paused?: boolean }) => {
+      const res = await authorizedApiFetch('/api/v1/doctors/availability/live-status', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to update consultation pause status');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['doctor', 'profile'] });
+      void qc.invalidateQueries({ queryKey: ['doctor', 'queue'] });
     },
   });
 }
@@ -316,7 +352,10 @@ export function usePatientSessions(enabled = true) {
     queryKey: ['user', 'sessions'],
     enabled,
     queryFn: async () => {
-      const res = await authorizedApiFetch('/api/v1/users/me/sessions');
+      const deviceId = getOrCreateClientDeviceId();
+      const res = await authorizedApiFetch('/api/v1/users/me/sessions', {
+        headers: { 'x-device-id': deviceId },
+      });
       if (!res.ok) throw new Error(res.errorMessage || 'Failed to load active sessions');
       return res.data;
     },
@@ -327,10 +366,33 @@ export function useRevokeOtherSessions() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      const deviceId = getOrCreateClientDeviceId();
       const res = await authorizedApiFetch('/api/v1/users/me/sessions/revoke-others', {
         method: 'POST',
+        headers: { 'x-device-id': deviceId },
       });
       if (!res.ok) throw new Error(res.errorMessage || 'Failed to sign out other devices');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['user', 'sessions'] });
+    },
+  });
+}
+
+export function useRevokeSpecificSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (sessionId: string) => {
+      const deviceId = getOrCreateClientDeviceId();
+      const res = await authorizedApiFetch(
+        `/api/v1/users/me/sessions/${encodeURIComponent(sessionId)}/revoke`,
+        {
+          method: 'POST',
+          headers: { 'x-device-id': deviceId },
+        },
+      );
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to sign out selected device');
       return res.data;
     },
     onSuccess: () => {

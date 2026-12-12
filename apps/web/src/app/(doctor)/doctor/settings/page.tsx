@@ -34,6 +34,7 @@ import {
   usePatientSessions,
   useRequestDeleteOtp,
   useRevokeOtherSessions,
+  useRevokeSpecificSession,
   useUpdateUserPreferences,
   useUserPreferences,
 } from '@/hooks/use-portal-queries';
@@ -87,6 +88,8 @@ export default function DoctorSettingsPage() {
     activeSection === 'devices',
   );
   const revokeOtherMutation = useRevokeOtherSessions();
+  const revokeSpecificMutation = useRevokeSpecificSession();
+  const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
 
   // Support Tickets
   const {
@@ -157,6 +160,25 @@ export default function DoctorSettingsPage() {
         type: 'error',
         message: err?.message || 'Failed to revoke other sessions.',
       });
+    }
+  };
+
+  const handleRevokeDevice = async (sessionId: string) => {
+    setFeedback(null);
+    setRevokingDeviceId(sessionId);
+    try {
+      const res: any = await revokeSpecificMutation.mutateAsync(sessionId);
+      setFeedback({
+        type: 'success',
+        message: res?.message || 'Selected device signed out successfully.',
+      });
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Unable to sign out selected device.',
+      });
+    } finally {
+      setRevokingDeviceId(null);
     }
   };
 
@@ -243,12 +265,6 @@ export default function DoctorSettingsPage() {
         message: err?.message || 'OTP verification failed or invalid confirmation phrase.',
       });
     }
-  };
-
-  const handleSignOutCurrent = async () => {
-    await logoutAuthorizedSession();
-    clearAuthSession();
-    router.replace('/doctor/auth');
   };
 
   return (
@@ -510,91 +526,108 @@ export default function DoctorSettingsPage() {
           )}
 
           {/* 3. Device Management */}
-          {activeSection === 'devices' && (
-            <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-serif text-2xl text-[#080331]">Device Management</h2>
-                  <p className="text-xs text-[#747679] mt-1">
-                    Review your active workstation/device session and revoke other active logins.
-                  </p>
-                </div>
+          {activeSection === 'devices' && (() => {
+            const deviceSessions: any[] = Array.isArray(sessionsData?.sessions) && sessionsData.sessions.length > 0
+              ? sessionsData.sessions
+              : sessionsData?.current_session
+              ? [sessionsData.current_session]
+              : [];
+            const otherDevicesCount = deviceSessions.filter((d) => !d.is_current).length;
 
-                <button
-                  type="button"
-                  disabled={revokeOtherMutation.isPending}
-                  onClick={handleRevokeOthers}
-                  className="px-4 py-2 rounded-full bg-[#ffede8] border border-[#ff643b]/35 text-xs font-semibold text-[#c93b18] hover:bg-[#ff643b] hover:text-white transition disabled:opacity-50"
-                >
-                  {revokeOtherMutation.isPending
-                    ? 'Signing out others...'
-                    : 'Sign Out Other Devices'}
-                </button>
-              </div>
-
-              {sessionsLoading ? (
-                <p className="text-xs text-[#747679]">Checking active sessions...</p>
-              ) : (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-[#e1f4df]/45 border border-[#b1dbb8] flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-[#0a3922] text-white flex items-center justify-center shrink-0">
-                        <Laptop className="w-5 h-5" />
-                      </div>
-                      <div className="text-xs">
-                        <strong className="text-[#080331] block">
-                          {sessionsData?.current_session?.device_label || 'Current Browser Session'}
-                        </strong>
-                        <span className="text-[#0f3e17]">
-                          Signed in as {sessionUser?.name || 'Clinician'} ({sessionUser?.public_id || 'DOC'})
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#e1f4df] text-[#0f3e17]">
-                        Active Now
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleSignOutCurrent}
-                        className="px-3 py-1.5 rounded-full bg-white border border-neutral-200 text-xs font-semibold text-[#080331] inline-flex items-center gap-1 hover:bg-neutral-50"
-                      >
-                        <LogOut className="w-3.5 h-3.5" />
-                        <span>Sign Out</span>
-                      </button>
-                    </div>
+            return (
+              <div className="bg-white rounded-lg p-6 sm:p-8 border border-[#efeeeb] space-y-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-serif text-2xl text-[#080331]">Device Management</h2>
+                    <p className="text-xs text-[#747679] mt-1">
+                      Review all devices currently signed in to your clinician account. You can sign out any remote device below; your current active device stays signed in while in use.
+                    </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#747679] block">
-                      Recent Account Security Events
-                    </span>
-                    {Array.isArray(sessionsData?.recent_security_events) &&
-                    sessionsData.recent_security_events.length > 0 ? (
-                      <div className="divide-y divide-[#efeeeb] border border-[#efeeeb] rounded-xl">
-                        {sessionsData.recent_security_events.map((ev: any) => (
-                          <div
-                            key={ev.id}
-                            className="px-4 py-2.5 flex items-center justify-between text-xs"
-                          >
-                            <span className="font-mono text-[#080331]">{ev.action}</span>
-                            <span className="text-[#747679]">
-                              {new Date(ev.timestamp).toLocaleString()}
-                            </span>
+                  {otherDevicesCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={revokeOtherMutation.isPending}
+                      onClick={handleRevokeOthers}
+                      className="px-4 py-2 rounded-full bg-[#ffede8] border border-[#ff643b]/35 text-xs font-semibold text-[#c93b18] hover:bg-[#ff643b] hover:text-white transition disabled:opacity-50"
+                    >
+                      {revokeOtherMutation.isPending
+                        ? 'Signing out others...'
+                        : 'Sign Out All Other Devices'}
+                    </button>
+                  )}
+                </div>
+
+                {sessionsLoading ? (
+                  <p className="text-xs text-[#747679]">Checking active device sessions...</p>
+                ) : (
+                  <div className="space-y-3">
+                    {deviceSessions.map((dev: any) => {
+                      const isMobile =
+                        /android|ios|iphone|ipad|mobile/i.test(`${dev.os || ''} ${dev.device_label || ''}`);
+                      const DeviceIcon = isMobile ? Smartphone : Laptop;
+                      return (
+                        <div
+                          key={dev.id || dev.device_label}
+                          className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+                            dev.is_current
+                              ? 'bg-[#e1f4df]/45 border-[#b1dbb8]'
+                              : 'bg-[#f8f3eb]/45 border-[#efeeeb]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                                dev.is_current
+                                  ? 'bg-[#0a3922] text-white'
+                                  : 'bg-white border border-neutral-200 text-[#080331]'
+                              }`}
+                            >
+                              <DeviceIcon className="w-5 h-5" />
+                            </div>
+                            <div className="text-xs">
+                              <strong className="text-[#080331] block">
+                                {dev.device_label || 'Web Browser Session'}
+                              </strong>
+                              <span className={dev.is_current ? 'text-[#0f3e17]' : 'text-[#747679]'}>
+                                {dev.is_current
+                                  ? `Signed in as ${sessionUser?.name || 'Clinician'} (${sessionUser?.public_id || 'DOC'})`
+                                  : `Last active ${
+                                      dev.last_active_at
+                                        ? new Date(dev.last_active_at).toLocaleString()
+                                        : 'Recently'
+                                    }`}
+                              </span>
+                            </div>
                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-[#747679] p-3 rounded-xl bg-[#f8f3eb]/40 border border-[#efeeeb]">
-                        No additional security events logged yet.
-                      </p>
-                    )}
+
+                          <div className="flex items-center gap-2">
+                            {dev.is_current ? (
+                              <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#e1f4df] text-[#0f3e17] border border-[#b1dbb8]">
+                                Current Active Device
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={revokingDeviceId === dev.id}
+                                onClick={() => handleRevokeDevice(dev.id)}
+                                className="px-3.5 py-1.5 rounded-full bg-white border border-[#ff643b]/40 text-xs font-semibold text-[#c93b18] inline-flex items-center gap-1.5 hover:bg-[#ffede8] disabled:opacity-50"
+                              >
+                                <LogOut className="w-3.5 h-3.5" />
+                                <span>
+                                  {revokingDeviceId === dev.id ? 'Signing out...' : 'Sign Out Device'}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            );
+          })()}
 
           {/* 4. Support & Tickets */}
           {activeSection === 'support' && (

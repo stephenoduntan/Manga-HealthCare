@@ -2,7 +2,13 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { adminApiFetch, getAdminSession, saveAdminSession } from '@/lib/api-client';
+import {
+  adminApiFetch,
+  clearAdminSession,
+  getAdminSession,
+  logoutAdminSession,
+  saveAdminSession,
+} from '@/lib/api-client';
 
 interface AdminPreferencesContextValue {
   theme: 'LIGHT' | 'DARK';
@@ -26,6 +32,8 @@ export function useAdminPreferences() {
 
 const ADMIN_THEME_KEY = 'manga_admin_theme_v1';
 const ADMIN_LOCATION_KEY = 'manga_admin_location_v1';
+const ADMIN_LAST_ACTIVITY_KEY = 'manga_admin_last_activity_v1';
+const INACTIVITY_TIMEOUT_MS = 45 * 60 * 1000; // 45 minutes
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -83,6 +91,105 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         city: session.user.location_city || 'Lagos',
       });
     }
+  }, []);
+
+  // 45-minute inactivity auto-logout for Admin portal
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let loggingOut = false;
+    let lastWriteMs = 0;
+
+    const triggerInactivityLogout = async () => {
+      if (loggingOut) return;
+      loggingOut = true;
+      window.localStorage.removeItem(ADMIN_LAST_ACTIVITY_KEY);
+      try {
+        await logoutAdminSession();
+      } catch {
+        // ignore network failures during inactivity cleanup
+      }
+      clearAdminSession();
+      const currentPath = window.location.pathname || '/';
+      if (!currentPath.startsWith('/auth')) {
+        window.location.replace('/auth?reason=inactivity');
+      }
+    };
+
+    const checkInactivity = (): boolean => {
+      const session = getAdminSession();
+      if (!session?.access_token) {
+        window.localStorage.removeItem(ADMIN_LAST_ACTIVITY_KEY);
+        return false;
+      }
+      const raw = Number(window.localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY) || '0');
+      if (!Number.isFinite(raw) || raw <= 0) {
+        window.localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY, String(Date.now()));
+        return false;
+      }
+      if (Date.now() - raw >= INACTIVITY_TIMEOUT_MS) {
+        void triggerInactivityLogout();
+        return true;
+      }
+      return false;
+    };
+
+    const recordActivity = () => {
+      const session = getAdminSession();
+      if (!session?.access_token) return;
+      if (checkInactivity()) return;
+      const now = Date.now();
+      if (now - lastWriteMs >= 15_000) {
+        lastWriteMs = now;
+        window.localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY, String(now));
+      }
+    };
+
+    const handleSessionUpdated = () => {
+      const session = getAdminSession();
+      if (session?.access_token) {
+        window.localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY, String(Date.now()));
+        lastWriteMs = Date.now();
+        loggingOut = false;
+      } else {
+        window.localStorage.removeItem(ADMIN_LAST_ACTIVITY_KEY);
+      }
+    };
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        checkInactivity();
+      }
+    };
+
+    checkInactivity();
+
+    const activityEvents: Array<keyof WindowEventMap> = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'touchstart',
+      'scroll',
+    ];
+    for (const evt of activityEvents) {
+      window.addEventListener(evt, recordActivity, { passive: true });
+    }
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('manga-admin-session-updated', handleSessionUpdated);
+
+    const intervalId = window.setInterval(() => {
+      checkInactivity();
+    }, 30_000);
+
+    return () => {
+      for (const evt of activityEvents) {
+        window.removeEventListener(evt, recordActivity);
+      }
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('manga-admin-session-updated', handleSessionUpdated);
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   const persistPreferences = useCallback(

@@ -5,10 +5,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { PortalAppShell, PersistentEmergencyBar } from '@manga/design-system';
 import {
   Activity,
-  Award,
   Calendar,
+  PauseCircle,
+  PlayCircle,
   Wallet,
-  BadgeCheck,
 } from 'lucide-react';
 import { MarketingPageShell } from '../../../components/ecosystem/EcosystemChrome';
 import {
@@ -22,6 +22,8 @@ import { DoctorNotificationsBell } from '@/components/doctor/DoctorNotifications
 import {
   runPortalGlobalSearch,
   submitPortalSupportTicket,
+  useDoctorProfile,
+  useToggleDoctorLiveStatus,
 } from '@/hooks/use-portal-queries';
 
 const PUBLIC_DOCTOR_ROUTES = new Set([
@@ -41,6 +43,14 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
   const { theme, toggleTheme, location, updateLocation } = usePortalPreferences();
   const [user, setUser] = useState<StoredAuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+
+  const isPublicPage = PUBLIC_DOCTOR_ROUTES.has(pathname);
+  const isAuthPage = pathname.startsWith('/doctor/auth');
+  const isOnboardingPage = pathname.startsWith('/doctor/onboarding');
+  const isPortalWorkspace = !isPublicPage && !isAuthPage && !isOnboardingPage;
+
+  const { data: doctorProfile } = useDoctorProfile(Boolean(user) && isPortalWorkspace);
+  const toggleLiveStatus = useToggleDoctorLiveStatus();
 
   useEffect(() => {
     const sync = () => {
@@ -104,7 +114,14 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
   }
 
   const verStatus =
-    user?.doctor_profile?.verification_status || user?.verification_status || 'PENDING';
+    doctorProfile?.verification_status ||
+    user?.doctor_profile?.verification_status ||
+    user?.verification_status ||
+    'PENDING';
+  const consultationsPaused = Boolean(
+    doctorProfile?.consultations_paused ??
+      doctorProfile?.doctor_profile?.availability_schedule?.consultations_paused,
+  );
 
   return (
     <PortalAppShell
@@ -146,14 +163,48 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
           href: '/doctor/ledger',
           icon: <Wallet className="w-4 h-4" />,
         },
-        {
-          label: 'MDCN Credentials',
-          href: '/doctor/onboarding/credentials',
-          icon: <Award className="w-4 h-4" />,
-        },
       ]}
       headerExtras={
         <>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={consultationsPaused}
+            aria-label="Pause Consultation"
+            disabled={toggleLiveStatus.isPending}
+            onClick={() =>
+              toggleLiveStatus.mutate({
+                consultations_paused: !consultationsPaused,
+                is_online: consultationsPaused,
+              })
+            }
+            title={
+              consultationsPaused
+                ? 'Consultations paused — patients cannot book you until resumed'
+                : 'Available for bookings — click to pause consultations'
+            }
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors ${
+              consultationsPaused
+                ? 'bg-[#fff1ec] text-[#c23b18] border-[#f4b6a4] dark:bg-[#3b1c15] dark:text-[#ffb4a1]'
+                : 'bg-[#f8f3eb] text-[#080331] border-[#d8d3c9] hover:border-[#0a3922] dark:bg-[#1e2636] dark:text-white dark:border-[#334155]'
+            } disabled:opacity-60`}
+          >
+            {consultationsPaused ? (
+              <PauseCircle className="w-3.5 h-3.5 text-[#c23b18]" />
+            ) : (
+              <PlayCircle className="w-3.5 h-3.5 text-[#0a3922]" />
+            )}
+            <span className="hidden sm:inline">
+              {consultationsPaused ? 'Consultations Paused' : 'Pause Consultation'}
+            </span>
+            <span
+              className={`w-7 h-4 rounded-full p-0.5 flex items-center transition-colors ${
+                consultationsPaused ? 'bg-[#d94826] justify-end' : 'bg-[#cbd5e1] justify-start'
+              }`}
+            >
+              <span className="w-3 h-3 rounded-full bg-white shadow-sm" />
+            </span>
+          </button>
           <span
             className={`hidden md:inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold border ${
               verStatus === 'VERIFIED'
@@ -161,7 +212,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
                 : 'bg-[var(--surface-peach-wash)] text-[#ff643b] border-[#ff643b]/40'
             }`}
           >
-            {/*<BadgeCheck className="w-4 h-4"/>*/} {verStatus}
+            {verStatus}
           </span>
           <DoctorNotificationsBell enabled={Boolean(user)} />
         </>

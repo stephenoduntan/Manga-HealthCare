@@ -94,6 +94,9 @@ export class DoctorsService {
           onboarding_tour_completed: user.onboarding_tour_completed,
           verification_status:
             user.doctor_profile?.verification_status || VerificationStatus.PENDING,
+          is_online: Boolean(user.doctor_profile?.is_online),
+          consultations_paused: Boolean(sched?.consultations_paused),
+          blocked_periods: Array.isArray(sched?.blocked_periods) ? sched.blocked_periods : [],
           payout_account: sched?.payout_account || null,
           doctor_profile: user.doctor_profile,
         };
@@ -101,9 +104,13 @@ export class DoctorsService {
     }
 
     const mem = this.memoryOnboarding.get(userId);
+    const memLive = this.memoryLiveStatus.get(userId);
     return {
       id: userId,
       verification_status: mem?.verification_status || VerificationStatus.PENDING,
+      is_online: memLive !== undefined ? memLive : false,
+      consultations_paused: Boolean(mem?.consultations_paused),
+      blocked_periods: Array.isArray(mem?.blocked_periods) ? mem.blocked_periods : [],
       doctor_profile: mem || null,
     };
   }
@@ -310,6 +317,16 @@ export class DoctorsService {
       shift_hours?: string;
       availability_schedule_config?: Record<string, any>;
       regulatory_body?: string;
+      consultations_paused?: boolean;
+      blocked_periods?: Array<{
+        id?: string;
+        type?: 'DAY' | 'DURATION' | 'PERIOD';
+        start_date: string;
+        end_date?: string;
+        start_time?: string;
+        end_time?: string;
+        reason?: string;
+      }>;
       payout_account?: {
         bank_name?: string;
         bank_code?: string;
@@ -357,6 +374,15 @@ export class DoctorsService {
                   body.availability_schedule_config || prevSched.schedule_config,
               }
             : {}),
+          consultations_paused:
+            body.consultations_paused !== undefined
+              ? Boolean(body.consultations_paused)
+              : Boolean(prevSched.consultations_paused),
+          blocked_periods: Array.isArray(body.blocked_periods)
+            ? body.blocked_periods
+            : Array.isArray(prevSched.blocked_periods)
+            ? prevSched.blocked_periods
+            : [],
           payout_account: body.payout_account
             ? {
                 bank_name: body.payout_account.bank_name?.trim() || '',
@@ -385,6 +411,9 @@ export class DoctorsService {
               ? { consultation_fee: Number(body.consultation_fee) }
               : {}),
             ...(body.followup_fee !== undefined ? { followup_fee: Number(body.followup_fee) } : {}),
+            ...(body.consultations_paused !== undefined
+              ? { is_online: !Boolean(body.consultations_paused) }
+              : {}),
             availability_schedule: nextSchedule,
           },
         });
@@ -437,14 +466,48 @@ export class DoctorsService {
     return { success: true, deleted_slot_id: slotId };
   }
 
-  async setLiveStatus(doctorId: string, isOnline: boolean) {
+  async setLiveStatus(
+    doctorId: string,
+    input: boolean | { is_online?: boolean; consultations_paused?: boolean },
+  ) {
+    const consultationsPaused =
+      typeof input === 'boolean'
+        ? !input
+        : input.consultations_paused !== undefined
+        ? Boolean(input.consultations_paused)
+        : input.is_online !== undefined
+        ? !Boolean(input.is_online)
+        : false;
+    const isOnline =
+      typeof input === 'boolean'
+        ? input
+        : input.is_online !== undefined
+        ? Boolean(input.is_online)
+        : !consultationsPaused;
+
     this.memoryLiveStatus.set(doctorId, isOnline);
+    const mem = this.memoryOnboarding.get(doctorId) || {};
+    this.memoryOnboarding.set(doctorId, {
+      ...mem,
+      consultations_paused: consultationsPaused,
+    });
 
     if (this.prisma.isConnected) {
       try {
+        const existing = await this.prisma.doctorProfile.findUnique({
+          where: { user_id: doctorId },
+          select: { availability_schedule: true },
+        });
+        const prevSched = (existing?.availability_schedule as any) || {};
         await this.prisma.doctorProfile.update({
           where: { user_id: doctorId },
-          data: { is_online: isOnline },
+          data: {
+            is_online: isOnline,
+            availability_schedule: {
+              ...prevSched,
+              consultations_paused: consultationsPaused,
+            },
+          },
         });
       } catch {
         // Fallback when profile hasn't been created yet
@@ -455,7 +518,12 @@ export class DoctorsService {
       success: true,
       doctor_id: doctorId,
       is_online: isOnline,
-      status: isOnline ? 'ONLINE_FOR_INSTANT_LOBBY' : 'OFFLINE',
+      consultations_paused: consultationsPaused,
+      status: consultationsPaused
+        ? 'PAUSED'
+        : isOnline
+        ? 'ONLINE_FOR_INSTANT_LOBBY'
+        : 'OFFLINE',
     };
   }
 
@@ -514,6 +582,16 @@ export class DoctorsController {
       shift_hours?: string;
       availability_schedule_config?: Record<string, any>;
       regulatory_body?: string;
+      consultations_paused?: boolean;
+      blocked_periods?: Array<{
+        id?: string;
+        type?: 'DAY' | 'DURATION' | 'PERIOD';
+        start_date: string;
+        end_date?: string;
+        start_time?: string;
+        end_time?: string;
+        reason?: string;
+      }>;
       payout_account?: {
         bank_name?: string;
         bank_code?: string;
@@ -589,24 +667,24 @@ export class DoctorsController {
   }
 
   @Patch('availability/live-status')
-  @Roles('DOCTOR', 'LOCUM', 'ADMIN')
-  @RequireMdcnVerified()
+  @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
   async toggleLiveStatus(
     @CurrentUser('id') doctorId: string,
-    @Body() body: { is_online: boolean },
+    @Body() body: { is_online?: boolean; consultations_paused?: boolean },
   ) {
-    return this.doctorsService.setLiveStatus(doctorId, Boolean(body?.is_online));
+    return this.doctorsService.setLiveStatus(doctorId, body || {});
   }
 
   @Get('queue')
-  @Roles('DOCTOR', 'LOCUM', 'ADMIN')
+  @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
   @RequireMdcnVerified()
   async getQueue() {
     return this.doctorsService.getWaitingQueue();
   }
 
   @Post('queue/:bookingId/claim')
-  @Roles('DOCTOR', 'LOCUM', 'ADMIN')
+  @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
   @RequireMdcnVerified()
   @HttpCode(HttpStatus.OK)
   async claimQueuePatient(

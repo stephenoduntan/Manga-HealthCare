@@ -2,7 +2,13 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { authorizedApiFetch, getAuthSession, saveAuthSession } from '@/lib/api-client';
+import {
+  authorizedApiFetch,
+  clearAuthSession,
+  getAuthSession,
+  logoutAuthorizedSession,
+  saveAuthSession,
+} from '@/lib/api-client';
 
 interface PortalContextValue {
   theme: 'LIGHT' | 'DARK';
@@ -26,6 +32,18 @@ export function usePortalPreferences() {
 
 const THEME_STORAGE_KEY = 'manga_portal_theme_v1';
 const LOCATION_STORAGE_KEY = 'manga_portal_location_v1';
+const LAST_ACTIVITY_STORAGE_KEY = 'manga_portal_last_activity_v1';
+const INACTIVITY_TIMEOUT_MS = 45 * 60 * 1000; // 45 minutes
+
+function resolvePortalAuthPath(pathname: string, role?: string): string {
+  if (pathname.startsWith('/doctor') || role === 'DOCTOR' || role === 'THERAPIST' || role === 'LOCUM') {
+    return '/doctor/auth?reason=inactivity';
+  }
+  if (pathname.startsWith('/partner') || role === 'PARTNER') {
+    return '/partner/auth?reason=inactivity';
+  }
+  return '/patient/auth?reason=inactivity';
+}
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -84,6 +102,105 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         city: session.user.location_city || 'Lagos',
       });
     }
+  }, []);
+
+  // 45-minute inactivity auto-logout across Patient, Doctor, and Partner portals
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let loggingOut = false;
+    let lastWriteMs = 0;
+
+    const triggerInactivityLogout = async (role?: string) => {
+      if (loggingOut) return;
+      loggingOut = true;
+      window.localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+      try {
+        await logoutAuthorizedSession();
+      } catch {
+        // ignore network failures during inactivity cleanup
+      }
+      clearAuthSession();
+      const currentPath = window.location.pathname || '/';
+      if (!currentPath.endsWith('/auth')) {
+        window.location.replace(resolvePortalAuthPath(currentPath, role));
+      }
+    };
+
+    const checkInactivity = (): boolean => {
+      const session = getAuthSession();
+      if (!session?.access_token) {
+        window.localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+        return false;
+      }
+      const raw = Number(window.localStorage.getItem(LAST_ACTIVITY_STORAGE_KEY) || '0');
+      if (!Number.isFinite(raw) || raw <= 0) {
+        window.localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(Date.now()));
+        return false;
+      }
+      if (Date.now() - raw >= INACTIVITY_TIMEOUT_MS) {
+        void triggerInactivityLogout(session.user?.role);
+        return true;
+      }
+      return false;
+    };
+
+    const recordActivity = () => {
+      const session = getAuthSession();
+      if (!session?.access_token) return;
+      if (checkInactivity()) return;
+      const now = Date.now();
+      if (now - lastWriteMs >= 15_000) {
+        lastWriteMs = now;
+        window.localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(now));
+      }
+    };
+
+    const handleSessionUpdated = () => {
+      const session = getAuthSession();
+      if (session?.access_token) {
+        window.localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(Date.now()));
+        lastWriteMs = Date.now();
+        loggingOut = false;
+      } else {
+        window.localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+      }
+    };
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        checkInactivity();
+      }
+    };
+
+    checkInactivity();
+
+    const activityEvents: Array<keyof WindowEventMap> = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'touchstart',
+      'scroll',
+    ];
+    for (const evt of activityEvents) {
+      window.addEventListener(evt, recordActivity, { passive: true });
+    }
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('manga-web-session-updated', handleSessionUpdated);
+
+    const intervalId = window.setInterval(() => {
+      checkInactivity();
+    }, 30_000);
+
+    return () => {
+      for (const evt of activityEvents) {
+        window.removeEventListener(evt, recordActivity);
+      }
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('manga-web-session-updated', handleSessionUpdated);
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   const persistPreferences = useCallback(

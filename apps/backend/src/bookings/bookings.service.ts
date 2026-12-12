@@ -461,20 +461,53 @@ export class BookingsService {
     return memSlot;
   }
 
+  private isSlotBlocked(slotStart: Date, slotEnd: Date, blockedPeriods: any[]): boolean {
+    if (!Array.isArray(blockedPeriods) || blockedPeriods.length === 0) return false;
+    const sMs = slotStart.getTime();
+    const eMs = slotEnd.getTime();
+    for (const bp of blockedPeriods) {
+      if (!bp?.start_date) continue;
+      const startTimeStr = bp.start_time || '00:00';
+      const endTimeStr = bp.end_time || '23:59';
+      const endDateStr = bp.end_date || bp.start_date;
+      const bStart = new Date(`${bp.start_date}T${startTimeStr}:00`).getTime();
+      const bEnd = new Date(`${endDateStr}T${endTimeStr}:59`).getTime();
+      if (Number.isFinite(bStart) && Number.isFinite(bEnd) && sMs <= bEnd && eMs >= bStart) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /**
-   * Get doctor availability slots
+   * Get doctor availability slots (filtering out blocked calendar dates/periods)
    */
   async getDoctorSlots(doctorId: string) {
     if (this.prisma.isConnected) {
       try {
-        return await this.prisma.availabilitySlot.findMany({
-          where: {
-            doctor_id: doctorId,
-            is_booked: false,
-            start_time: { gte: new Date() },
-          },
-          orderBy: { start_time: 'asc' },
-        });
+        const [slots, profile] = await Promise.all([
+          this.prisma.availabilitySlot.findMany({
+            where: {
+              doctor_id: doctorId,
+              is_booked: false,
+              start_time: { gte: new Date() },
+            },
+            orderBy: { start_time: 'asc' },
+          }),
+          this.prisma.doctorProfile
+            .findUnique({
+              where: { user_id: doctorId },
+              select: { availability_schedule: true },
+            })
+            .catch(() => null),
+        ]);
+        const sched = (profile?.availability_schedule as any) || {};
+        if (sched.consultations_paused) {
+          return [];
+        }
+        const blocked = Array.isArray(sched.blocked_periods) ? sched.blocked_periods : [];
+        if (blocked.length === 0) return slots;
+        return slots.filter((slot) => !this.isSlotBlocked(slot.start_time, slot.end_time, blocked));
       } catch (err: any) {
         this.logger.warn(`Prisma getDoctorSlots error: ${err?.message}`);
       }
@@ -491,6 +524,7 @@ export class BookingsService {
 
   /**
    * Lists VERIFIED doctors/therapists filterable by specialty, language, and availability
+   * Excludes clinicians who have paused consultations or blocked all today's slots.
    */
   async listVerifiedDoctors(filters: {
     specialty?: string;
@@ -517,12 +551,30 @@ export class BookingsService {
             public_id: true,
             name: true,
             role: true,
+            is_suspended: true,
           },
         },
       },
     });
 
-    return profiles;
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+
+    return profiles.filter((p) => {
+      if (p.user?.is_suspended) return false;
+      const sched = (p.availability_schedule as any) || {};
+      if (sched.consultations_paused === true) return false;
+      const blocked = Array.isArray(sched.blocked_periods) ? sched.blocked_periods : [];
+      const blockedFullDayToday = blocked.some(
+        (bp: any) =>
+          bp?.start_date &&
+          bp.start_date <= todayStr &&
+          (bp.end_date || bp.start_date) >= todayStr &&
+          !bp.start_time &&
+          !bp.end_time,
+      );
+      return !blockedFullDayToday;
+    });
   }
 
   /**

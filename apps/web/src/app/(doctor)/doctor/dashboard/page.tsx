@@ -2,13 +2,20 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PhoneCall, RefreshCw, Activity } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  PhoneCall,
+  RefreshCw,
+  Activity,
+  X,
+} from 'lucide-react';
 import {
   DoctorPayoutBento,
   EmptyStateCard,
   WarmSkeleton,
 } from '@manga/design-system';
-import { authorizedApiFetch, getAuthSession } from '@/lib/api-client';
+import { authorizedApiFetch, getAuthSession, saveAuthSession } from '@/lib/api-client';
 import { OnboardingTourModal } from '@/components/OnboardingTourModal';
 import {
   useDoctorLedger,
@@ -24,6 +31,8 @@ export default function DoctorWorkspacePage() {
   const [mdcnNumber, setMdcnNumber] = useState('');
   const [verificationStatus, setVerificationStatus] = useState<'VERIFIED' | 'PENDING' | 'REJECTED'>('PENDING');
   const [isTourOpen, setIsTourOpen] = useState(false);
+  const [showIncompleteModal, setShowIncompleteModal] = useState(false);
+  const [incompleteDismissed, setIncompleteDismissed] = useState(false);
 
   const { data: profileData, isLoading: profileLoading } = useDoctorProfile(true);
   const {
@@ -62,9 +71,35 @@ export default function DoctorWorkspacePage() {
     if (profileData.verification_status) {
       setVerificationStatus(profileData.verification_status);
     }
-  }, [profileData]);
 
+    const session = getAuthSession();
+    if (session?.access_token && session?.user) {
+      const mergedUser = {
+        ...session.user,
+        verification_status:
+          profileData.verification_status || session.user.verification_status,
+        doctor_profile: profileData.doctor_profile || session.user.doctor_profile,
+      };
+      if (
+        JSON.stringify(mergedUser.doctor_profile) !==
+          JSON.stringify(session.user.doctor_profile) ||
+        mergedUser.verification_status !== session.user.verification_status
+      ) {
+        saveAuthSession({ access_token: session.access_token, user: mergedUser });
+      }
+    }
+
+    if (!profileData.doctor_profile?.profile_completed && !incompleteDismissed) {
+      setShowIncompleteModal(true);
+    } else if (profileData.doctor_profile?.profile_completed) {
+      setShowIncompleteModal(false);
+    }
+  }, [profileData, incompleteDismissed]);
+
+  const isRegistrationComplete = Boolean(profileData?.doctor_profile?.profile_completed);
   const queueItems: any[] = Array.isArray(queueData?.items) ? queueData.items : [];
+  const queueLength =
+    typeof queueData?.queue_length === 'number' ? queueData.queue_length : queueItems.length;
   const activeBookings = myBookings.filter((b: any) =>
     ['CONFIRMED', 'IN_QUEUE', 'PENDING'].includes(b.status),
   );
@@ -88,6 +123,66 @@ export default function DoctorWorkspacePage() {
         onClose={() => setIsTourOpen(false)}
       />
 
+      {!isTourOpen && !profileLoading && profileData && !isRegistrationComplete && showIncompleteModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="incomplete-registration-title"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#141a29] border border-[#efeeeb] dark:border-[#2a3347] shadow-2xl p-6 sm:p-7 space-y-5 relative">
+            <button
+              type="button"
+              onClick={() => {
+                setIncompleteDismissed(true);
+                setShowIncompleteModal(false);
+              }}
+              aria-label="Close registration prompt"
+              className="absolute top-4 right-4 p-1.5 rounded-full text-[#747679] hover:bg-[#f8f3eb] dark:hover:bg-[#1f2937]"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="w-11 h-11 rounded-2xl bg-[#ffede8] text-[#ff643b] flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+
+            <div className="space-y-2">
+              <h2
+                id="incomplete-registration-title"
+                className="font-serif text-2xl text-[#080331] dark:text-white font-normal"
+              >
+                Complete Your Clinician Registration
+              </h2>
+              <p className="text-xs sm:text-sm text-[#747679] dark:text-slate-300 leading-relaxed">
+                Your clinical credentials, availability schedule, payout account, and consent form are still incomplete. Submit them for admin vetting to unlock the live patient lobby and scheduled bookings.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => router.push('/doctor/onboarding/credentials')}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f5132] transition"
+              >
+                Complete Registration
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIncompleteDismissed(true);
+                  setShowIncompleteModal(false);
+                }}
+                className="px-5 py-2.5 rounded-full border border-neutral-200 dark:border-[#334155] text-xs font-semibold text-[#5a5c63] dark:text-slate-300 hover:bg-[#f8f3eb] dark:hover:bg-[#1e293b] transition"
+              >
+                Complete Later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
@@ -103,7 +198,7 @@ export default function DoctorWorkspacePage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <span
-            className={`text-xs font-semibold border ${
+            className={`px-3 py-1 rounded-full text-xs font-semibold border ${
               verificationStatus === 'VERIFIED'
                 ? 'bg-[#e1f4df] text-[#0f3e17] border-[#b1dbb8]'
                 : verificationStatus === 'REJECTED'
@@ -111,20 +206,22 @@ export default function DoctorWorkspacePage() {
                 : 'bg-[#ffede8] text-[#ff643b] border-[#ff643b]/40'
             }`}
           >
-            {' '}
             {verificationStatus === 'VERIFIED'
               ? '● Live'
               : verificationStatus === 'REJECTED'
               ? 'Rejected'
               : 'Pending Admin Vetting'}
           </span>
-          <button
-            type="button"
-            onClick={() => setIsTourOpen(true)}
-            className="text-xs font-semibold text-[#4865ff] hover:underline"
-          >
-            Tour Guide
-          </button>
+          {!profileLoading && profileData && !isRegistrationComplete && (
+            <button
+              type="button"
+              onClick={() => router.push('/doctor/onboarding/credentials')}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold hover:bg-[#0f5132] transition"
+            >
+              Complete Registration
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -149,7 +246,7 @@ export default function DoctorWorkspacePage() {
               {verificationStatus === 'VERIFIED' && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#e1f4df] text-[#0f3e17] border border-[#b1dbb8]">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#31ce01]" />
-                  {queueItems.length} Waiting • ~{queueData?.estimated_wait_minutes ?? 0} min wait
+                  {queueLength} Waiting • ~{queueData?.estimated_wait_minutes ?? queueLength * 4} min wait
                 </span>
               )}
             </div>
@@ -173,12 +270,12 @@ export default function DoctorWorkspacePage() {
           <EmptyStateCard
             title="Live Queue Locked Pending MDCN Verification"
             description="Complete your onboarding profile and submit for Admin vetting. Once verified, live waiting patients will appear here automatically."
-            actionLabel="Open Onboarding Setup"
-            actionHref="/doctor/onboarding"
+            actionLabel="Complete Registration"
+            actionHref="/doctor/onboarding/credentials"
           />
         ) : queueLoading || profileLoading ? (
           <WarmSkeleton variant="table" count={2} />
-        ) : queueItems.length === 0 ? (
+        ) : queueLength === 0 ? (
           <EmptyStateCard
             icon={<PhoneCall className="w-6 h-6" />}
             title="No patients waiting in the Instant Lobby"
