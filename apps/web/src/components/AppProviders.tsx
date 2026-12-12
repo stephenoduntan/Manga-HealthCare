@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   authorizedApiFetch,
   clearAuthSession,
+  getApiBaseUrl,
   getAuthSession,
-  logoutAuthorizedSession,
   saveAuthSession,
 } from '@/lib/api-client';
 
@@ -110,17 +110,25 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     let loggingOut = false;
     let lastWriteMs = 0;
 
-    const triggerInactivityLogout = async (role?: string) => {
+    const triggerInactivityLogout = (role?: string) => {
       if (loggingOut) return;
       loggingOut = true;
-      window.localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
-      try {
-        await logoutAuthorizedSession();
-      } catch {
-        // ignore network failures during inactivity cleanup
-      }
-      clearAuthSession();
+      const existingSession = getAuthSession();
       const currentPath = window.location.pathname || '/';
+      window.localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+      clearAuthSession();
+      queryClient.clear();
+
+      if (existingSession?.refresh_token) {
+        void fetch(`${getApiBaseUrl()}/api/v1/auth/logout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          keepalive: true,
+          body: JSON.stringify({ refresh_token: existingSession.refresh_token }),
+        }).catch(() => undefined);
+      }
+
       if (!currentPath.endsWith('/auth')) {
         window.location.replace(resolvePortalAuthPath(currentPath, role));
       }
@@ -172,6 +180,28 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       }
     };
 
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        checkInactivity();
+      }
+    };
+
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (window.location.pathname.endsWith('/auth') && params.get('reason') === 'inactivity') {
+        window.history.pushState({ inactivityLocked: true }, '', window.location.href);
+        return;
+      }
+      checkInactivity();
+    };
+
+    if (
+      window.location.pathname.endsWith('/auth') &&
+      new URLSearchParams(window.location.search).get('reason') === 'inactivity'
+    ) {
+      window.history.pushState({ inactivityLocked: true }, '', window.location.href);
+    }
+
     checkInactivity();
 
     const activityEvents: Array<keyof WindowEventMap> = [
@@ -185,6 +215,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       window.addEventListener(evt, recordActivity, { passive: true });
     }
     window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('popstate', handlePopState);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     window.addEventListener('manga-web-session-updated', handleSessionUpdated);
 
@@ -197,11 +229,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         window.removeEventListener(evt, recordActivity);
       }
       window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('popstate', handlePopState);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.removeEventListener('manga-web-session-updated', handleSessionUpdated);
       window.clearInterval(intervalId);
     };
-  }, []);
+  }, [queryClient]);
 
   const persistPreferences = useCallback(
     async (patch: {

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { PortalAppShell, PersistentEmergencyBar } from '@manga/design-system';
 import {
   Calendar,
@@ -12,10 +13,9 @@ import {
 } from 'lucide-react';
 import {
   clearAuthSession,
-  getAuthSession,
   logoutAuthorizedSession,
-  StoredAuthUser,
 } from '@/lib/api-client';
+import { usePortalSessionGuard } from '@/hooks/use-portal-session-guard';
 import { usePortalPreferences } from '@/components/AppProviders';
 import { PatientNotificationsBell } from '@/components/patient/PatientNotificationsBell';
 import {
@@ -29,27 +29,11 @@ const PUBLIC_OR_AUTH_PATIENT_ROUTES = new Set(['/patient', '/patient/auth']);
 export default function PatientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/patient/home';
   const router = useRouter();
+  const qc = useQueryClient();
   const { theme, toggleTheme, location, updateLocation } = usePortalPreferences();
-  const [user, setUser] = useState<StoredAuthUser | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
-  const { data: locData } = useServiceLocations(true);
-
-  useEffect(() => {
-    const sync = () => {
-      const session = getAuthSession();
-      setUser(session?.access_token && session?.user ? session.user : null);
-      setAuthChecked(true);
-    };
-    sync();
-    window.addEventListener('manga-web-session-updated', sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener('manga-web-session-updated', sync);
-      window.removeEventListener('storage', sync);
-    };
-  }, [pathname]);
-
   const isBypassShell = PUBLIC_OR_AUTH_PATIENT_ROUTES.has(pathname);
+  const { user, authChecked } = usePortalSessionGuard('PATIENT', !isBypassShell, '/patient/auth');
+  const { data: locData } = useServiceLocations(Boolean(user) && !isBypassShell);
 
   if (isBypassShell) {
     return (
@@ -63,29 +47,32 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
   }
 
   const handleLogout = async () => {
+    qc.clear();
     await logoutAuthorizedSession();
     clearAuthSession();
-    router.replace('/patient/auth');
+    window.location.replace('/patient/auth');
   };
 
-  if (authChecked && !user && !pathname.startsWith('/patient/onboarding')) {
+  if (!authChecked || !user) {
     return (
       <div className="min-h-screen bg-[var(--surface-canvas)] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-xl p-8 border border-[var(--border-mist)] text-center space-y-4">
-          <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
-            Patient Sign-In Required
-          </h2>
-          <p className="text-xs text-[var(--ink-body-gray)]">
-            Verify your identity via Email or Patient ID + 6-digit OTP to access your care workspace.
-          </p>
-          <button
-            type="button"
-            onClick={() => router.replace('/patient/auth')}
-            className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider"
-          >
-            Go to Patient Sign In
-          </button>
-        </div>
+        {authChecked && (
+          <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-xl p-8 border border-[var(--border-mist)] text-center space-y-4">
+            <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
+              Patient Sign-In Required
+            </h2>
+            <p className="text-xs text-[var(--ink-body-gray)]">
+              Verify your identity via Email or Patient ID + 6-digit OTP to access your care workspace.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.replace('/patient/auth')}
+              className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider"
+            >
+              Go to Patient Sign In
+            </button>
+          </div>
+        )}
       </div>
     );
   }

@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   adminApiFetch,
   clearAdminSession,
+  getAdminApiBaseUrl,
   getAdminSession,
-  logoutAdminSession,
   saveAdminSession,
 } from '@/lib/api-client';
 
@@ -99,16 +99,24 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     let loggingOut = false;
     let lastWriteMs = 0;
 
-    const triggerInactivityLogout = async () => {
+    const triggerInactivityLogout = () => {
       if (loggingOut) return;
       loggingOut = true;
+      const existingSession = getAdminSession();
       window.localStorage.removeItem(ADMIN_LAST_ACTIVITY_KEY);
-      try {
-        await logoutAdminSession();
-      } catch {
-        // ignore network failures during inactivity cleanup
-      }
       clearAdminSession();
+      queryClient.clear();
+
+      if (existingSession?.refresh_token) {
+        void fetch(`${getAdminApiBaseUrl()}/api/v1/auth/logout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          keepalive: true,
+          body: JSON.stringify({ refresh_token: existingSession.refresh_token }),
+        }).catch(() => undefined);
+      }
+
       const currentPath = window.location.pathname || '/';
       if (!currentPath.startsWith('/auth')) {
         window.location.replace('/auth?reason=inactivity');
@@ -161,6 +169,34 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       }
     };
 
+    const enforceAdminAuthBoundary = () => {
+      const currentPath = window.location.pathname || '/';
+      const params = new URLSearchParams(window.location.search);
+      if (currentPath.startsWith('/auth') && params.get('reason') === 'inactivity') {
+        window.history.pushState({ inactivityLocked: true }, '', window.location.href);
+        return;
+      }
+      if (!currentPath.startsWith('/auth') && !getAdminSession()?.access_token) {
+        queryClient.clear();
+        window.location.replace('/auth');
+        return;
+      }
+      checkInactivity();
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        enforceAdminAuthBoundary();
+      }
+    };
+
+    if (
+      window.location.pathname.startsWith('/auth') &&
+      new URLSearchParams(window.location.search).get('reason') === 'inactivity'
+    ) {
+      window.history.pushState({ inactivityLocked: true }, '', window.location.href);
+    }
+
     checkInactivity();
 
     const activityEvents: Array<keyof WindowEventMap> = [
@@ -174,6 +210,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       window.addEventListener(evt, recordActivity, { passive: true });
     }
     window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('popstate', enforceAdminAuthBoundary);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     window.addEventListener('manga-admin-session-updated', handleSessionUpdated);
 
@@ -186,11 +224,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         window.removeEventListener(evt, recordActivity);
       }
       window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('popstate', enforceAdminAuthBoundary);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.removeEventListener('manga-admin-session-updated', handleSessionUpdated);
       window.clearInterval(intervalId);
     };
-  }, []);
+  }, [queryClient]);
 
   const persistPreferences = useCallback(
     async (patch: {

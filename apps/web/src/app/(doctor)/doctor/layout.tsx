@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { PortalAppShell, PersistentEmergencyBar } from '@manga/design-system';
 import {
   Activity,
@@ -13,10 +14,9 @@ import {
 import { MarketingPageShell } from '../../../components/ecosystem/EcosystemChrome';
 import {
   clearAuthSession,
-  getAuthSession,
   logoutAuthorizedSession,
-  StoredAuthUser,
 } from '@/lib/api-client';
+import { usePortalSessionGuard } from '@/hooks/use-portal-session-guard';
 import { usePortalPreferences } from '@/components/AppProviders';
 import { DoctorNotificationsBell } from '@/components/doctor/DoctorNotificationsBell';
 import {
@@ -40,38 +40,25 @@ const PUBLIC_DOCTOR_ROUTES = new Set([
 export default function DoctorLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/doctor/dashboard';
   const router = useRouter();
+  const qc = useQueryClient();
   const { theme, toggleTheme, location, updateLocation } = usePortalPreferences();
-  const [user, setUser] = useState<StoredAuthUser | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
 
   const isPublicPage = PUBLIC_DOCTOR_ROUTES.has(pathname);
   const isAuthPage = pathname.startsWith('/doctor/auth');
   const isOnboardingPage = pathname.startsWith('/doctor/onboarding');
   const isPortalWorkspace = !isPublicPage && !isAuthPage && !isOnboardingPage;
+  const isProtectedRoute = !isPublicPage && !isAuthPage;
+
+  const { user, authChecked } = usePortalSessionGuard('DOCTOR', isProtectedRoute, '/doctor/auth');
 
   const { data: doctorProfile } = useDoctorProfile(Boolean(user) && isPortalWorkspace);
   const toggleLiveStatus = useToggleDoctorLiveStatus();
 
-  useEffect(() => {
-    const sync = () => {
-      const session = getAuthSession();
-      setUser(session?.access_token && session?.user ? session.user : null);
-      setAuthChecked(true);
-    };
-    sync();
-    window.addEventListener('manga-web-session-updated', sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener('manga-web-session-updated', sync);
-      window.removeEventListener('storage', sync);
-    };
-  }, [pathname]);
-
-  if (PUBLIC_DOCTOR_ROUTES.has(pathname)) {
+  if (isPublicPage) {
     return <MarketingPageShell activeSurface="doctor">{children}</MarketingPageShell>;
   }
 
-  if (pathname === '/doctor/auth' || pathname.startsWith('/doctor/onboarding')) {
+  if (isAuthPage) {
     return (
       <div className="min-h-screen bg-[var(--surface-canvas)] flex flex-col pb-16">
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
@@ -86,29 +73,46 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
   }
 
   const handleLogout = async () => {
+    qc.clear();
     await logoutAuthorizedSession();
     clearAuthSession();
-    router.replace('/doctor/auth');
+    window.location.replace('/doctor/auth');
   };
 
-  if (authChecked && !user) {
+  if (!authChecked || !user) {
     return (
       <div className="min-h-screen bg-[var(--surface-canvas)] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] text-center space-y-4">
-          <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
-            Clinician Sign-In Required
-          </h2>
-          <p className="text-xs text-[var(--ink-body-gray)]">
-            Sign in with your clinical Email, Doctor ID (DOC-XXXX), or Locum ID (LOC-XXXX) + OTP.
-          </p>
-          <button
-            type="button"
-            onClick={() => router.replace('/doctor/auth')}
-            className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider"
-          >
-            Go to Clinician Sign In
-          </button>
-        </div>
+        {authChecked && (
+          <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] text-center space-y-4">
+            <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
+              Clinician Sign-In Required
+            </h2>
+            <p className="text-xs text-[var(--ink-body-gray)]">
+              Sign in with your clinical Email, Doctor ID (DOC-XXXX), or Locum ID (LOC-XXXX) + OTP.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.replace('/doctor/auth')}
+              className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider"
+            >
+              Go to Clinician Sign In
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (isOnboardingPage) {
+    return (
+      <div className="min-h-screen bg-[var(--surface-canvas)] flex flex-col pb-16">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          {children}
+        </main>
+        <PersistentEmergencyBar
+          position="bottom"
+          message="Doctor Workspace Notice: In case of acute decompensation during a call, trigger emergency 112 dispatch immediately:"
+        />
       </div>
     );
   }

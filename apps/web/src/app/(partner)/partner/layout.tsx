@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDown,
   LifeBuoy,
@@ -17,10 +18,9 @@ import {
 import { MarketingPageShell } from '../../../components/ecosystem/EcosystemChrome';
 import {
   clearAuthSession,
-  getAuthSession,
   logoutAuthorizedSession,
-  StoredAuthUser,
 } from '@/lib/api-client';
+import { usePortalSessionGuard } from '@/hooks/use-portal-session-guard';
 import { usePortalPreferences } from '@/components/AppProviders';
 import { PartnerNotificationsBell } from '@/components/partner/PartnerNotificationsBell';
 import {
@@ -43,14 +43,16 @@ const PUBLIC_PARTNER_ROUTES = new Set([
 export default function PartnerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/partner/lookup';
   const router = useRouter();
+  const qc = useQueryClient();
   const { theme, toggleTheme } = usePortalPreferences();
-  const [user, setUser] = useState<StoredAuthUser | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
 
   const isPublicPage = PUBLIC_PARTNER_ROUTES.has(pathname);
   const isAuthPage = pathname.startsWith('/partner/auth');
   const isOnboardingPage = pathname.startsWith('/partner/onboarding');
   const isWorkspacePage = !isPublicPage && !isAuthPage && !isOnboardingPage;
+  const isProtectedRoute = !isPublicPage && !isAuthPage;
+
+  const { user, authChecked } = usePortalSessionGuard('PARTNER', isProtectedRoute, '/partner/auth');
 
   const { data: partnerProfile } = usePartnerProfile(Boolean(user) && isWorkspacePage);
 
@@ -75,21 +77,6 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
   const [ticketMessage, setTicketMessage] = useState('');
   const [ticketSubmitting, setTicketSubmitting] = useState(false);
   const [ticketFeedback, setTicketFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-
-  useEffect(() => {
-    const sync = () => {
-      const session = getAuthSession();
-      setUser(session?.access_token && session?.user ? session.user : null);
-      setAuthChecked(true);
-    };
-    sync();
-    window.addEventListener('manga-web-session-updated', sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener('manga-web-session-updated', sync);
-      window.removeEventListener('storage', sync);
-    };
-  }, [pathname]);
 
   // Cmd/Ctrl+K shortcut & click-outside handlers
   useEffect(() => {
@@ -154,40 +141,43 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
     return <>{children}</>;
   }
 
+  const handleLogout = async () => {
+    qc.clear();
+    await logoutAuthorizedSession();
+    clearAuthSession();
+    window.location.replace('/partner/auth');
+  };
+
+  if (!authChecked || !user) {
+    return (
+      <div className="min-h-screen bg-[var(--surface-canvas)] flex items-center justify-center p-6">
+        {authChecked && (
+          <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] text-center space-y-4">
+            <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
+              Partner Sign-In Required
+            </h2>
+            <p className="text-xs text-[var(--ink-body-gray)]">
+              Sign in with your verified Partner ID (PRT-XXXX) or facility email + OTP to verify patient prescriptions and lab orders.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.replace('/partner/auth')}
+              className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider"
+            >
+              Go to Partner Sign In
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (isOnboardingPage) {
     return (
       <div className="min-h-screen bg-[var(--surface-canvas)] flex flex-col">
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
           {children}
         </main>
-      </div>
-    );
-  }
-
-  const handleLogout = async () => {
-    await logoutAuthorizedSession();
-    clearAuthSession();
-    router.replace('/partner/auth');
-  };
-
-  if (authChecked && !user) {
-    return (
-      <div className="min-h-screen bg-[var(--surface-canvas)] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] text-center space-y-4">
-          <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
-            Partner Sign-In Required
-          </h2>
-          <p className="text-xs text-[var(--ink-body-gray)]">
-            Sign in with your verified Partner ID (PRT-XXXX) or facility email + OTP to verify patient prescriptions and lab orders.
-          </p>
-          <button
-            type="button"
-            onClick={() => router.replace('/partner/auth')}
-            className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider"
-          >
-            Go to Partner Sign In
-          </button>
-        </div>
       </div>
     );
   }

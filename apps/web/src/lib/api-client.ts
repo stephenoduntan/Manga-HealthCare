@@ -78,6 +78,26 @@ export function saveAuthSession(session: StoredAuthSession): void {
   window.dispatchEvent(new Event('manga-web-session-updated'));
 }
 
+export type PortalScope = 'PATIENT' | 'DOCTOR' | 'PARTNER';
+
+export function isRoleAuthorizedForPortal(
+  role: string | undefined | null,
+  portal: PortalScope,
+): boolean {
+  if (!role) return false;
+  if (portal === 'PATIENT') return role === 'PATIENT';
+  if (portal === 'DOCTOR') return role === 'DOCTOR' || role === 'THERAPIST' || role === 'LOCUM';
+  if (portal === 'PARTNER') return role === 'PARTNER';
+  return false;
+}
+
+export function getAuthorizedPortalUser(portal: PortalScope): StoredAuthUser | null {
+  const session = getAuthSession();
+  if (!session?.access_token || !session?.user) return null;
+  if (!isRoleAuthorizedForPortal(session.user.role, portal)) return null;
+  return session.user;
+}
+
 export function clearAuthSession(): void {
   if (typeof window === 'undefined') return;
   window.localStorage.removeItem(SESSION_KEY);
