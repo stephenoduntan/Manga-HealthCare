@@ -562,3 +562,75 @@ export function useUpdateAdminPricingConfig() {
     },
   });
 }
+
+export function getOrCreateAdminDeviceId(): string {
+  if (typeof window === 'undefined') return 'server-ssr';
+  try {
+    const key = 'manga_admin_device_id_v1';
+    let existing = window.localStorage.getItem(key);
+    if (!existing) {
+      existing =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `adm-dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(key, existing);
+    }
+    return existing;
+  } catch {
+    return 'admin-browser';
+  }
+}
+
+export function useAdminSessions(enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'sessions'],
+    enabled,
+    queryFn: async () => {
+      const deviceId = getOrCreateAdminDeviceId();
+      const res = await adminApiFetch<any>('/api/v1/users/me/sessions', {
+        headers: { 'x-device-id': deviceId },
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to load active sessions');
+      return res.data;
+    },
+  });
+}
+
+export function useRevokeSpecificAdminSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (sessionId: string) => {
+      const deviceId = getOrCreateAdminDeviceId();
+      const res = await adminApiFetch<any>(
+        `/api/v1/users/me/sessions/${encodeURIComponent(sessionId)}/revoke`,
+        {
+          method: 'POST',
+          headers: { 'x-device-id': deviceId },
+        },
+      );
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to remove device session');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'sessions'] });
+    },
+  });
+}
+
+export function useRevokeOtherAdminSessions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const deviceId = getOrCreateAdminDeviceId();
+      const res = await adminApiFetch<any>('/api/v1/users/me/sessions/revoke-others', {
+        method: 'POST',
+        headers: { 'x-device-id': deviceId },
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to remove other devices');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'sessions'] });
+    },
+  });
+}

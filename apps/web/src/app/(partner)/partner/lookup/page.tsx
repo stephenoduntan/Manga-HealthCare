@@ -10,8 +10,6 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardCheck,
-  Download,
-  FileText,
   Lock,
   Pill,
   RefreshCw,
@@ -20,6 +18,7 @@ import {
 } from 'lucide-react';
 import { authorizedApiFetch, getAuthSession, saveAuthSession } from '@/lib/api-client';
 import { OnboardingTourModal } from '@/components/OnboardingTourModal';
+import { PartnerPatientRecordView } from '@/components/partner/PartnerPatientRecordView';
 import { usePartnerFulfillments, usePartnerProfile } from '@/hooks/use-portal-queries';
 
 export default function PartnerLookupDashboard() {
@@ -491,161 +490,39 @@ export default function PartnerLookupDashboard() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-[#efeeeb]">
-              <div className="p-3 bg-[#ffede8] rounded-xl border border-[#ff3b3b]/30 text-xs">
-                <span className="font-bold uppercase tracking-wider text-[#ff3b3b] block">
-                  Allergy Notice:
-                </span>
-                <span className="text-[#080331] font-semibold">
-                  {Array.isArray(result.patient_summary?.allergies) &&
-                  result.patient_summary.allergies.length > 0
-                    ? result.patient_summary.allergies.join(', ')
-                    : 'None documented'}
-                </span>
-              </div>
-
+            <div className="flex justify-end">
               <Link
                 href={`/partner/patient/${encodeURIComponent(result.patient_summary?.public_id || '')}`}
-                className="bg-[#ff643b] text-white px-4 py-2.5 rounded-full text-xs font-semibold hover:brightness-110 transition"
+                className="bg-[#ff643b] text-white px-4 py-2 rounded-full text-xs font-semibold hover:brightness-110 transition"
               >
                 Open Full Fulfillment View &rarr;
               </Link>
             </div>
 
-            {/* Electronic Prescriptions */}
-            <div className="bg-white rounded-2xl p-6 border border-[#efeeeb] space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
-                <div className="flex items-center gap-2">
-                  <Pill className="w-5 h-5 text-[#0a3922]" />
-                  <h3 className="font-serif text-xl text-[#080331]">Electronic Prescriptions</h3>
-                </div>
-                <span className="text-xs font-mono text-[#0f3e17]">
-                  {(result.active_prescriptions || []).length} Prescription(s)
-                </span>
-              </div>
-
-              {(result.active_prescriptions || []).length === 0 ? (
-                <p className="text-xs text-[#747679] py-2">
-                  No prescriptions found for this patient yet.
-                </p>
-              ) : (
-                (result.active_prescriptions || []).map((rx: any) => (
-                  <div
-                    key={rx.prescription_id}
-                    className="p-4 sm:p-5 rounded-xl bg-[#f8f3eb]/70 border border-neutral-200/90 space-y-4"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <span className="font-mono text-xs font-bold text-[#080331] bg-white px-2 py-0.5 rounded border border-neutral-200">
-                          {rx.prescription_id}
-                        </span>
-                        <p className="text-xs text-[#080331] mt-1">
-                          Prescriber: <strong>{rx.prescribing_doctor?.name}</strong> (License:{' '}
-                          {rx.prescribing_doctor?.mdcn_license})
-                        </p>
-                      </div>
-                      <span
-                        className={`text-[10px] font-semibold uppercase px-2.5 py-1 rounded-full self-start sm:self-auto ${
-                          rx.is_fulfilled
-                            ? 'bg-neutral-200 text-neutral-700'
-                            : 'bg-[#e1f4df] text-[#0f3e17]'
-                        }`}
-                      >
-                        {rx.is_fulfilled ? 'DISPENSED' : 'ACTIVE'}
-                      </span>
-                    </div>
-
-                    <div className="border border-neutral-200 rounded-xl overflow-hidden bg-white">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-[#ebf0f8] text-[#080331] font-semibold text-[11px]">
-                          <tr>
-                            <th className="p-2.5">Medication</th>
-                            <th className="p-2.5">Dosage</th>
-                            <th className="p-2.5">Frequency</th>
-                            <th className="p-2.5">Duration</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-200">
-                          {(Array.isArray(rx.items) ? rx.items : []).map((item: any, idx: number) => (
-                            <tr key={idx}>
-                              <td className="p-2.5 font-medium">{item.drug_name || item.name}</td>
-                              <td className="p-2.5">{item.dosage}</td>
-                              <td className="p-2.5">{item.frequency}</td>
-                              <td className="p-2.5">{item.duration}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      {rx.download_pdf_url ? (
-                        <a
-                          href={rx.download_pdf_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs font-semibold text-[#4865ff] inline-flex items-center gap-1 hover:underline"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Download Signed PDF</span>
-                        </a>
-                      ) : (
-                        <span className="text-[11px] text-[#747679]">
-                          Issued{' '}
-                          {rx.date_prescribed ? new Date(rx.date_prescribed).toLocaleDateString() : ''}
-                        </span>
-                      )}
-
-                      {!rx.is_fulfilled && (
-                        <button
-                          type="button"
-                          onClick={() => handleDispense(rx.prescription_id)}
-                          disabled={fulfillingRxId === rx.prescription_id}
-                          className="bg-[#ff643b] text-white px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 disabled:opacity-60"
-                        >
-                          <CheckCircle2 className="w-4 h-4 text-[#31ce01]" />
-                          <span>
-                            {fulfillingRxId === rx.prescription_id
-                              ? 'Recording...'
-                              : 'Mark as Dispensed'}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Diagnostic Lab Requests */}
-            <div className="bg-white rounded-2xl p-6 border border-[#efeeeb] space-y-4">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-[#4865ff]" />
-                <h3 className="font-serif text-xl text-[#080331]">
-                  Diagnostic Lab Test Requisitions
-                </h3>
-              </div>
-              {(result.lab_requests || []).length === 0 ? (
-                <p className="text-xs text-[#747679]">No pending lab orders for this patient.</p>
-              ) : (
-                (result.lab_requests || []).map((lab: any, idx: number) => (
-                  <div
-                    key={`${lab.consultation_id}-${idx}`}
-                    className="p-4 rounded-xl bg-[#ebf0f8]/50 border border-[#4865ff]/20 text-xs space-y-1"
-                  >
-                    <strong className="font-mono text-[#080331] block">
-                      Consultation #{String(lab.consultation_id || '').slice(0, 8).toUpperCase()}
-                    </strong>
-                    <p>
-                      <strong>Requested Tests:</strong>{' '}
-                      {typeof lab.requests === 'string'
-                        ? lab.requests
-                        : lab.requests?.tests || JSON.stringify(lab.requests)}
-                    </p>
-                  </div>
-                ))
-              )}
-            </div>
+            <PartnerPatientRecordView
+              result={result}
+              onFulfillPrescription={handleDispense}
+              fulfillingRxId={fulfillingRxId}
+              onResultUploaded={(consultationId, uploadedEntry) => {
+                setResult((prev: any) => {
+                  if (!prev) return prev;
+                  return {
+                    ...prev,
+                    lab_requests: (prev.lab_requests || []).map((lab: any) =>
+                      lab.consultation_id === consultationId
+                        ? {
+                            ...lab,
+                            uploaded_results: [
+                              ...(Array.isArray(lab.uploaded_results) ? lab.uploaded_results : []),
+                              uploadedEntry,
+                            ],
+                          }
+                        : lab,
+                    ),
+                  };
+                });
+              }}
+            />
 
             <div className="flex justify-end pt-1">
               <button

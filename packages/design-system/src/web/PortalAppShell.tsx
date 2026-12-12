@@ -105,6 +105,8 @@ export function PortalAppShell({
 }: PortalAppShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [locationMenuOpen, setLocationMenuOpen] = useState(false);
   const [helpDrawerOpen, setHelpDrawerOpen] = useState(false);
 
@@ -480,7 +482,7 @@ export function PortalAppShell({
                   type="button"
                   onClick={() => {
                     setProfileMenuOpen(false);
-                    void onLogout();
+                    setLogoutConfirmOpen(true);
                   }}
                   className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#ff643b] hover:bg-[var(--surface-peach-wash)] transition cursor-pointer"
                 >
@@ -889,6 +891,50 @@ export function PortalAppShell({
               </form>
             )}
           </aside>
+        </div>
+      )}
+
+      {logoutConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm Logout"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-[var(--surface-paper)] border border-[var(--border-mist)] shadow-2xl p-6 space-y-4">
+            <div className="space-y-1.5">
+              <h3 className="font-serif text-xl text-[var(--ink-deep)]">Confirm Sign Out</h3>
+              <p className="text-xs text-[var(--ink-body-gray)] leading-relaxed">
+                Are you sure you want to log out of your account? You will need to sign in again with OTP to resume.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => setLogoutConfirmOpen(false)}
+                className="px-4 py-2 rounded-full border border-[var(--border-mist)] text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--surface-canvas)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={async () => {
+                  setIsLoggingOut(true);
+                  try {
+                    await onLogout();
+                  } finally {
+                    setIsLoggingOut(false);
+                    setLogoutConfirmOpen(false);
+                  }
+                }}
+                className="px-5 py-2 rounded-full bg-[#c93b18] text-white text-xs font-semibold hover:bg-[#a82c0e] disabled:opacity-50"
+              >
+                {isLoggingOut ? 'Signing out...' : 'Confirm Logout'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

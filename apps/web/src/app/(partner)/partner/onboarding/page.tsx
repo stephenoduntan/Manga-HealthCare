@@ -776,9 +776,11 @@ export default function PartnerOnboardingPage() {
                 </div>
               </div>
             )}
+          </div>
 
-            {/* Step Navigation Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-neutral-100">
+          {/* Bottom Stepper + Strictly Gated Admin Vetting Submit Bar (matches Doctor Onboarding) */}
+          <div className="bg-white rounded-lg p-4 sm:p-5 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={sectionIndex <= 0}
@@ -786,35 +788,43 @@ export default function PartnerOnboardingPage() {
                   const prev = SECTIONS[sectionIndex - 1];
                   if (prev) setActiveSection(prev.key);
                 }}
-                className="px-4 py-2 rounded-full border border-neutral-200 text-xs font-semibold text-[#080331] inline-flex items-center gap-1.5 disabled:opacity-40"
+                className="px-3.5 py-2 rounded-full border border-[#efeeeb] bg-[#f8f3eb]/60 text-xs font-semibold text-[#080331] inline-flex items-center gap-1 disabled:opacity-40"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Previous</span>
               </button>
-
-              {sectionIndex < SECTIONS.length - 1 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = SECTIONS[sectionIndex + 1];
-                    if (next) setActiveSection(next.key);
-                  }}
-                  className="px-5 py-2 rounded-full bg-[#080331] text-white text-xs font-semibold inline-flex items-center gap-1.5"
-                >
-                  <span>Next Section</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={!allRequiredComplete || isSubmitting}
-                  className="px-6 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#0f5132] disabled:opacity-45"
-                >
-                  <span>{isSubmitting ? 'Submitting...' : 'Submit for Admin Vetting'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={sectionIndex >= SECTIONS.length - 1}
+                onClick={() => {
+                  const next = SECTIONS[sectionIndex + 1];
+                  if (next) setActiveSection(next.key);
+                }}
+                className="px-3.5 py-2 rounded-full border border-[#efeeeb] bg-[#f8f3eb]/60 text-xs font-semibold text-[#080331] inline-flex items-center gap-1 disabled:opacity-40"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
+
+            <button
+              type="submit"
+              disabled={!allRequiredComplete || isSubmitting}
+              className={`px-7 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 transition ${
+                allRequiredComplete && !isSubmitting
+                  ? 'bg-[#ff643b] text-white hover:brightness-110 shadow-xs'
+                  : 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
+              }`}
+            >
+              <span>
+                {isSubmitting
+                  ? 'Submitting for Admin Vetting...'
+                  : allRequiredComplete
+                  ? 'Submit for Admin Vetting'
+                  : 'Complete All 4 Sections to Submit'}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </form>
       </div>

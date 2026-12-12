@@ -14,11 +14,23 @@ import {
   User,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
+  Laptop,
+  RefreshCw,
+  Smartphone,
+  Trash2,
 } from 'lucide-react';
-import { clearAdminSession, getAdminSession } from '@/lib/api-client';
+import {
+  clearAdminSession,
+  getAdminSession,
+  logoutAdminSession,
+} from '@/lib/api-client';
 import { useAdminPreferences } from '@/components/AppProviders';
 import {
   useAdminMyProfile,
+  useAdminSessions,
+  useRevokeOtherAdminSessions,
+  useRevokeSpecificAdminSession,
   useUpdateAdminNotifications,
 } from '@/hooks/use-admin-queries';
 
@@ -65,6 +77,14 @@ export default function AdminAccountSettingsPage() {
   const router = useRouter();
   const { theme, setTheme } = useAdminPreferences();
   const { data: profile } = useAdminMyProfile();
+  const {
+    data: sessionsData,
+    isLoading: sessionsLoading,
+    error: sessionsError,
+    refetch: refetchSessions,
+  } = useAdminSessions(true);
+  const revokeOtherSessions = useRevokeOtherAdminSessions();
+  const revokeSpecificSession = useRevokeSpecificAdminSession();
   const updateNotifs = useUpdateAdminNotifications();
 
   const [sessionUser, setSessionUser] = useState<any>(null);
@@ -72,6 +92,13 @@ export default function AdminAccountSettingsPage() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,
   );
+  const [confirmDeviceAction, setConfirmDeviceAction] = useState<
+    | { kind: 'SIGN_OUT_CURRENT'; deviceLabel: string }
+    | { kind: 'REMOVE_DEVICE'; sessionId: string; deviceLabel: string }
+    | { kind: 'REMOVE_ALL_OTHERS'; count: number }
+    | null
+  >(null);
+  const [deviceActionBusy, setDeviceActionBusy] = useState(false);
 
   useEffect(() => {
     setSessionUser(getAdminSession()?.user || null);
@@ -115,9 +142,44 @@ export default function AdminAccountSettingsPage() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await logoutAdminSession();
     clearAdminSession();
-    router.push('/auth');
+    router.replace('/auth');
+  };
+
+  const handleConfirmDeviceAction = async () => {
+    if (!confirmDeviceAction) return;
+    setFeedback(null);
+    setDeviceActionBusy(true);
+    try {
+      if (confirmDeviceAction.kind === 'SIGN_OUT_CURRENT') {
+        await handleLogout();
+        setConfirmDeviceAction(null);
+        return;
+      }
+      if (confirmDeviceAction.kind === 'REMOVE_DEVICE') {
+        const res: any = await revokeSpecificSession.mutateAsync(confirmDeviceAction.sessionId);
+        setFeedback({
+          type: 'success',
+          message: res?.message || `Removed ${confirmDeviceAction.deviceLabel} from your account.`,
+        });
+      } else if (confirmDeviceAction.kind === 'REMOVE_ALL_OTHERS') {
+        const res: any = await revokeOtherSessions.mutateAsync();
+        setFeedback({
+          type: 'success',
+          message: res?.message || 'Removed all other devices from your admin account.',
+        });
+      }
+      setConfirmDeviceAction(null);
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Failed to update device session.',
+      });
+    } finally {
+      setDeviceActionBusy(false);
+    }
   };
 
   return (
@@ -302,7 +364,13 @@ export default function AdminAccountSettingsPage() {
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() =>
+                setConfirmDeviceAction({
+                  kind: 'SIGN_OUT_CURRENT',
+                  deviceLabel:
+                    sessionsData?.current_session?.device_label || 'Current Admin Browser',
+                })
+              }
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ffede8] border border-[#ff643b]/40 text-xs font-semibold text-[#c93b18] hover:brightness-95 transition"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -311,6 +379,212 @@ export default function AdminAccountSettingsPage() {
           </div>
         </div>
       </div>
+
+      {/* Admin Device Management */}
+      {(() => {
+        const deviceSessions: any[] =
+          Array.isArray(sessionsData?.sessions) && sessionsData.sessions.length > 0
+            ? sessionsData.sessions
+            : sessionsData?.current_session
+            ? [sessionsData.current_session]
+            : [];
+        const otherDevicesCount = deviceSessions.filter((d) => !d.is_current).length;
+
+        return (
+          <div className="bg-white rounded-xl p-6 sm:p-8 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-2xl text-[#080331] font-normal">
+                  Device Management
+                </h2>
+                <p className="text-xs text-[#747679] mt-1">
+                  Review all devices logged into your admin account. Remove past devices you no longer authorize, or sign out of this currently active device.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void refetchSessions()}
+                  className="px-3.5 py-2 rounded-full border border-neutral-200 text-xs font-semibold text-[#080331] inline-flex items-center gap-1.5 hover:bg-[#f8f3eb]"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${sessionsLoading ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+                {otherDevicesCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfirmDeviceAction({
+                        kind: 'REMOVE_ALL_OTHERS',
+                        count: otherDevicesCount,
+                      })
+                    }
+                    className="px-4 py-2 rounded-full bg-[#ffede8] border border-[#ff643b]/35 text-xs font-semibold text-[#c93b18] hover:bg-[#ff643b] hover:text-white transition"
+                  >
+                    Remove All Other Devices
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {sessionsLoading ? (
+              <p className="text-xs text-[#747679]">Checking active admin sessions...</p>
+            ) : sessionsError ? (
+              <div className="p-4 rounded-xl bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#c93b18] flex items-center justify-between gap-3">
+                <span>{(sessionsError as Error).message || 'Unable to load device sessions.'}</span>
+                <button
+                  type="button"
+                  onClick={() => void refetchSessions()}
+                  className="px-3 py-1 rounded-full bg-white border border-[#ff643b]/40 font-semibold shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : deviceSessions.length === 0 ? (
+              <p className="text-xs text-[#747679]">No active sessions recorded yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {deviceSessions.map((dev: any) => {
+                  const isMobile = /android|ios|iphone|ipad|mobile/i.test(
+                    `${dev.os || ''} ${dev.device_label || ''}`,
+                  );
+                  const DeviceIcon = isMobile ? Smartphone : Laptop;
+                  const label = dev.device_label || 'Web Browser Session';
+
+                  return (
+                    <div
+                      key={dev.id || label}
+                      className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+                        dev.is_current
+                          ? 'bg-[#e1f4df]/45 border-[#b1dbb8]'
+                          : 'bg-[#f8f3eb]/45 border-[#efeeeb]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                            dev.is_current
+                              ? 'bg-[#0a3922] text-white'
+                              : 'bg-white border border-neutral-200 text-[#080331]'
+                          }`}
+                        >
+                          <DeviceIcon className="w-5 h-5" />
+                        </div>
+                        <div className="text-xs">
+                          <strong className="text-[#080331] block">{label}</strong>
+                          <span className={dev.is_current ? 'text-[#0f3e17]' : 'text-[#747679]'}>
+                            {dev.is_current
+                              ? `Signed in as ${profile?.name || sessionUser?.name || 'Admin'} (${
+                                  profile?.public_id || sessionUser?.public_id || 'ADM'
+                                })`
+                              : `Last active ${
+                                  dev.last_active_at
+                                    ? new Date(dev.last_active_at).toLocaleString()
+                                    : 'Recently'
+                                }`}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {dev.is_current ? (
+                          <>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#e1f4df] text-[#0f3e17] border border-[#b1dbb8]">
+                              Current Active Device
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmDeviceAction({
+                                  kind: 'SIGN_OUT_CURRENT',
+                                  deviceLabel: label,
+                                })
+                              }
+                              className="px-3.5 py-1.5 rounded-full bg-white border border-[#ff643b]/40 text-xs font-semibold text-[#c93b18] inline-flex items-center gap-1.5 hover:bg-[#ffede8]"
+                            >
+                              <LogOut className="w-3.5 h-3.5" />
+                              <span>Sign Out</span>
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmDeviceAction({
+                                kind: 'REMOVE_DEVICE',
+                                sessionId: dev.id,
+                                deviceLabel: label,
+                              })
+                            }
+                            className="px-3.5 py-1.5 rounded-full bg-white border border-[#ff643b]/40 text-xs font-semibold text-[#c93b18] inline-flex items-center gap-1.5 hover:bg-[#ffede8]"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove Device</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Confirmation Modal for Admin Device Sign Out / Removal */}
+      {confirmDeviceAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm Device Action"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#efeeeb] shadow-2xl p-6 space-y-4">
+            <div className="w-10 h-10 rounded-full bg-[#ffede8] text-[#c93b18] flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-serif text-xl text-[#080331]">
+                {confirmDeviceAction.kind === 'SIGN_OUT_CURRENT'
+                  ? 'Confirm Sign Out of Active Device'
+                  : confirmDeviceAction.kind === 'REMOVE_ALL_OTHERS'
+                  ? 'Confirm Remove Other Devices'
+                  : 'Confirm Remove Device'}
+              </h3>
+              <p className="text-xs text-[#747679] leading-relaxed">
+                {confirmDeviceAction.kind === 'SIGN_OUT_CURRENT'
+                  ? `Are you sure you want to sign out of ${confirmDeviceAction.deviceLabel}? You will need to sign in again with OTP.`
+                  : confirmDeviceAction.kind === 'REMOVE_ALL_OTHERS'
+                  ? `Remove all ${confirmDeviceAction.count} other admin device(s) from your account?`
+                  : `Remove "${confirmDeviceAction.deviceLabel}" from your account?`}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={deviceActionBusy}
+                onClick={() => setConfirmDeviceAction(null)}
+                className="px-4 py-2 rounded-full border border-neutral-200 text-xs font-semibold text-[#080331] hover:bg-[#f8f3eb]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deviceActionBusy}
+                onClick={() => void handleConfirmDeviceAction()}
+                className="px-5 py-2 rounded-full bg-[#c93b18] text-white text-xs font-semibold hover:bg-[#a82c0e] disabled:opacity-50"
+              >
+                {deviceActionBusy
+                  ? 'Processing...'
+                  : confirmDeviceAction.kind === 'SIGN_OUT_CURRENT'
+                  ? 'Sign Out'
+                  : 'Remove Device'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

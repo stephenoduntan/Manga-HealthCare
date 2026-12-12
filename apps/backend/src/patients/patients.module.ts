@@ -19,6 +19,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { RecordsService } from '../records/records.service';
 import { RecordsModule } from '../records/records.module';
 import { UpdateIntakeDto } from '../records/dto/update-intake.dto';
+import { sanitizeEditablePhone } from '../common/utils/phone.util';
 import { NotificationsService } from '../notifications/notifications.module';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -48,12 +49,7 @@ export class PatientsService {
         const heightM = p?.height_cm ? p.height_cm / 100 : null;
         const bmi =
           heightM && p?.weight_kg ? Math.round((p.weight_kg / (heightM * heightM)) * 10) / 10 : null;
-        const cleanPhone =
-          !user.phone ||
-          user.phone.startsWith('UNSET:') ||
-          /^\+234[0-6]\d{9}$/.test(user.phone.trim())
-            ? ''
-            : user.phone;
+        const cleanPhone = sanitizeEditablePhone(user.phone);
         return {
           id: user.id,
           public_id: user.public_id,

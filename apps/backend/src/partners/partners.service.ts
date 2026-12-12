@@ -6,8 +6,9 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { VerificationStatus } from '@prisma/client';
+import { Role, VerificationStatus } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { sanitizeEditablePhone } from '../common/utils/phone.util';
 import { S3Adapter } from '../integrations/s3.adapter';
 
 @Injectable()
@@ -28,12 +29,7 @@ export class PartnersService {
         include: { partner_profile: true },
       });
       if (user) {
-        const cleanPhone =
-          !user.phone ||
-          user.phone.startsWith('UNSET:') ||
-          /^\+234[0-6]\d{9}$/.test(user.phone.trim())
-            ? ''
-            : user.phone;
+        const cleanPhone = sanitizeEditablePhone(user.phone);
         return {
           id: user.id,
           public_id: user.public_id,
@@ -323,11 +319,14 @@ export class PartnersService {
       };
 
       if (existing) {
+        const isVerifiedPartner = existing.verification_status === VerificationStatus.VERIFIED;
         await this.prisma.partnerProfile.update({
           where: { user_id: userId },
           data: {
             ...(body.facility_name?.trim() ? { facility_name: body.facility_name.trim() } : {}),
-            ...(body.facility_type?.trim() ? { facility_type: body.facility_type.trim() } : {}),
+            ...(!isVerifiedPartner && body.facility_type?.trim()
+              ? { facility_type: body.facility_type.trim() }
+              : {}),
             ...(body.license_number?.trim() ? { license_number: body.license_number.trim() } : {}),
             ...(body.license_document_url?.trim()
               ? { license_document_url: body.license_document_url.trim() }
@@ -510,6 +509,27 @@ export class PartnersService {
       `[PARTNER LOOKUP] Partner ${partnerUserId} queried medical records for patient ${normalizedPublicId}`,
     );
 
+    // Resolve calling partner facility type for strict record scoping
+    let facilityType = 'PHARMACY';
+    if (this.prisma.isConnected && partnerUserId) {
+      const callingPartner = await this.prisma.user
+        .findUnique({
+          where: { id: partnerUserId },
+          select: { role: true, partner_profile: { select: { facility_type: true } } },
+        })
+        .catch(() => null);
+      if (callingPartner?.role === Role.ADMIN) {
+        facilityType = 'HOSPITAL';
+      } else if (callingPartner?.partner_profile?.facility_type) {
+        facilityType = callingPartner.partner_profile.facility_type;
+      }
+    }
+
+    const isPharmacy = facilityType === 'PHARMACY';
+    const isDiagnosticsFacility =
+      facilityType === 'LABORATORY' || facilityType === 'DIAGNOSTIC_CENTER';
+    const isHospital = facilityType === 'HOSPITAL';
+
     // Extract prescriptions, lab requests, and referrals
     const prescriptions: any[] = [];
     const labRequests: any[] = [];
@@ -520,7 +540,7 @@ export class PartnersService {
       const consultation = b.consultation;
       if (!consultation) continue;
 
-      if (consultation.prescriptions && consultation.prescriptions.length > 0) {
+      if ((isPharmacy || isHospital) && consultation.prescriptions && consultation.prescriptions.length > 0) {
         for (const rx of consultation.prescriptions) {
           prescriptions.push({
             prescription_id: rx.id,
@@ -539,15 +559,21 @@ export class PartnersService {
         }
       }
 
-      if (consultation.lab_requests) {
+      if ((isDiagnosticsFacility || isHospital) && consultation.lab_requests) {
+        const rawLab = consultation.lab_requests as any;
+        const uploadedResults =
+          rawLab && typeof rawLab === 'object' && !Array.isArray(rawLab) && Array.isArray(rawLab.uploaded_results)
+            ? rawLab.uploaded_results
+            : [];
         labRequests.push({
           consultation_id: consultation.id,
           date: consultation.created_at,
-          requests: consultation.lab_requests,
+          requests: rawLab?.requested_tests ?? rawLab,
+          uploaded_results: uploadedResults,
         });
       }
 
-      if (consultation.referral_note) {
+      if (isHospital && consultation.referral_note) {
         referrals.push({
           consultation_id: consultation.id,
           date: consultation.created_at,
@@ -556,20 +582,38 @@ export class PartnersService {
       }
     }
 
+    const medicalProfile = isHospital && patient.patient_profile
+      ? {
+          date_of_birth: patient.patient_profile.date_of_birth,
+          biological_sex: patient.patient_profile.biological_sex,
+          blood_group: patient.patient_profile.blood_group,
+          genotype: patient.patient_profile.genotype,
+          height_cm: patient.patient_profile.height_cm,
+          weight_kg: patient.patient_profile.weight_kg,
+          residential_state: patient.patient_profile.residential_state,
+          residential_city: patient.patient_profile.residential_city,
+          existing_conditions: patient.patient_profile.existing_conditions || [],
+          current_medications: patient.patient_profile.current_medications || [],
+          past_surgeries: patient.patient_profile.past_surgeries || [],
+          emergency_contact: patient.patient_profile.emergency_contact || null,
+          allergies: patient.patient_profile.allergies || [],
+          drug_allergies: patient.patient_profile.drug_allergies || [],
+          food_allergies: patient.patient_profile.food_allergies || [],
+          environmental_allergies: patient.patient_profile.environmental_allergies || [],
+        }
+      : null;
+
     return {
       success: true,
+      facility_type: facilityType,
       patient_summary: {
         public_id: patient.public_id,
         name: patient.name,
-        phone:
-          !patient.phone ||
-          patient.phone.startsWith('UNSET:') ||
-          /^\+234[0-6]\d{9}$/.test(String(patient.phone).trim())
-            ? ''
-            : patient.phone,
+        phone: sanitizeEditablePhone(patient.phone),
         preferred_languages: patient.patient_profile?.preferred_languages || ['English'],
-        allergies: patient.patient_profile?.allergies || [],
+        allergies: isPharmacy || isHospital ? patient.patient_profile?.allergies || [] : [],
       },
+      medical_profile: medicalProfile,
       active_prescriptions: prescriptions,
       lab_requests: labRequests,
       referrals: referrals,
@@ -640,6 +684,97 @@ export class PartnersService {
         fulfilled_at: fulfilledAt,
         fulfilled_by_partner_id: partnerUserId,
       },
+    };
+  }
+
+  async uploadDiagnosticResult(
+    consultationId: string,
+    partnerUserId: string,
+    file?: Express.Multer.File,
+    body?: { test_name?: string; notes?: string; file_name?: string },
+  ) {
+    const safeName = (
+      file?.originalname ||
+      body?.file_name ||
+      `diagnostic-result-${Date.now()}.pdf`
+    ).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const keyName = `diag-${consultationId.slice(0, 8)}-${Date.now()}-${safeName}`;
+
+    let resultUrl = `/uploads/consultations/${keyName}`;
+    if (file && this.s3Adapter) {
+      resultUrl = await this.s3Adapter.uploadEncryptedFile(
+        'consultations',
+        keyName,
+        file.buffer,
+        file.mimetype || 'application/pdf',
+      );
+    } else if (this.s3Adapter) {
+      const presigned = await this.s3Adapter.createPresignedUploadUrl(
+        'consultations',
+        keyName,
+        'application/pdf',
+      );
+      resultUrl = presigned.upload_url;
+    }
+
+    const resultEntry = {
+      id: `res-${Date.now().toString(36)}`,
+      file_name: safeName,
+      result_url: resultUrl,
+      test_name: body?.test_name?.trim() || 'Diagnostic / Radiology Report',
+      notes: body?.notes?.trim() || '',
+      uploaded_by_partner_id: partnerUserId,
+      uploaded_at: new Date().toISOString(),
+    };
+
+    if (this.prisma.isConnected) {
+      const existing = await this.prisma.consultation.findUnique({
+        where: { id: consultationId },
+      });
+      if (!existing) {
+        throw new NotFoundException(`Consultation ${consultationId} not found`);
+      }
+
+      const prevLab = existing.lab_requests as any;
+      const prevResults =
+        prevLab &&
+        typeof prevLab === 'object' &&
+        !Array.isArray(prevLab) &&
+        Array.isArray(prevLab.uploaded_results)
+          ? prevLab.uploaded_results
+          : [];
+
+      const nextLabRequests =
+        prevLab && typeof prevLab === 'object' && !Array.isArray(prevLab)
+          ? {
+              ...prevLab,
+              uploaded_results: [...prevResults, resultEntry],
+            }
+          : {
+              requested_tests: prevLab || null,
+              uploaded_results: [...prevResults, resultEntry],
+            };
+
+      await this.prisma.consultation.update({
+        where: { id: consultationId },
+        data: { lab_requests: nextLabRequests },
+      });
+
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: partnerUserId,
+            action: 'DIAGNOSTIC_RESULT_UPLOADED_PARTNER',
+            target_record: `CONSULTATION:${consultationId}`,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    return {
+      success: true,
+      result: resultEntry,
+      message: 'Diagnostic result uploaded and attached to patient consultation record.',
     };
   }
 }

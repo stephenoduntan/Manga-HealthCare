@@ -120,4 +120,18 @@ export class PartnersController {
   ) {
     return this.partnersService.fulfillPrescription(prescriptionId, partnerUserId);
   }
+
+  @Post('diagnostics/:consultationId/result')
+  @Roles('PARTNER', 'ADMIN')
+  @AuditTarget('consultations')
+  @UseInterceptors(FileInterceptor('result'))
+  @HttpCode(HttpStatus.OK)
+  async uploadDiagnosticResult(
+    @Param('consultationId') consultationId: string,
+    @CurrentUser('id') partnerUserId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() body: { test_name?: string; notes?: string; file_name?: string },
+  ) {
+    return this.partnersService.uploadDiagnosticResult(consultationId, partnerUserId, file, body);
+  }
 }

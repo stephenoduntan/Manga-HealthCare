@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Post,
@@ -54,8 +55,13 @@ export class AuthController {
   @Public()
   @Post('otp/verify')
   @HttpCode(HttpStatus.OK)
-  async verifyOtp(@Body() dto: VerifyOtpDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.verifyOtp(dto);
+  async verifyOtp(
+    @Body() dto: VerifyOtpDto,
+    @Headers('user-agent') userAgent = '',
+    @Headers('x-device-id') deviceId = '',
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.verifyOtp(dto, { userAgent, deviceId });
     this.setRefreshCookie(res, result.refresh_token);
     return result;
   }
@@ -63,8 +69,13 @@ export class AuthController {
   @Public()
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
-  async verifyOtpLegacy(@Body() dto: VerifyOtpDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.verifyOtp(dto);
+  async verifyOtpLegacy(
+    @Body() dto: VerifyOtpDto,
+    @Headers('user-agent') userAgent = '',
+    @Headers('x-device-id') deviceId = '',
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.verifyOtp(dto, { userAgent, deviceId });
     this.setRefreshCookie(res, result.refresh_token);
     return result;
   }

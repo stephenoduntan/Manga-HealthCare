@@ -88,6 +88,24 @@ function extractAdminError(data: any, status: number): string {
   return `Request failed with status ${status}.`;
 }
 
+function getAdminClientDeviceId(): string {
+  if (typeof window === 'undefined') return 'server-ssr';
+  try {
+    const key = 'manga_admin_device_id_v1';
+    let existing = window.localStorage.getItem(key);
+    if (!existing) {
+      existing =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `adm-dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(key, existing);
+    }
+    return existing;
+  } catch {
+    return 'admin-browser';
+  }
+}
+
 export async function adminApiFetch<T = any>(
   path: string,
   init: RequestInit = {},
@@ -95,6 +113,7 @@ export async function adminApiFetch<T = any>(
   const session = getAdminSession();
   const buildHeaders = (token?: string): HeadersInit => ({
     'Content-Type': 'application/json',
+    'x-device-id': getAdminClientDeviceId(),
     ...(init.headers || {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   });

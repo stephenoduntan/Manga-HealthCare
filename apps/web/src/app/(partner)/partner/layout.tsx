@@ -62,8 +62,10 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Profile dropdown
+  // Profile dropdown & logout confirmation
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
   // Help & Support modal
@@ -406,7 +408,7 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
                     type="button"
                     onClick={() => {
                       setProfileMenuOpen(false);
-                      void handleLogout();
+                      setLogoutConfirmOpen(true);
                     }}
                     className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[#c93b18] hover:bg-[#ffede8]/60 flex items-center gap-2.5"
                   >
@@ -424,6 +426,51 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {children}
       </main>
+
+      {/* Logout Confirmation Modal */}
+      {logoutConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm Partner Sign Out"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-[var(--surface-paper)] border border-[var(--border-mist)] shadow-2xl p-6 space-y-4">
+            <div className="space-y-1.5">
+              <h3 className="font-serif text-xl text-[var(--ink-deep)]">Confirm Sign Out</h3>
+              <p className="text-xs text-[var(--ink-body-gray)] leading-relaxed">
+                Are you sure you want to log out of your partner account?
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => setLogoutConfirmOpen(false)}
+                className="px-4 py-2 rounded-full border border-[var(--border-mist)] text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--surface-canvas)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={async () => {
+                  setIsLoggingOut(true);
+                  try {
+                    await handleLogout();
+                  } finally {
+                    setIsLoggingOut(false);
+                    setLogoutConfirmOpen(false);
+                  }
+                }}
+                className="px-5 py-2 rounded-full bg-[#c93b18] text-white text-xs font-semibold hover:bg-[#a82c0e] disabled:opacity-50"
+              >
+                {isLoggingOut ? 'Signing out...' : 'Confirm Sign Out'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Help & Support Ticket Modal */}
       {helpOpen && (

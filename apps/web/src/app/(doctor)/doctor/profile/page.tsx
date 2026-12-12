@@ -471,14 +471,19 @@ export default function DoctorProfileDetailsPage() {
                 </div>
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">
-                    Primary Clinical Specialty
+                    Primary Clinical Specialty {verStatus === 'VERIFIED' ? '(Verified Lock)' : ''}
                   </label>
                   <select
                     value={specialty}
+                    disabled={verStatus === 'VERIFIED'}
                     onChange={(e) =>
                       setSpecialty(e.target.value as ClinicianSpecialtyOption['value'])
                     }
-                    className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white"
+                    className={`w-full border rounded-xl px-3.5 py-2.5 ${
+                      verStatus === 'VERIFIED'
+                        ? 'border-[#efeeeb] bg-neutral-100 text-[#747679] cursor-not-allowed'
+                        : 'border-neutral-200 bg-white'
+                    }`}
                   >
                     {CLINICIAN_SPECIALTY_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -486,6 +491,11 @@ export default function DoctorProfileDetailsPage() {
                       </option>
                     ))}
                   </select>
+                  <span className="text-[10px] text-[#747679] block mt-1">
+                    {verStatus === 'VERIFIED'
+                      ? 'Locked once verified. Editable only while verification status is Pending or Rejected.'
+                      : 'Editable while verification status is Pending or Rejected.'}
+                  </span>
                 </div>
                 <div>
                   <label className="block font-semibold text-[#080331] mb-1">Phone Number</label>

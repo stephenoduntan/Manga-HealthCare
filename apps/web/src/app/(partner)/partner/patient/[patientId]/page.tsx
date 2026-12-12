@@ -8,12 +8,11 @@ import { WarmSkeleton, EmptyStateCard } from '@manga/design-system';
 import {
   ArrowLeft,
   ShieldCheck,
-  Pill,
-  FileText,
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
 import { authorizedApiFetch } from '@/lib/api-client';
+import { PartnerPatientRecordView } from '@/components/partner/PartnerPatientRecordView';
 import { usePartnerProfile } from '@/hooks/use-portal-queries';
 
 export default function PartnerPatientOrdersView() {
@@ -86,8 +85,6 @@ export default function PartnerPatientOrdersView() {
   }
 
   const summary = data.patient_summary || {};
-  const prescriptions = Array.isArray(data.active_prescriptions) ? data.active_prescriptions : [];
-  const labRequests = Array.isArray(data.lab_requests) ? data.lab_requests : [];
 
   return (
     <div className="space-y-6 pb-8">
@@ -116,12 +113,7 @@ export default function PartnerPatientOrdersView() {
             {summary.name} <span className="text-[#4865ff] font-mono text-lg">({summary.public_id})</span>
           </h1>
           <p className="text-xs text-[#747679] mt-1">
-            Allergies:{' '}
-            <strong className="text-[#ff643b]">
-              {Array.isArray(summary.allergies) && summary.allergies.length > 0
-                ? summary.allergies.join(', ')
-                : 'None documented'}
-            </strong>
+            Preferred Languages: {(summary.preferred_languages || ['English']).join(', ')}
           </p>
         </div>
         {partnerProfile && (
@@ -149,126 +141,14 @@ export default function PartnerPatientOrdersView() {
         </div>
       )}
 
-      {/* Active Prescriptions */}
-      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
-        <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-          <Pill className="w-4 h-4 text-[#0a3922]" />
-          <h2 className="font-serif text-xl text-[#080331]">
-            Electronic Prescriptions ({prescriptions.length})
-          </h2>
-        </div>
-
-        {prescriptions.length === 0 ? (
-          <p className="text-xs text-[#747679]">No electronic prescriptions found for this patient.</p>
-        ) : (
-          prescriptions.map((rx: any) => (
-            <div
-              key={rx.prescription_id}
-              className="p-5 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="font-mono text-xs font-bold text-[#080331] bg-white px-2.5 py-1 rounded border border-[#efeeeb]">
-                    {rx.prescription_id}
-                  </span>
-                  <p className="text-xs text-[#080331] mt-1.5">
-                    Prescriber: <strong>{rx.prescribing_doctor?.name}</strong> (MDCN:{' '}
-                    {rx.prescribing_doctor?.mdcn_license})
-                  </p>
-                </div>
-                <span
-                  className={`text-xs font-semibold px-3 py-1 rounded-full ${
-                    rx.is_fulfilled
-                      ? 'bg-[#e1f4df] text-[#0f3e17]'
-                      : 'bg-[#ebf0f8] text-[#4865ff]'
-                  }`}
-                >
-                  {rx.is_fulfilled ? 'DISPENSED' : 'PENDING FULFILLMENT'}
-                </span>
-              </div>
-
-              <div className="border border-[#efeeeb] rounded-xl overflow-hidden bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f8f3eb] text-[#080331] font-semibold">
-                    <tr>
-                      <th className="p-2.5">Medication</th>
-                      <th className="p-2.5">Dosage</th>
-                      <th className="p-2.5">Frequency</th>
-                      <th className="p-2.5">Duration</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#efeeeb]">
-                    {(Array.isArray(rx.items) ? rx.items : []).map((item: any, idx: number) => (
-                      <tr key={idx}>
-                        <td className="p-2.5 font-medium">{item.drug_name || item.name}</td>
-                        <td className="p-2.5">{item.dosage}</td>
-                        <td className="p-2.5">{item.frequency}</td>
-                        <td className="p-2.5">{item.duration}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  disabled={rx.is_fulfilled || dispensingId === rx.prescription_id}
-                  onClick={() => handleFulfill(rx.prescription_id)}
-                  className={`px-6 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 transition ${
-                    rx.is_fulfilled
-                      ? 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
-                      : 'bg-[#0a3922] text-white hover:bg-[#0f3e17]'
-                  }`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>
-                    {rx.is_fulfilled
-                      ? 'Dispensed (Locked)'
-                      : dispensingId === rx.prescription_id
-                      ? 'Updating...'
-                      : 'Mark as Fulfilled / Dispensed'}
-                  </span>
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Diagnostic Lab Requests */}
-      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
-        <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-[#0f3e17]" />
-          <h2 className="font-serif text-xl text-[#080331]">
-            Diagnostic Lab Requests &amp; Referrals ({labRequests.length})
-          </h2>
-        </div>
-        {labRequests.length === 0 ? (
-          <p className="text-xs text-[#747679]">No active diagnostic lab requisitions for this patient.</p>
-        ) : (
-          labRequests.map((lab: any, idx: number) => (
-            <div
-              key={`${lab.consultation_id}-${idx}`}
-              className="p-4 rounded-lg bg-[#f8f3eb] border border-neutral-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-            >
-              <div>
-                <strong className="text-[#080331] block">
-                  Encounter #{String(lab.consultation_id || '').slice(0, 8).toUpperCase()}
-                </strong>
-                <span className="text-[#747679]">
-                  {typeof lab.requests === 'string'
-                    ? lab.requests
-                    : lab.requests?.tests || JSON.stringify(lab.requests)}
-                </span>
-              </div>
-              <span className="font-semibold text-[#4865ff] bg-white px-3 py-1 rounded-full border border-neutral-200 self-start">
-                AUTHORIZED
-              </span>
-            </div>
-          ))
-        )}
-      </div>
+      <PartnerPatientRecordView
+        result={data}
+        onFulfillPrescription={handleFulfill}
+        fulfillingRxId={dispensingId}
+        onResultUploaded={() => {
+          void queryClient.invalidateQueries({ queryKey: ['partner', 'lookup', patientId] });
+        }}
+      />
     </div>
   );
 }

@@ -54,7 +54,7 @@ async function bootstrap() {
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Triage-Clearance-Token'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Triage-Clearance-Token', 'x-device-id'],
   });
 
   // Global validation pipe

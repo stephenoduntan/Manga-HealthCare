@@ -10,12 +10,10 @@ import {
   ExternalLink,
   Laptop,
   LifeBuoy,
-  LogOut,
   Mail,
   Moon,
   Send,
   ShieldAlert,
-  Smartphone,
   Sun,
   Trash2,
   UserCheck,
@@ -26,15 +24,13 @@ import {
   logoutAuthorizedSession,
 } from '@/lib/api-client';
 import { usePortalPreferences } from '@/components/AppProviders';
+import { DeviceManagementPanel } from '@/components/DeviceManagementPanel';
 import {
   submitPortalSupportTicket,
   useConfirmDeleteAccount,
   useDeactivateAccount,
   useMySupportTickets,
-  usePatientSessions,
   useRequestDeleteOtp,
-  useRevokeOtherSessions,
-  useRevokeSpecificSession,
   useUpdateUserPreferences,
   useUserPreferences,
 } from '@/hooks/use-portal-queries';
@@ -82,14 +78,6 @@ export default function PartnerSettingsPage() {
   const { data: remotePrefs, isLoading: prefsLoading } = useUserPreferences(true);
   const updatePrefsMutation = useUpdateUserPreferences();
   const [notifPrefs, setNotifPrefs] = useState<PartnerNotificationPrefsState>(DEFAULT_PREFS);
-
-  // Devices & Sessions
-  const { data: sessionsData, isLoading: sessionsLoading } = usePatientSessions(
-    activeSection === 'devices',
-  );
-  const revokeOtherMutation = useRevokeOtherSessions();
-  const revokeSpecificMutation = useRevokeSpecificSession();
-  const [revokingDeviceId, setRevokingDeviceId] = useState<string | null>(null);
 
   // Support Tickets
   const {
@@ -140,41 +128,6 @@ export default function PartnerSettingsPage() {
         type: 'error',
         message: err?.message || 'Unable to save notification preferences.',
       });
-    }
-  };
-
-  const handleRevokeOthers = async () => {
-    setFeedback(null);
-    try {
-      const res: any = await revokeOtherMutation.mutateAsync();
-      setFeedback({
-        type: 'success',
-        message: res?.message || 'All other device sessions signed out.',
-      });
-    } catch (err: any) {
-      setFeedback({
-        type: 'error',
-        message: err?.message || 'Failed to revoke other sessions.',
-      });
-    }
-  };
-
-  const handleRevokeDevice = async (sessionId: string) => {
-    setFeedback(null);
-    setRevokingDeviceId(sessionId);
-    try {
-      const res: any = await revokeSpecificMutation.mutateAsync(sessionId);
-      setFeedback({
-        type: 'success',
-        message: res?.message || 'Selected device signed out successfully.',
-      });
-    } catch (err: any) {
-      setFeedback({
-        type: 'error',
-        message: err?.message || 'Unable to sign out selected device.',
-      });
-    } finally {
-      setRevokingDeviceId(null);
     }
   };
 
@@ -493,113 +446,14 @@ export default function PartnerSettingsPage() {
           )}
 
           {/* 3. Device Management */}
-          {activeSection === 'devices' &&
-            (() => {
-              const deviceSessions: any[] =
-                Array.isArray(sessionsData?.sessions) && sessionsData.sessions.length > 0
-                  ? sessionsData.sessions
-                  : sessionsData?.current_session
-                  ? [sessionsData.current_session]
-                  : [];
-              const otherDevicesCount = deviceSessions.filter((d) => !d.is_current).length;
-
-              return (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h2 className="font-serif text-2xl text-[#080331]">Device Management</h2>
-                      <p className="text-xs text-[#747679] mt-1">
-                        Review all terminals currently signed in to your facility account. You can sign out any remote device below; your active counter device remains signed in while in use.
-                      </p>
-                    </div>
-
-                    {otherDevicesCount > 0 && (
-                      <button
-                        type="button"
-                        disabled={revokeOtherMutation.isPending}
-                        onClick={handleRevokeOthers}
-                        className="px-4 py-2 rounded-full bg-[#ffede8] border border-[#ff643b]/35 text-xs font-semibold text-[#c93b18] hover:bg-[#ff643b] hover:text-white transition disabled:opacity-50"
-                      >
-                        {revokeOtherMutation.isPending
-                          ? 'Signing out others...'
-                          : 'Sign Out All Other Devices'}
-                      </button>
-                    )}
-                  </div>
-
-                  {sessionsLoading ? (
-                    <p className="text-xs text-[#747679]">Checking active device sessions...</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {deviceSessions.map((dev: any) => {
-                        const isMobile = /android|ios|iphone|ipad|mobile/i.test(
-                          `${dev.os || ''} ${dev.device_label || ''}`,
-                        );
-                        const DeviceIcon = isMobile ? Smartphone : Laptop;
-                        return (
-                          <div
-                            key={dev.id || dev.device_label}
-                            className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
-                              dev.is_current
-                                ? 'bg-[#e1f4df]/45 border-[#b1dbb8]'
-                                : 'bg-[#f8f3eb]/45 border-[#efeeeb]'
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                                  dev.is_current
-                                    ? 'bg-[#0a3922] text-white'
-                                    : 'bg-white border border-neutral-200 text-[#080331]'
-                                }`}
-                              >
-                                <DeviceIcon className="w-5 h-5" />
-                              </div>
-                              <div className="text-xs">
-                                <strong className="text-[#080331] block">
-                                  {dev.device_label || 'Web Browser Session'}
-                                </strong>
-                                <span
-                                  className={dev.is_current ? 'text-[#0f3e17]' : 'text-[#747679]'}
-                                >
-                                  {dev.is_current
-                                    ? `Signed in as ${sessionUser?.name || 'Partner'} (${sessionUser?.public_id || 'PRT'})`
-                                    : `Last active ${
-                                        dev.last_active_at
-                                          ? new Date(dev.last_active_at).toLocaleString()
-                                          : 'Recently'
-                                      }`}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              {dev.is_current ? (
-                                <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#e1f4df] text-[#0f3e17] border border-[#b1dbb8]">
-                                  Current Active Device
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={revokingDeviceId === dev.id}
-                                  onClick={() => handleRevokeDevice(dev.id)}
-                                  className="px-3.5 py-1.5 rounded-full bg-white border border-[#ff643b]/40 text-xs font-semibold text-[#c93b18] inline-flex items-center gap-1.5 hover:bg-[#ffede8] disabled:opacity-50"
-                                >
-                                  <LogOut className="w-3.5 h-3.5" />
-                                  <span>
-                                    {revokingDeviceId === dev.id ? 'Signing out...' : 'Sign Out Device'}
-                                  </span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
+          {activeSection === 'devices' && (
+            <DeviceManagementPanel
+              sessionUser={sessionUser}
+              fallbackRoleCode="PRT"
+              loginPath="/partner/auth"
+              onFeedback={setFeedback}
+            />
+          )}
 
           {/* 4. Support & Tickets */}
           {activeSection === 'support' && (

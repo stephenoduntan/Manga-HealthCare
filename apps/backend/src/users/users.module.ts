@@ -19,6 +19,7 @@ import {
 import { Role } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.module';
+import { parseDeviceSessionMetadata } from '../common/utils/device.util';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
@@ -414,33 +415,9 @@ export class UsersService {
     }
   }
 
-  private parseUserAgent(ua: string) {
-    const clean = ua || 'Web Browser';
-    let browser = 'Browser';
-    if (clean.includes('Edg/')) browser = 'Microsoft Edge';
-    else if (clean.includes('Chrome/') && !clean.includes('Chromium')) browser = 'Google Chrome';
-    else if (clean.includes('Firefox/')) browser = 'Mozilla Firefox';
-    else if (clean.includes('Safari/') && !clean.includes('Chrome/')) browser = 'Apple Safari';
-
-    let os = 'Desktop Device';
-    if (/iPhone|iPad|iPod/i.test(clean)) os = 'iOS';
-    else if (/Android/i.test(clean)) os = 'Android';
-    else if (/Windows/i.test(clean)) os = 'Windows';
-    else if (/Mac OS X|Macintosh/i.test(clean)) os = 'macOS';
-    else if (/Linux/i.test(clean)) os = 'Linux';
-
-    return { label: `${browser} on ${os}`, browser, os, raw: clean };
-  }
-
   async getDeviceSessions(userId: string, userAgent = '', deviceId = '') {
-    const current = this.parseUserAgent(userAgent);
-    const activeDeviceId =
-      deviceId?.trim() ||
-      `ua-${crypto
-        .createHash('sha1')
-        .update(`${userId}:${current.label}`)
-        .digest('hex')
-        .slice(0, 12)}`;
+    const current = parseDeviceSessionMetadata(userAgent, deviceId);
+    const activeDeviceId = current.id;
     const nowIso = new Date().toISOString();
 
     let lastRevokedAllAt: string | null = this.memoryRevokedOtherAt.get(userId) || null;
@@ -464,7 +441,7 @@ export class UsersService {
     }
     userMemMap.set(activeDeviceId, {
       id: activeDeviceId,
-      device_label: current.label,
+      device_label: current.device_label,
       browser: current.browser,
       os: current.os,
       last_active_at: nowIso,
@@ -480,7 +457,7 @@ export class UsersService {
             action: 'USER_DEVICE_SESSION_ACTIVE',
             target_record: JSON.stringify({
               id: activeDeviceId,
-              device_label: current.label,
+              device_label: current.device_label,
               browser: current.browser,
               os: current.os,
               last_active_at: nowIso,
@@ -557,7 +534,7 @@ export class UsersService {
     if (!devicesMap.has(activeDeviceId)) {
       devicesMap.set(activeDeviceId, {
         id: activeDeviceId,
-        device_label: current.label,
+        device_label: current.device_label,
         browser: current.browser,
         os: current.os,
         last_active_at: nowIso,
@@ -566,7 +543,7 @@ export class UsersService {
 
     const fallbackCurrentSession = {
       id: activeDeviceId,
-      device_label: current.label,
+      device_label: current.device_label,
       browser: current.browser,
       os: current.os,
       last_active_at: nowIso,

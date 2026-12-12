@@ -48,7 +48,15 @@ export function getApiBaseUrl(): string {
 export function formatEditablePhone(phone?: string | null): string {
   if (!phone) return '';
   const trimmed = phone.trim();
-  if (!trimmed || trimmed.startsWith('UNSET:') || /^\+234[0-6]\d{9}$/.test(trimmed)) {
+  if (!trimmed || trimmed.startsWith('UNSET:')) {
+    return '';
+  }
+  if (
+    trimmed.startsWith('+234') &&
+    trimmed.length === 14 &&
+    trimmed !== '+2348000000001' &&
+    !/^\+234(70|80|81|90|91)\d{8}$/.test(trimmed)
+  ) {
     return '';
   }
   return trimmed;
@@ -117,6 +125,24 @@ function extractErrorMessage(data: any, status: number): string {
   return `Request failed with status ${status}.`;
 }
 
+function getWebClientDeviceId(): string {
+  if (typeof window === 'undefined') return 'server-ssr';
+  try {
+    const key = 'manga_device_id_v1';
+    let existing = window.localStorage.getItem(key);
+    if (!existing) {
+      existing =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(key, existing);
+    }
+    return existing;
+  } catch {
+    return 'browser-session';
+  }
+}
+
 export async function authorizedApiFetch<T = any>(
   path: string,
   init: RequestInit = {},
@@ -124,6 +150,7 @@ export async function authorizedApiFetch<T = any>(
   const session = getAuthSession();
   const buildHeaders = (token?: string): HeadersInit => ({
     ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+    'x-device-id': getWebClientDeviceId(),
     ...(init.headers || {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   });

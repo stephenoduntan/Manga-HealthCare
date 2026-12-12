@@ -22,6 +22,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Role, VerificationStatus } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { sanitizeEditablePhone } from '../common/utils/phone.util';
 import { BookingsModule } from '../bookings/bookings.module';
 import { BookingsService } from '../bookings/bookings.service';
 import { QueueService } from '../bookings/queue.service';
@@ -80,12 +81,7 @@ export class DoctorsService {
       });
       if (user) {
         const sched = (user.doctor_profile?.availability_schedule as any) || null;
-        const cleanPhone =
-          !user.phone ||
-          user.phone.startsWith('UNSET:') ||
-          /^\+234[0-6]\d{9}$/.test(user.phone.trim())
-            ? ''
-            : user.phone;
+        const cleanPhone = sanitizeEditablePhone(user.phone);
         return {
           id: user.id,
           public_id: user.public_id,
@@ -399,10 +395,13 @@ export class DoctorsService {
             : prevSched.payout_account,
         };
 
+        const isVerifiedDoctor = existing.verification_status === VerificationStatus.VERIFIED;
         await this.prisma.doctorProfile.update({
           where: { user_id: userId },
           data: {
-            ...(body.specialty?.trim() ? { specialty: body.specialty.trim() } : {}),
+            ...(!isVerifiedDoctor && body.specialty?.trim()
+              ? { specialty: body.specialty.trim() }
+              : {}),
             ...(body.medical_degree_details?.trim()
               ? { medical_degree_details: body.medical_degree_details.trim() }
               : {}),

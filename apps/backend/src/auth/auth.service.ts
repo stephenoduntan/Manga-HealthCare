@@ -18,6 +18,8 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { RedisService } from '../common/redis/redis.service';
 import { NotificationsService } from '../notifications/notifications.module';
 import { generatePublicId } from '../common/utils/public-id.util';
+import { sanitizeEditablePhone } from '../common/utils/phone.util';
+import { parseDeviceSessionMetadata } from '../common/utils/device.util';
 import { RequestOtpDto } from './dto/request-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { ConsentDto } from './dto/consent.dto';
@@ -495,7 +497,10 @@ export class AuthService implements OnModuleInit {
   /**
    * Verify OTP & Login/Register user
    */
-  async verifyOtp(dto: VerifyOtpDto) {
+  async verifyOtp(
+    dto: VerifyOtpDto,
+    clientMeta?: { userAgent?: string; deviceId?: string },
+  ) {
     const rawIdentifier = this.normalizePhoneOrId(dto.identifier || '');
     const otpValue = (dto.otp || '').trim();
     if (!rawIdentifier) {
@@ -737,12 +742,7 @@ export class AuthService implements OnModuleInit {
     const effectiveVerificationStatus =
       user.doctor_profile?.verification_status ?? user.partner_profile?.verification_status;
 
-    const sanitizedPhone =
-      !user.phone ||
-      user.phone.startsWith('UNSET:') ||
-      /^\+234[0-6]\d{9}$/.test(user.phone.trim())
-        ? ''
-        : user.phone;
+    const sanitizedPhone = sanitizeEditablePhone(user.phone);
 
     const payload = {
       sub: user.id,
@@ -773,6 +773,25 @@ export class AuthService implements OnModuleInit {
       JSON.stringify({ user_id: user.id, payload }),
       30 * 24 * 60 * 60,
     );
+
+    if (this.prisma.isConnected) {
+      const devMeta = parseDeviceSessionMetadata(clientMeta?.userAgent, clientMeta?.deviceId);
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: user.id,
+            action: 'USER_DEVICE_SESSION_ACTIVE',
+            target_record: JSON.stringify({
+              id: devMeta.id,
+              device_label: devMeta.device_label,
+              browser: devMeta.browser,
+              os: devMeta.os,
+              last_active_at: new Date().toISOString(),
+            }),
+          },
+        })
+        .catch(() => undefined);
+    }
 
     const nextRoute = this.resolveNextRoute(user, isNewlyRegistered);
 

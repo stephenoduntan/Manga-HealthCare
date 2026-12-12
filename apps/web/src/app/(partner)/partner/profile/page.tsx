@@ -402,17 +402,29 @@ export default function PartnerProfilePage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#080331] mb-1">Facility Type</label>
+                    <label className="block font-semibold text-[#080331] mb-1">
+                      Facility Type {verStatus === 'VERIFIED' ? '(Verified Lock)' : ''}
+                    </label>
                     <select
                       value={facilityType}
+                      disabled={verStatus === 'VERIFIED'}
                       onChange={(e) => setFacilityType(e.target.value)}
-                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white"
+                      className={`w-full border rounded-xl px-3.5 py-2.5 ${
+                        verStatus === 'VERIFIED'
+                          ? 'border-[#efeeeb] bg-neutral-100 text-[#747679] cursor-not-allowed'
+                          : 'border-neutral-200 bg-white'
+                      }`}
                     >
                       <option value="PHARMACY">Retail / Community Pharmacy</option>
                       <option value="LABORATORY">Diagnostic Laboratory</option>
                       <option value="DIAGNOSTIC_CENTER">Radiology / Diagnostic Center</option>
                       <option value="HOSPITAL">Referral Hospital / Clinic</option>
                     </select>
+                    <span className="text-[10px] text-[#747679] block mt-1">
+                      {verStatus === 'VERIFIED'
+                        ? 'Locked once verified. Contact Admin Ops if your facility classification changes.'
+                        : 'Editable only while verification status is Pending or Rejected.'}
+                    </span>
                   </div>
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">Contact Person</label>
