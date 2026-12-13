@@ -412,7 +412,7 @@ export function EmergencyTriageHaltModal({
           </button>
 
           <Link
-            href="/patient/home"
+            href="/home"
             className="px-5 py-2.5 rounded-full bg-[#080331] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition"
           >
             <ShieldAlert className="w-3.5 h-3.5" />

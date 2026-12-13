@@ -1,5 +1,4 @@
 import React from 'react';
-import Link from 'next/link';
 import {
   ShieldAlert,
   Video,
@@ -11,7 +10,7 @@ import {
   QrCode,
 } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function PatientFeaturesPage() {
   const features = [
@@ -95,12 +94,12 @@ export default function PatientFeaturesPage() {
               Access the full experience on app.mangahealthcare.com or install our unified iOS and Android React Native mobile app with native push notifications and camera uploads.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
-              <Link
-                href={getPortalUrl('patient', '/auth')}
+              <PortalLink
+                portal="patient" path={'/auth'}
                 className="bg-[#ff643b] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5"
               >
                 Launch Web App <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+              </PortalLink>
               <span className="border border-white/25 px-5 py-3 rounded-full text-xs font-medium text-neutral-200">
                 iOS App Store &amp; Google Play (Beta)
               </span>

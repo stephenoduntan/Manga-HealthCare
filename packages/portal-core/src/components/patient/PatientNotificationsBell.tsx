@@ -94,7 +94,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
             r.doctor_name ? ` with ${r.doctor_name}` : ''
           }.`,
         timestamp: r.due_at || r.created_at || new Date().toISOString(),
-        href: '/patient/book',
+        href: '/book',
         ctaLabel: 'Book Follow-Up',
       });
     }
@@ -111,7 +111,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
           ? `Session with ${b.doctor.name} (${b.doctor.public_id})`
           : 'You are in the Instant Consultation Lobby Queue.',
         timestamp: b.slot?.start_time || b.created_at || new Date().toISOString(),
-        href: `/patient/consultation/${encodeURIComponent(b.consultation?.id || b.id)}`,
+        href: `/consultation/${encodeURIComponent(b.consultation?.id || b.id)}`,
         ctaLabel: 'Open Room',
       });
     }
@@ -264,7 +264,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
           <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between text-[11px]">
             <span className="text-[var(--ink-body-gray)]">{items.length} item(s)</span>
             <Link
-              href="/patient/settings"
+              href="/settings"
               onClick={() => setOpen(false)}
               className="font-semibold text-[#0a3922] hover:underline"
             >

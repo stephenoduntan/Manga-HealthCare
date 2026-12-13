@@ -1,15 +1,24 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Scale, Clock, ShieldCheck } from 'lucide-react';
 import { MarketingPageShell } from './EcosystemChrome';
 import { LEGAL_DOCS, LegalSectionDoc } from './ecosystemData';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { getPortalOrigin, resolvePortalHref } from '@manga/portal-core/lib/domains';
 
 export function LegalSheet({ doc }: { doc: LegalSectionDoc }) {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  let legalHost = 'legal.mangahealthcare.com';
+  try {
+    legalHost = new URL(getPortalOrigin('legal', mounted)).host;
+  } catch {
+    // fallback
+  }
   const navItems: Array<{ slug: LegalSectionDoc['slug']; label: string }> = [
     { slug: 'terms', label: 'Terms of Service' },
     { slug: 'ndpr-privacy', label: 'NDPR Data & Privacy Policy' },
@@ -25,20 +34,20 @@ export function LegalSheet({ doc }: { doc: LegalSectionDoc }) {
         <aside className="lg:col-span-4 lg:sticky lg:top-28 bg-white rounded-3xl p-6 border border-[#efeeeb] shadow-xs space-y-5">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0f3e17]">
             <Scale className="w-4 h-4" />
-            <span>legal.mangahealthcare.com</span>
+            <span>{legalHost}</span>
           </div>
 
           <nav className="space-y-1.5 text-xs">
             <Link
-              href={getPortalUrl('legal', '/')}
+              href="/"
               className={`block px-3.5 py-2.5 rounded-xl font-medium transition ${
-                pathname === '/legal' ? 'bg-[#0a3922] text-white' : 'text-[#747679] hover:bg-[#f8f3eb]'
+                pathname === '/' ? 'bg-[#0a3922] text-white' : 'text-[#747679] hover:bg-[#f8f3eb]'
               }`}
             >
               Regulatory Overview
             </Link>
             {navItems.map((item) => {
-              const targetHref = getPortalUrl('legal', `/${item.slug}`);
+              const targetHref = `/${item.slug}`;
               const active = pathname?.includes(item.slug);
               return (
                 <Link
@@ -89,7 +98,7 @@ export function LegalSheet({ doc }: { doc: LegalSectionDoc }) {
 
           <div className="pt-6 border-t border-[#efeeeb] flex flex-wrap items-center justify-between gap-4 text-xs text-[#747679]">
             <span>Document Identifier: {LEGAL_DOCS[doc.slug].slug.toUpperCase()}-{doc.version}</span>
-            <Link href={getPortalUrl('help', '/contact')} className="text-[#4865ff] font-semibold hover:underline">
+            <Link href={resolvePortalHref('help', '/contact', 'legal', mounted)} className="text-[#4865ff] font-semibold hover:underline">
               Contact Data Protection Officer →
             </Link>
           </div>

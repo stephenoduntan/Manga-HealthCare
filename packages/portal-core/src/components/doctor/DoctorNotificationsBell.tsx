@@ -92,7 +92,7 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
           ? 'Your credentials have been submitted and are under Admin clinical review.'
           : 'Complete all onboarding sections (MDCN, Schedule, Payout & Consent) to submit for Admin vetting.',
         timestamp: doctorProfile?.doctor_profile?.updated_at || new Date().toISOString(),
-        href: '/doctor/onboarding',
+        href: '/onboarding',
         ctaLabel: 'Open Onboarding Setup',
       });
     } else if (verStatus === 'REJECTED') {
@@ -104,7 +104,7 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
           doctorProfile?.doctor_profile?.rejection_reason ||
           'Operations requested clarification on your credentials. Please update and re-submit.',
         timestamp: new Date().toISOString(),
-        href: '/doctor/onboarding',
+        href: '/onboarding',
         ctaLabel: 'Review Credentials',
       });
     }
@@ -118,7 +118,7 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
             title: `Scheduled / Assigned Patient (${b.status})`,
             message: `${b.patient?.name || 'Patient'} (${b.patient?.public_id || 'PAT'}) • ${b.booking_type}`,
             timestamp: b.slot?.start_time || b.created_at || new Date().toISOString(),
-            href: `/doctor/consultation/${encodeURIComponent(b.consultation?.id || b.id)}`,
+            href: `/consultation/${encodeURIComponent(b.consultation?.id || b.id)}`,
             ctaLabel: 'Open Encounter',
           });
         }
@@ -273,7 +273,7 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
           <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between text-[11px]">
             <span className="text-[var(--ink-body-gray)]">{items.length} item(s)</span>
             <Link
-              href="/doctor/settings"
+              href="/settings"
               onClick={() => setOpen(false)}
               className="font-semibold text-[#0a3922] hover:underline"
             >

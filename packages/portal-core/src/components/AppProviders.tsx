@@ -35,14 +35,8 @@ const LOCATION_STORAGE_KEY = 'manga_portal_location_v1';
 const LAST_ACTIVITY_STORAGE_KEY = 'manga_portal_last_activity_v1';
 const INACTIVITY_TIMEOUT_MS = 45 * 60 * 1000; // 45 minutes
 
-function resolvePortalAuthPath(pathname: string, role?: string): string {
-  if (pathname.startsWith('/doctor') || role === 'DOCTOR' || role === 'THERAPIST' || role === 'LOCUM') {
-    return '/doctor/auth?reason=inactivity';
-  }
-  if (pathname.startsWith('/partner') || role === 'PARTNER') {
-    return '/partner/auth?reason=inactivity';
-  }
-  return '/patient/auth?reason=inactivity';
+function resolvePortalAuthPath(): string {
+  return '/auth?reason=inactivity';
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -130,7 +124,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       }
 
       if (!currentPath.endsWith('/auth')) {
-        window.location.replace(resolvePortalAuthPath(currentPath, role));
+        window.location.replace(resolvePortalAuthPath());
       }
     };
 

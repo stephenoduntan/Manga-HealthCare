@@ -315,13 +315,13 @@ export default function DesignSystemShowcasePage() {
           <div className="space-y-8">
             <StructuredSOAPForm
               patientId="PAT-48291"
-              patientName="Amaka Adeleke"
+              patientName="Amaka Fatima Adeleke"
               onSave={(data) => alert(`Saved SOAP Note:\n${JSON.stringify(data, null, 2)}`)}
             />
 
             <EPrescriptionBuilder
               patientId="PAT-48291"
-              patientName="Amaka Adeleke"
+              patientName="Amaka Fatima Adeleke"
               doctorName="Dr. Precious David-Okoro"
               mdcnNumber="MDCN-78320"
               onGeneratePdf={(items) =>

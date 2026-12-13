@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function NotFoundPage() {
   return (
@@ -21,26 +21,26 @@ export default function NotFoundPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-semibold">
-        <Link
-          href={getPortalUrl('marketing', '/')}
+        <PortalLink
+          portal="marketing" path={'/'}
           className="bg-[#0a3922] text-white px-5 py-3 rounded-full hover:bg-[#0f3e17] transition"
         >
           Patient Website
-        </Link>
-        <Link
-          href={getPortalUrl('doctor', '/')}
+        </PortalLink>
+        <PortalLink
+          portal="doctor" path={'/'}
           className="bg-white text-[#080331] border border-neutral-300 px-5 py-3 rounded-full hover:bg-neutral-50 transition"
         >
           Doctor Portal
-        </Link>
-        <Link
-          href={getPortalUrl('partner', '/')}
+        </PortalLink>
+        <PortalLink
+          portal="partner" path={'/'}
           className="bg-white text-[#080331] border border-neutral-300 px-5 py-3 rounded-full hover:bg-neutral-50 transition"
         >
           Partner Portal
-        </Link>
+        </PortalLink>
         <Link
-          href={getPortalUrl('help', '/')}
+          href={'/'}
           className="bg-white text-[#4865ff] border border-[#4865ff]/30 px-5 py-3 rounded-full hover:bg-[#ebf0f8] transition"
         >
           Help Centre

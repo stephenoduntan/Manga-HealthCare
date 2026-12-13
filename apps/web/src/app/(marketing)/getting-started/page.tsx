@@ -1,8 +1,7 @@
 import React from 'react';
-import Link from 'next/link';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function PatientGettingStartedPage() {
   return (
@@ -61,13 +60,13 @@ export default function PatientGettingStartedPage() {
         </div>
 
         <div className="text-center">
-          <Link
-            href={getPortalUrl('patient', '/auth?mode=signup')}
+          <PortalLink
+            portal="patient" path={'/auth?mode=signup'}
             className="bg-[#ff643b] text-white px-8 py-4 rounded-full text-sm font-semibold uppercase tracking-wider inline-flex items-center gap-2"
           >
             <span>Create Patient Account Now</span>
             <ArrowRight className="w-4 h-4" />
-          </Link>
+          </PortalLink>
         </div>
       </div>
     </MarketingPageShell>

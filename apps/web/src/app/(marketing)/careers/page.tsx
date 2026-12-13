@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Code2, Stethoscope, ArrowRight } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function MarketingCareersPage() {
   return (
@@ -24,7 +24,7 @@ export default function MarketingCareersPage() {
             <p className="text-xs sm:text-sm text-[#747679] leading-relaxed">
               Full-Stack TypeScript (Next.js / NestJS / Prisma), React Native Mobile Engineers, and Clinical Safety Systems Architects.
             </p>
-            <Link href={getPortalUrl('marketing', '/contact')} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4865ff] hover:underline">
+            <Link href={'/contact'} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4865ff] hover:underline">
               Submit Role Inquiry <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -37,9 +37,9 @@ export default function MarketingCareersPage() {
             </p>
             <p className="text-xs text-[#0f3e17] font-medium">
               Are you a practicing doctor or therapist looking to consult?{' '}
-              <Link href={getPortalUrl('doctor', '/getting-started')} className="underline font-semibold">
+              <PortalLink portal="doctor" path={'/getting-started'} className="underline font-semibold">
                 Apply on doctor.mangahealthcare.com →
-              </Link>
+              </PortalLink>
             </p>
           </div>
         </div>

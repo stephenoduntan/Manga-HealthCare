@@ -92,7 +92,7 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
           ? 'Your facility details and license documents have been submitted to Admin Ops for review.'
           : 'Complete all partner onboarding sections (Facility Info, License, Schedule & Consent) to submit for Admin vetting.',
         timestamp: partnerProfile?.partner_profile?.updated_at || new Date().toISOString(),
-        href: '/partner/onboarding',
+        href: '/onboarding',
         ctaLabel: isComplete ? 'Review Submitted Profile' : 'Complete Onboarding',
       });
     } else if (verStatus === 'REJECTED') {
@@ -104,7 +104,7 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
           partnerProfile?.partner_profile?.rejection_reason ||
           'Operations requested clarification on your facility license or details. Please update and re-submit.',
         timestamp: new Date().toISOString(),
-        href: '/partner/onboarding',
+        href: '/onboarding',
         ctaLabel: 'Update Credentials',
       });
     }
@@ -252,7 +252,7 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
           <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between text-[11px]">
             <span className="text-[var(--ink-body-gray)]">{items.length} item(s)</span>
             <Link
-              href="/partner/settings"
+              href="/settings"
               onClick={() => setOpen(false)}
               className="font-semibold text-[#0a3922] hover:underline"
             >

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
 import { authorizedApiFetch, getAuthSession, saveAuthSession } from '@manga/portal-core/lib/api-client';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export interface PatientConsentFormProps {
   agreeLabel?: string;
@@ -118,14 +119,15 @@ export function PatientConsentForm({
           I understand that my personal data may be collected for the purpose of providing services,
           communicating with me, improving service delivery, meeting legal and regulatory
           obligations, and other purposes as described in the{' '}
-          <a
-            href="https://mangahealthcare.com/privacy-policy"
+          <PortalLink
+            portal="legal"
+            path="/ndpr-privacy"
             target="_blank"
             rel="noopener noreferrer"
             className="text-[#4865ff] font-semibold hover:underline"
           >
             Privacy Policy
-          </a>
+          </PortalLink>
           .
         </p>
 

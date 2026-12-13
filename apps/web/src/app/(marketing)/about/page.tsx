@@ -1,8 +1,7 @@
 import React from 'react';
-import Link from 'next/link';
 import { ShieldCheck, Lock, AlertTriangle } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function MarketingAboutPage() {
   return (
@@ -58,12 +57,12 @@ export default function MarketingAboutPage() {
             </p>
           </div>
           <div className="flex flex-col gap-2 shrink-0">
-            <Link href={getPortalUrl('doctor', '/')} className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold text-center">
+            <PortalLink portal="doctor" path={'/'} className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold text-center">
               Join as Clinician →
-            </Link>
-            <Link href={getPortalUrl('partner', '/')} className="bg-white text-[#080331] px-5 py-2.5 rounded-full text-xs font-semibold text-center">
+            </PortalLink>
+            <PortalLink portal="partner" path={'/'} className="bg-white text-[#080331] px-5 py-2.5 rounded-full text-xs font-semibold text-center">
               Partner Pharmacy / Lab →
-            </Link>
+            </PortalLink>
           </div>
         </div>
       </div>

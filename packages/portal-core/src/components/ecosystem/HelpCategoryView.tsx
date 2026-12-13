@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { MarketingPageShell } from './EcosystemChrome';
 import { HELP_ARTICLES, HelpArticle } from './ecosystemData';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
 
 export function HelpCategoryView({
   category,
@@ -24,7 +23,7 @@ export function HelpCategoryView({
     <MarketingPageShell activeSurface="help">
       <div className="max-w-5xl mx-auto px-4 md:px-6 py-10 space-y-10">
         <div>
-          <Link href={getPortalUrl('help', '/')} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#747679] hover:text-[#080331] mb-3">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#747679] hover:text-[#080331] mb-3">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Help Centre
           </Link>
           <h1 className="font-serif text-3xl sm:text-5xl text-[#080331] font-normal">{title}</h1>
@@ -35,7 +34,7 @@ export function HelpCategoryView({
           {articles.map((art) => (
             <Link
               key={art.slug}
-              href={getPortalUrl('help', `/article/${art.slug}`)}
+              href={`/article/${art.slug}`}
               className="bg-white rounded-3xl p-6 border border-[#efeeeb] hover:border-[#0a3922]/40 transition space-y-2 flex flex-col justify-between"
             >
               <div className="space-y-2">

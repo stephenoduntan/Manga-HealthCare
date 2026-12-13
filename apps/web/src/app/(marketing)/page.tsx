@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ShieldCheck,
@@ -18,10 +18,14 @@ import {
 } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
 import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function MarketingPage() {
-  const instantAuthHref = getPortalUrl('patient', '/auth?intent=instant');
-  const scheduleAuthHref = getPortalUrl('patient', '/auth?intent=schedule');
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const instantAuthHref = getPortalUrl('patient', '/auth?intent=instant', mounted);
+  const scheduleAuthHref = getPortalUrl('patient', '/auth?intent=schedule', mounted);
 
   const faqs = [
     {
@@ -169,7 +173,7 @@ export default function MarketingPage() {
             </div>
           </div>
           <Link
-            href={getPortalUrl('marketing', '/features')}
+            href={'/features'}
             className="bg-white text-[#080331] border border-[#ff643b]/30 px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-neutral-50 shrink-0"
           >
             Explore Safety Features →
@@ -232,7 +236,7 @@ export default function MarketingPage() {
             <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal">
               How Manga Healthcare Works
             </h2>
-            <Link href={getPortalUrl('marketing', '/how-it-works')} className="text-xs font-semibold text-[#4865ff] hover:underline">
+            <Link href={'/how-it-works'} className="text-xs font-semibold text-[#4865ff] hover:underline">
               See Detailed Walkthrough →
             </Link>
           </div>
@@ -264,27 +268,27 @@ export default function MarketingPage() {
             <ShieldCheck className="w-6 h-6 text-[#31ce01] shrink-0" />
             <div>
               <strong className="text-[#080331] block">MDCN Verified Doctors</strong>
-              <Link href={getPortalUrl('doctor', '/')} className="text-[#4865ff] hover:underline">
+              <PortalLink portal="doctor" path={'/'} className="text-[#4865ff] hover:underline">
                 View Clinician Portal →
-              </Link>
+              </PortalLink>
             </div>
           </div>
           <div className="bg-white rounded-2xl p-5 border border-[#efeeeb] flex items-center gap-3">
             <Lock className="w-6 h-6 text-[#4865ff] shrink-0" />
             <div>
               <strong className="text-[#080331] block">NDPR Encrypted Records</strong>
-              <Link href={getPortalUrl('legal', '/ndpr-privacy')} className="text-[#4865ff] hover:underline">
+              <PortalLink portal="legal" path={'/ndpr-privacy'} className="text-[#4865ff] hover:underline">
                 Read NDPR Policy →
-              </Link>
+              </PortalLink>
             </div>
           </div>
           <div className="bg-white rounded-2xl p-5 border border-[#efeeeb] flex items-center gap-3">
             <FileText className="w-6 h-6 text-[#0f3e17] shrink-0" />
             <div>
               <strong className="text-[#080331] block">Partner Pharmacy &amp; Lab Network</strong>
-              <Link href={getPortalUrl('partner', '/')} className="text-[#4865ff] hover:underline">
+              <PortalLink portal="partner" path={'/'} className="text-[#4865ff] hover:underline">
                 View Partner Fulfillment →
-              </Link>
+              </PortalLink>
             </div>
           </div>
         </div>

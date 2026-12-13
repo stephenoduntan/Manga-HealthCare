@@ -1,8 +1,7 @@
 import React from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function PatientHowItWorksPage() {
   const steps = [
@@ -10,7 +9,7 @@ export default function PatientHowItWorksPage() {
       num: '01',
       title: 'One-Minute OTP Sign-Up & NDPR Consent',
       desc: 'Sign up via Phone, Email, or Patient ID + 6-digit OTP and review transparent Telemedicine & NDPR consent.',
-      link: { label: 'Read Telemedicine Consent', href: getPortalUrl('legal', '/telemedicine-consent') },
+      link: { label: 'Read Telemedicine Consent', portal: 'legal' as const, path: '/telemedicine-consent' },
     },
     {
       num: '02',
@@ -36,7 +35,7 @@ export default function PatientHowItWorksPage() {
       num: '06',
       title: 'Consult, Rate & Fulfill',
       desc: 'Join Video/Audio/Chat, download your PDF E-Prescription, rate your doctor, and present PAT-XXXX at partner pharmacies/labs.',
-      link: { label: 'View Partner Network', href: getPortalUrl('partner', '/') },
+      link: { label: 'View Partner Network', portal: 'partner' as const, path: '/' },
     },
   ];
 
@@ -68,22 +67,22 @@ export default function PatientHowItWorksPage() {
                 </div>
               </div>
               {s.link && (
-                <Link href={s.link.href} className="text-xs font-semibold text-[#4865ff] hover:underline shrink-0">
+                <PortalLink portal={s.link.portal} path={s.link.path} className="text-xs font-semibold text-[#4865ff] hover:underline shrink-0">
                   {s.link.label} →
-                </Link>
+                </PortalLink>
               )}
             </div>
           ))}
         </div>
 
         <div className="text-center pt-4">
-          <Link
-            href={getPortalUrl('patient', '/auth?intent=instant')}
+          <PortalLink
+            portal="patient" path={'/auth?intent=instant'}
             className="bg-[#ff643b] text-white px-8 py-4 rounded-full text-sm font-semibold uppercase tracking-wider inline-flex items-center gap-2"
           >
             <span>Start Your First Consultation</span>
             <ArrowRight className="w-4 h-4" />
-          </Link>
+          </PortalLink>
         </div>
       </div>
     </MarketingPageShell>

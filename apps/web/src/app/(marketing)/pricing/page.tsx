@@ -1,8 +1,7 @@
 import React from 'react';
-import Link from 'next/link';
 import { CheckCircle2, CreditCard, Building2, Smartphone } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function PatientPricingPage() {
   return (
@@ -32,12 +31,12 @@ export default function PatientPricingPage() {
                 <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> Lab or specialist referral included</li>
               </ul>
             </div>
-            <Link
-              href={getPortalUrl('patient', '/auth?intent=instant')}
+            <PortalLink
+              portal="patient" path={'/auth?intent=instant'}
               className="bg-[#0a3922] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider text-center block"
             >
               Start Consultation
-            </Link>
+            </PortalLink>
           </div>
 
           {/* Card 2: Follow-Up Consultation (Cloud Card) */}
@@ -53,12 +52,12 @@ export default function PatientPricingPage() {
                 <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-[#4865ff] shrink-0 mt-0.5" /> Updated PDF prescription if needed</li>
               </ul>
             </div>
-            <Link
-              href={getPortalUrl('patient', '/auth')}
+            <PortalLink
+              portal="patient" path={'/auth'}
               className="bg-[#4865ff] text-white py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider text-center block"
             >
               Book Follow-Up Review
-            </Link>
+            </PortalLink>
           </div>
 
           {/* Card 3: Scheduled Therapy Session (Sage Mist) */}
@@ -74,12 +73,12 @@ export default function PatientPricingPage() {
                 <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> Strictly confidential NDPR vault</li>
               </ul>
             </div>
-            <Link
-              href={getPortalUrl('patient', '/auth?intent=schedule')}
+            <PortalLink
+              portal="patient" path={'/auth?intent=schedule'}
               className="bg-white text-[#080331] py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider text-center block"
             >
               Reserve Calendar Slot
-            </Link>
+            </PortalLink>
           </div>
         </div>
 

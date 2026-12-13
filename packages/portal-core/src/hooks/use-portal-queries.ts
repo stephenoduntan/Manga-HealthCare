@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authorizedApiFetch, getAuthSession } from '@manga/portal-core/lib/api-client';
+import { normalizePortalRoutePath } from '@manga/portal-core/lib/domains';
 
 export function getOrCreateClientDeviceId(): string {
   if (typeof window === 'undefined') return 'server-ssr';
@@ -263,7 +264,11 @@ export async function runPortalGlobalSearch(query: string) {
     `/api/v1/search?q=${encodeURIComponent(query)}`,
   );
   if (!res.ok || !Array.isArray(res.data?.results)) return [];
-  return res.data.results;
+  return res.data.results.map((hit) =>
+    hit && typeof hit.href === 'string'
+      ? { ...hit, href: normalizePortalRoutePath(hit.href, '/') }
+      : hit,
+  );
 }
 
 export async function submitPortalSupportTicket(payload: {
