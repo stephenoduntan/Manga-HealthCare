@@ -45,14 +45,14 @@ const EXPLICIT_ORIGINS: Record<PortalSurface, string | undefined> = {
 };
 
 const PRODUCTION_DEFAULTS: Record<PortalSurface, string> = {
-  marketing: 'https://mangahealthcare.com',
-  patient: 'https://mangahealthcare.com',
-  doctor: 'https://doctor.mangahealthcare.com',
-  admin: 'https://admin.mangahealthcare.com',
-  partner: 'https://partner.mangahealthcare.com',
-  help: 'https://help.mangahealthcare.com',
-  blog: 'https://blog.mangahealthcare.com',
-  legal: 'https://legal.mangahealthcare.com',
+  marketing: 'https://staging.mangahealthcare.com',
+  patient: 'https://staging.mangahealthcare.com',
+  doctor: 'https://staging-doctor.mangahealthcare.com',
+  admin: 'https://staging-admin.mangahealthcare.com',
+  partner: 'https://staging-partner.mangahealthcare.com',
+  help: 'https://staging-help.mangahealthcare.com',
+  blog: 'https://staging-blog.mangahealthcare.com',
+  legal: 'https://staging-legal.mangahealthcare.com',
 };
 
 const LOCAL_ORIGINS: Record<PortalSurface, string> = {

@@ -13,7 +13,7 @@ export function LegalSheet({ doc }: { doc: LegalSectionDoc }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  let legalHost = 'legal.mangahealthcare.com';
+  let legalHost = 'staging-legal.mangahealthcare.com';
   try {
     legalHost = new URL(getPortalOrigin('legal', mounted)).host;
   } catch {
