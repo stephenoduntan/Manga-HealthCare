@@ -14,7 +14,7 @@ export default function HelpPartnersPage() {
         },
         {
           q: 'What if a patient has forgotten their Patient ID?',
-          a: 'Patients can read their PAT-XXXX identifier from the top header or Profile tab of app.mangahealthcare.com or the Manga mobile app.',
+          a: 'Patients can read their PAT-XXXX identifier from the top header or Profile tab of mangahealthcare.com or the Manga mobile app.',
         },
       ]}
     />

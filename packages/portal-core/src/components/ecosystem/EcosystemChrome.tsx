@@ -51,9 +51,9 @@ export function EcosystemTopBar({ activeSurface }: { activeSurface: EcosystemChr
                 }`}
               >
                 <span>{item.label}</span>
-                {hostHint && (
+                {/* {hostHint && (
                   <span className="hidden md:inline opacity-65 font-mono text-[10px]">({hostHint})</span>
-                )}
+                )} */}
               </Link>
             );
           })}

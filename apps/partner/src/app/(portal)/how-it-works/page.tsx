@@ -4,7 +4,7 @@ import Link from 'next/link';
 export default function PartnerHowItWorksPage() {
   const steps = [
     '1. Facility Onboarding & Verification: Submit PCN or diagnostic facility credentials to activate partner portal logins.',
-    '2. Patient Arrival & ID Presentation: Patient shares their Patient ID (PAT-XXXX) from app.mangahealthcare.com.',
+    '2. Patient Arrival & ID Presentation: Patient shares their Patient ID (PAT-XXXX) from mangahealthcare.com.',
     '3. Secure Portal Retrieval: Staff log into partner.mangahealthcare.com/auth and enter PAT-XXXX to view authorized orders.',
     '4. Dispense, Test, or Consult: Fulfill the order accurately and mark it as Fulfilled / Dispensed.',
   ];

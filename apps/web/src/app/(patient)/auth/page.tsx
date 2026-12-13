@@ -207,7 +207,7 @@ export default function PatientAuthPage() {
     <div className="w-full max-w-xl mx-auto py-4 space-y-6">
       <div className="text-center space-y-2">
         {/* <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
-          app.mangahealthcare.com/auth
+          mangahealthcare.com/auth
         </span> */}
         <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal">
           {flow === 'SIGNUP' ? 'Create your patient account' : 'Patient sign in'}

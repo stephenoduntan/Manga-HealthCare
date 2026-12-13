@@ -91,7 +91,7 @@ export default function PatientFeaturesPage() {
               Take Manga Healthcare wherever you go.
             </h2>
             <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              Access the full experience on app.mangahealthcare.com or install our unified iOS and Android React Native mobile app with native push notifications and camera uploads.
+              Access the full experience on mangahealthcare.com or install our unified iOS and Android React Native mobile app with native push notifications and camera uploads.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
               <PortalLink
@@ -107,7 +107,7 @@ export default function PatientFeaturesPage() {
           </div>
           <div className="bg-white text-[#080331] p-5 rounded-3xl text-center space-y-2 shrink-0 self-start md:self-auto">
             <QrCode className="w-20 h-20 mx-auto text-[#0a3922]" />
-            <span className="text-[10px] font-mono font-bold block">app.mangahealthcare.com</span>
+            <span className="text-[10px] font-mono font-bold block">mangahealthcare.com</span>
           </div>
         </div>
       </div>

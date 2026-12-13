@@ -185,7 +185,7 @@ export const LEGAL_DOCS: Record<LegalSectionDoc['slug'], LegalSectionDoc> = {
       },
       {
         heading: '2. Role Isolation & Account Authentication',
-        body: 'Each user role operates on dedicated portals (app.mangahealthcare.com, doctor.mangahealthcare.com, partner.mangahealthcare.com, and admin.mangahealthcare.com) authenticated via time-sensitive OTP verification.',
+        body: 'Each user role operates on dedicated portals (mangahealthcare.com, doctor.mangahealthcare.com, partner.mangahealthcare.com, and admin.mangahealthcare.com) authenticated via time-sensitive OTP verification.',
       },
       {
         heading: '3. Consultation Fees & Refund Policy',

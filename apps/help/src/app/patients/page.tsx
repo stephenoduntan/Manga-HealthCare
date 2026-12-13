@@ -14,7 +14,7 @@ export default function HelpPatientsPage() {
         },
         {
           q: 'Can I switch from Video to Audio or Chat if my network drops?',
-          a: 'Yes. Inside app.mangahealthcare.com/consultation, tap the Video or Chat toggle anytime without losing session notes or uploaded clinical photos.',
+          a: 'Yes. Inside mangahealthcare.com/consultation, tap the Video or Chat toggle anytime without losing session notes or uploaded clinical photos.',
         },
       ]}
     />

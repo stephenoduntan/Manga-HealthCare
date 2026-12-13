@@ -324,7 +324,7 @@ export default function MarketingPage() {
               href={instantAuthHref}
               className="bg-[#ff643b] text-white px-8 py-4 rounded-full text-sm font-semibold uppercase tracking-wider hover:brightness-110 transition inline-flex items-center gap-2"
             >
-              <span>Enter Patient Portal (app.mangahealthcare.com)</span>
+              <span>Enter Patient Portal</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
