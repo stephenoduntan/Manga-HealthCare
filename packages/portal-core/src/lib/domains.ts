@@ -22,7 +22,7 @@ export type PortalSurface =
 
 const SUBDOMAIN_LABELS: Record<PortalSurface, string> = {
   marketing: '',
-  patient: 'app',
+  patient: '',
   doctor: 'doctor',
   admin: 'admin',
   partner: 'partner',
@@ -35,7 +35,7 @@ const KNOWN_PORTAL_PREFIXES = ['www.', 'app.', 'doctor.', 'partner.', 'admin.', 
 
 const EXPLICIT_ORIGINS: Record<PortalSurface, string | undefined> = {
   marketing: process.env.NEXT_PUBLIC_MARKETING_ORIGIN,
-  patient: process.env.NEXT_PUBLIC_PATIENT_ORIGIN,
+  patient: process.env.NEXT_PUBLIC_PATIENT_ORIGIN || process.env.NEXT_PUBLIC_MARKETING_ORIGIN,
   doctor: process.env.NEXT_PUBLIC_DOCTOR_ORIGIN,
   admin: process.env.NEXT_PUBLIC_ADMIN_ORIGIN,
   partner: process.env.NEXT_PUBLIC_PARTNER_ORIGIN,
@@ -46,7 +46,7 @@ const EXPLICIT_ORIGINS: Record<PortalSurface, string | undefined> = {
 
 const PRODUCTION_DEFAULTS: Record<PortalSurface, string> = {
   marketing: 'https://mangahealthcare.com',
-  patient: 'https://app.mangahealthcare.com',
+  patient: 'https://mangahealthcare.com',
   doctor: 'https://doctor.mangahealthcare.com',
   admin: 'https://admin.mangahealthcare.com',
   partner: 'https://partner.mangahealthcare.com',
@@ -57,7 +57,7 @@ const PRODUCTION_DEFAULTS: Record<PortalSurface, string> = {
 
 const LOCAL_ORIGINS: Record<PortalSurface, string> = {
   marketing: 'http://localhost:3000',
-  patient: 'http://localhost:3003',
+  patient: 'http://localhost:3000',
   doctor: 'http://localhost:3004',
   admin: 'http://localhost:3001',
   partner: 'http://localhost:3005',
@@ -150,7 +150,11 @@ export function resolvePortalHref(
   useRuntimeHost = true,
 ): string {
   const normalizedSub = normalizePortalRoutePath(subPath, '/');
-  if (currentSurface && portal === currentSurface) {
+  const isSameHostGroup =
+    Boolean(currentSurface && portal === currentSurface) ||
+    ((currentSurface === 'marketing' || currentSurface === 'patient') &&
+      (portal === 'marketing' || portal === 'patient'));
+  if (isSameHostGroup) {
     return normalizedSub;
   }
   return getPortalUrl(portal, normalizedSub, useRuntimeHost);

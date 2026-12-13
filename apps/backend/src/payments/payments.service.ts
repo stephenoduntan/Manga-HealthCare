@@ -212,6 +212,7 @@ export class PaymentsService {
       provider === PaymentProvider.PAYSTACK
         ? `https://checkout.paystack.com/${reference}`
         : `https://checkout.flutterwave.com/v3/hosted/pay/${reference}`;
+    let isLiveCheckout = false;
 
     if (provider === PaymentProvider.PAYSTACK && this.paystackAdapter) {
       const normalizedChannel =
@@ -229,6 +230,7 @@ export class PaymentsService {
         metadata: { booking_id: dto.booking_id, is_followup: dto.is_followup ?? feeSplit.is_followup },
       });
       checkoutUrl = psInit.authorization_url;
+      isLiveCheckout = Boolean(psInit.live);
     } else if (provider === PaymentProvider.FLUTTERWAVE && this.flutterwaveAdapter) {
       const flwOption =
         dto.channel === 'TRANSFER' || dto.channel === 'BANK_TRANSFER'
@@ -245,17 +247,20 @@ export class PaymentsService {
         paymentOptions: dto.channel ? flwOption : 'card,banktransfer,ussd',
       });
       checkoutUrl = flwInit.link;
+      isLiveCheckout = Boolean(flwInit.live);
     }
 
     this.logger.log(
-      `[PAYMENT INIT] Provider: ${provider} | Ref: ${reference} | Amount: ₦${feeSplit.total_amount} (Doctor: ₦${feeSplit.doctor_accrued_fee}, Platform: ₦${feeSplit.platform_commission})`,
+      `[PAYMENT INIT] Provider: ${provider} | Ref: ${reference} | Amount: ₦${feeSplit.total_amount} (Doctor: ₦${feeSplit.doctor_accrued_fee}, Platform: ₦${feeSplit.platform_commission}) | Live: ${isLiveCheckout}`,
     );
 
     return {
       success: true,
       provider,
       reference,
+      live: isLiveCheckout,
       checkout_url: checkoutUrl,
+      authorization_url: checkoutUrl,
       amount_naira: feeSplit.total_amount,
       breakdown: {
         is_followup: feeSplit.is_followup,
@@ -282,6 +287,35 @@ export class PaymentsService {
         });
 
         if (payment) {
+          if (payment.status === PaymentRecordStatus.SUCCESS) {
+            return {
+              success: true,
+              verified: true,
+              status: PaymentRecordStatus.SUCCESS,
+              payment,
+              booking_status: payment.booking?.status,
+              message: 'Payment already verified.',
+            };
+          }
+
+          if (
+            payment.provider === PaymentProvider.PAYSTACK &&
+            this.paystackAdapter?.isConfigured()
+          ) {
+            const psCheck = await this.paystackAdapter.verifyTransaction(dto.reference);
+            if (!psCheck.verified) {
+              throw new BadRequestException(
+                `Paystack transaction not completed (status: ${psCheck.status}).`,
+              );
+            }
+            const expectedKobo = Math.round(Number(payment.amount) * 100);
+            if (typeof psCheck.amount_kobo === 'number' && psCheck.amount_kobo < expectedKobo) {
+              throw new BadRequestException(
+                'Verified Paystack amount does not cover the consultation fee.',
+              );
+            }
+          }
+
           const updatedPayment = await this.prisma.payment.update({
             where: { id: payment.id },
             data: { status: PaymentRecordStatus.SUCCESS },
@@ -314,6 +348,7 @@ export class PaymentsService {
 
           return {
             success: true,
+            verified: true,
             status: PaymentRecordStatus.SUCCESS,
             payment: updatedPayment,
             booking_status: nextBookingStatus,
@@ -321,6 +356,7 @@ export class PaymentsService {
           };
         }
       } catch (err: any) {
+        if (err instanceof BadRequestException) throw err;
         this.logger.warn(`Prisma verifyPayment error: ${err?.message}`);
       }
     }
@@ -344,7 +380,17 @@ export class PaymentsService {
    * Webhook handler for Paystack and Flutterwave notifications
    */
   async handleWebhook(body: any, signature?: string) {
-    this.logger.log(`[PAYMENT WEBHOOK] Received webhook event: ${body?.event || body?.['event.type'] || 'Generic'}`);
+    const eventName = String(body?.event || body?.['event.type'] || '').toLowerCase();
+    this.logger.log(`[PAYMENT WEBHOOK] Received webhook event: ${eventName || 'Generic'}`);
+
+    if (
+      eventName &&
+      eventName !== 'charge.success' &&
+      eventName !== 'charge.completed' &&
+      eventName !== 'payment.success'
+    ) {
+      return { status: 'IGNORED', event: eventName };
+    }
 
     const reference =
       body?.data?.reference ||

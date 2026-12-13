@@ -15,21 +15,25 @@ import {
 import { AdminService } from './admin.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { AdminPermissionGuard } from '../common/guards/admin-permission.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { RequireAdminPermission } from '../common/decorators/admin-permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('api/v1/admin')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, AdminPermissionGuard)
 @Roles('ADMIN')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
   @Get('live-ops')
+  @RequireAdminPermission('dashboard:view_overview')
   async getLiveOps() {
     return this.adminService.getLiveOps();
   }
 
   @Post('locums/dispatch')
+  @RequireAdminPermission('verifications:issue_locum_id')
   @HttpCode(HttpStatus.CREATED)
   async dispatchLocum(
     @CurrentUser('id') adminUserId: string,
@@ -46,16 +50,19 @@ export class AdminController {
   }
 
   @Get('verifications/pending')
+  @RequireAdminPermission('verifications:view_queue')
   async getPendingVerifications(@Query('include_all') includeAll?: string) {
     return this.adminService.getPendingDoctors(includeAll === 'true');
   }
 
   @Get('doctors/pending')
+  @RequireAdminPermission('verifications:view_queue')
   async getPendingDoctors(@Query('include_all') includeAll?: string) {
     return this.adminService.getPendingDoctors(includeAll === 'true');
   }
 
   @Patch('verifications/partners/:partnerId')
+  @RequireAdminPermission('verifications:approve_partner')
   async verifyOrRejectPartner(
     @Param('partnerId') partnerId: string,
     @CurrentUser('id') adminUserId: string,
@@ -70,11 +77,13 @@ export class AdminController {
   }
 
   @Get('verifications/partners')
+  @RequireAdminPermission('verifications:view_queue')
   async getPendingPartners() {
     return this.adminService.getPendingPartners();
   }
 
   @Patch('verifications/:doctorId')
+  @RequireAdminPermission('verifications:approve_clinician')
   async verifyOrRejectDoctor(
     @Param('doctorId') doctorId: string,
     @CurrentUser('id') adminUserId: string,
@@ -87,11 +96,13 @@ export class AdminController {
   }
 
   @Get('staff')
+  @RequireAdminPermission('team:view_staff')
   async listAdminStaff() {
     return this.adminService.listAdminStaff();
   }
 
   @Post('staff/invite')
+  @RequireAdminPermission('team:invite_manage_staff')
   @HttpCode(HttpStatus.CREATED)
   async inviteAdminStaff(
     @CurrentUser() adminUser: any,
@@ -107,6 +118,7 @@ export class AdminController {
   }
 
   @Patch('staff/:userId')
+  @RequireAdminPermission('team:invite_manage_staff', 'team:configure_rbac_policies')
   async updateAdminStaff(
     @CurrentUser() adminUser: any,
     @Param('userId') userId: string,
@@ -116,6 +128,7 @@ export class AdminController {
   }
 
   @Post('doctors/:id/approve')
+  @RequireAdminPermission('verifications:approve_clinician')
   @HttpCode(HttpStatus.OK)
   async approveDoctor(
     @Param('id') doctorId: string,
@@ -125,26 +138,31 @@ export class AdminController {
   }
 
   @Get('compliance/emergency-redirects')
+  @RequireAdminPermission('compliance:view_emergency_logs')
   async getComplianceEmergencyRedirects() {
     return this.adminService.getTriageLogs();
   }
 
   @Get('triage-logs')
+  @RequireAdminPermission('compliance:view_emergency_logs')
   async getTriageLogs() {
     return this.adminService.getTriageLogs();
   }
 
   @Get('compliance/audit-trail')
+  @RequireAdminPermission('compliance:view_ndpr_audit_log')
   async getAuditTrail(@Query('limit') limit?: string) {
     return this.adminService.getAuditTrail(limit ? Number(limit) : 100);
   }
 
   @Get('analytics')
+  @RequireAdminPermission('analytics:view_usage_metrics', 'analytics:view_revenue_financials')
   async getAnalytics() {
     return this.adminService.getAnalytics();
   }
 
   @Get('bookings')
+  @RequireAdminPermission('bookings:view_all', 'bookings:view_disputes')
   async getBookingsForInspection(
     @Query('q') q?: string,
     @Query('limit') limit?: string,
@@ -153,6 +171,7 @@ export class AdminController {
   }
 
   @Post('disputes/:bookingId/resolve')
+  @RequireAdminPermission('bookings:resolve_dispute_refund', 'bookings:manage_queue_reassign')
   @HttpCode(HttpStatus.OK)
   async resolveDispute(
     @Param('bookingId') bookingId: string,
@@ -168,12 +187,14 @@ export class AdminController {
   }
 
   @Post('users/onboard')
+  @RequireAdminPermission('users:onboard_patient', 'users:onboard_clinician', 'users:onboard_partner')
   @HttpCode(HttpStatus.CREATED)
   async onboardUser(@CurrentUser('id') adminUserId: string, @Body() body: any) {
     return this.adminService.onboardUser(adminUserId, body);
   }
 
   @Get('users')
+  @RequireAdminPermission('users:view_directory')
   async listUsersDirectory(
     @Query('role') role?: string,
     @Query('status') status?: string,
@@ -191,6 +212,7 @@ export class AdminController {
   }
 
   @Patch('users/:userId/status')
+  @RequireAdminPermission('users:suspend_activate', 'users:delete_permanently')
   async updateUserStatus(
     @Param('userId') userId: string,
     @CurrentUser('id') adminUserId: string,
@@ -200,11 +222,13 @@ export class AdminController {
   }
 
   @Get('users/:userId/details')
+  @RequireAdminPermission('users:view_directory')
   async getUserDetails(@Param('userId') userId: string) {
     return this.adminService.getUserDetails(userId);
   }
 
   @Post('users/:userId/message')
+  @RequireAdminPermission('comms:send_targeted_alerts', 'support:reply_assign_tickets')
   @HttpCode(HttpStatus.OK)
   async sendDirectUserMessage(
     @Param('userId') userId: string,
@@ -215,6 +239,7 @@ export class AdminController {
   }
 
   @Get('activity-feed')
+  @RequireAdminPermission('activity:view_stream')
   async getActivityFeed(
     @Query('category') category?: string,
     @Query('limit') limit?: string,
@@ -223,6 +248,7 @@ export class AdminController {
   }
 
   @Get('activity-stream')
+  @RequireAdminPermission('activity:view_stream')
   async getActivityStream(
     @Query('category') category?: string,
     @Query('limit') limit?: string,
@@ -231,6 +257,7 @@ export class AdminController {
   }
 
   @Post('verifications/:profileId/feedback')
+  @RequireAdminPermission('verifications:approve_clinician', 'verifications:approve_partner')
   @HttpCode(HttpStatus.OK)
   async sendVerificationFeedback(
     @Param('profileId') profileId: string,
@@ -241,11 +268,13 @@ export class AdminController {
   }
 
   @Get('locations')
+  @RequireAdminPermission('locations:view_config')
   async listLocations() {
     return this.adminService.listServiceLocations();
   }
 
   @Post('locations')
+  @RequireAdminPermission('locations:manage_states_lines')
   @HttpCode(HttpStatus.CREATED)
   async createLocation(
     @CurrentUser('id') adminUserId: string,
@@ -262,6 +291,7 @@ export class AdminController {
   }
 
   @Patch('locations/general')
+  @RequireAdminPermission('locations:manage_states_lines')
   async updateGeneralEmergencyLines(
     @CurrentUser('id') adminUserId: string,
     @Body() body: { emergency_number: string; ambulance_number: string },
@@ -270,6 +300,7 @@ export class AdminController {
   }
 
   @Patch('locations/:locationId')
+  @RequireAdminPermission('locations:manage_states_lines')
   async updateLocation(
     @Param('locationId') locationId: string,
     @CurrentUser('id') adminUserId: string,
@@ -285,6 +316,7 @@ export class AdminController {
   }
 
   @Get('support/tickets')
+  @RequireAdminPermission('support:view_tickets')
   async listSupportTickets(
     @Query('status') status?: string,
     @Query('q') q?: string,
@@ -293,6 +325,7 @@ export class AdminController {
   }
 
   @Post('support/tickets/:ticketId/reply')
+  @RequireAdminPermission('support:reply_assign_tickets', 'support:close_escalate_tickets')
   @HttpCode(HttpStatus.OK)
   async replySupportTicket(
     @Param('ticketId') ticketId: string,
@@ -303,6 +336,7 @@ export class AdminController {
   }
 
   @Get('communications')
+  @RequireAdminPermission('comms:view_history')
   async listCommunications(
     @Query('audience') audience?: string,
     @Query('type') type?: string,
@@ -311,6 +345,7 @@ export class AdminController {
   }
 
   @Post('communications')
+  @RequireAdminPermission('comms:send_targeted_alerts', 'comms:publish_global_announcements')
   @HttpCode(HttpStatus.CREATED)
   async createCommunication(
     @CurrentUser('id') adminUserId: string,
@@ -328,6 +363,7 @@ export class AdminController {
   }
 
   @Patch('communications/:id')
+  @RequireAdminPermission('comms:publish_global_announcements')
   async updateCommunication(
     @Param('id') id: string,
     @CurrentUser('id') adminUserId: string,
@@ -337,6 +373,7 @@ export class AdminController {
   }
 
   @Delete('communications/:id')
+  @RequireAdminPermission('comms:publish_global_announcements')
   async deleteCommunication(@Param('id') id: string) {
     return this.adminService.deleteCommunication(id);
   }
@@ -371,6 +408,7 @@ export class AdminController {
   }
 
   @Put('pricing-config')
+  @RequireAdminPermission('analytics:manage_biweekly_payouts')
   async updatePricingConfig(
     @CurrentUser('id') adminUserId: string,
     @Body()

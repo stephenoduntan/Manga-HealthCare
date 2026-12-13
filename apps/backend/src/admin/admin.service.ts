@@ -12,6 +12,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { TriageService } from '../triage/triage.service';
 import { QueueService } from '../bookings/queue.service';
 import { NotificationsService } from '../notifications/notifications.module';
+import { S3Adapter } from '../integrations/s3.adapter';
 import { generatePublicId } from '../common/utils/public-id.util';
 import {
   ADMIN_ROLE_PERMISSIONS,
@@ -39,7 +40,16 @@ export class AdminService {
     private triageService: TriageService,
     private queueService: QueueService,
     @Optional() private notifications?: NotificationsService,
+    @Optional() private s3Adapter?: S3Adapter,
   ) {}
+
+  private async resolveDocumentUrl(url?: string | null): Promise<string | null> {
+    if (!url) return null;
+    if (url.startsWith('s3://') && this.s3Adapter) {
+      return this.s3Adapter.createPresignedDownloadUrl(url, url).catch(() => url);
+    }
+    return url;
+  }
 
   /**
    * List doctors awaiting (or across all statuses of) MDCN credential verification
@@ -65,13 +75,20 @@ export class AdminService {
           orderBy: { user: { created_at: 'desc' } },
         });
 
+        const resolvedRows = await Promise.all(
+          rows.map(async (r) => ({
+            ...r,
+            license_document_url: await this.resolveDocumentUrl(r.license_document_url),
+          })),
+        );
+
         if (includeAll) {
           const priority: Record<string, number> = {
             PENDING: 0,
             VERIFIED: 1,
             REJECTED: 2,
           };
-          return rows.sort((a, b) => {
+          return resolvedRows.sort((a, b) => {
             const pDiff =
               (priority[a.verification_status] ?? 9) - (priority[b.verification_status] ?? 9);
             if (pDiff !== 0) return pDiff;
@@ -81,7 +98,7 @@ export class AdminService {
             );
           });
         }
-        return rows;
+        return resolvedRows;
       } catch (err: any) {
         this.logger.warn(`Failed to list doctors from DB: ${err?.message}`);
       }
@@ -800,7 +817,7 @@ export class AdminService {
   async getPendingPartners() {
     if (this.prisma.isConnected) {
       try {
-        return await this.prisma.partnerProfile.findMany({
+        const rows = await this.prisma.partnerProfile.findMany({
           include: {
             user: {
               select: {
@@ -816,6 +833,12 @@ export class AdminService {
           },
           orderBy: { created_at: 'desc' },
         });
+        return await Promise.all(
+          rows.map(async (r) => ({
+            ...r,
+            license_document_url: await this.resolveDocumentUrl(r.license_document_url),
+          })),
+        );
       } catch (err: any) {
         this.logger.warn(`Failed to list partners from DB: ${err?.message}`);
       }

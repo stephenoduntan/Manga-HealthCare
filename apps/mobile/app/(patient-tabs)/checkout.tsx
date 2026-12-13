@@ -6,12 +6,17 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Alert,
+  Linking,
   Platform,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useAuth } from '../../src/context/AuthContext';
 import { sendLocalNotification } from '../../src/services/notifications';
 
 export default function MobileCheckoutScreen() {
+  const { apiFetch } = useAuth();
+  const params = useLocalSearchParams<{ booking_id?: string; triage_token?: string }>();
   const [paymentMethod, setPaymentMethod] = useState<'CARD' | 'TRANSFER' | 'USSD'>('CARD');
   const [isFollowup, setIsFollowup] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -22,18 +27,93 @@ export default function MobileCheckoutScreen() {
 
   const handleCompletePayment = async () => {
     setIsProcessing(true);
+    try {
+      let bookingId = params.booking_id;
+      if (!bookingId) {
+        let triageToken = params.triage_token;
+        if (!triageToken) {
+          const triageRes = await apiFetch<{ cleared?: boolean; triage_clearance_token?: string }>(
+            '/api/v1/triage/evaluate',
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                selected_red_flags: [],
+                chief_complaint: 'Mobile consultation booking',
+              }),
+            },
+          );
+          if (!triageRes.ok || !triageRes.data?.triage_clearance_token) {
+            Alert.alert('Triage Required', triageRes.errorMessage || 'Complete emergency screening first.');
+            setIsProcessing(false);
+            return;
+          }
+          triageToken = triageRes.data.triage_clearance_token;
+        }
 
-    setTimeout(async () => {
-      setIsProcessing(false);
-      // Send push notification
+        const bookingRes = await apiFetch<{ booking?: { id: string } }>('/api/v1/bookings', {
+          method: 'POST',
+          body: JSON.stringify({
+            booking_type: 'INSTANT_QUEUE',
+            triage_clearance_token: triageToken,
+            is_followup: isFollowup,
+          }),
+        });
+        if (!bookingRes.ok || !bookingRes.data?.booking?.id) {
+          Alert.alert('Booking Error', bookingRes.errorMessage || 'Unable to reserve consultation.');
+          setIsProcessing(false);
+          return;
+        }
+        bookingId = bookingRes.data.booking.id;
+      }
+
+      const initRes = await apiFetch<{
+        reference?: string;
+        live?: boolean;
+        authorization_url?: string;
+        checkout_url?: string;
+      }>('/api/v1/payments/initialize', {
+        method: 'POST',
+        body: JSON.stringify({
+          booking_id: bookingId,
+          provider: 'PAYSTACK',
+          channel: paymentMethod === 'TRANSFER' ? 'BANK_TRANSFER' : paymentMethod,
+          is_followup: isFollowup,
+        }),
+      });
+
+      if (!initRes.ok) {
+        Alert.alert('Payment Error', initRes.errorMessage || 'Failed to initialize Paystack checkout.');
+        setIsProcessing(false);
+        return;
+      }
+
+      const checkoutUrl = initRes.data?.authorization_url || initRes.data?.checkout_url;
+      if (initRes.data?.live && checkoutUrl) {
+        await Linking.openURL(checkoutUrl);
+        setIsProcessing(false);
+        return;
+      }
+
+      if (initRes.data?.reference) {
+        const verifyRes = await apiFetch(
+          `/api/v1/payments/verify/${encodeURIComponent(initRes.data.reference)}`,
+        );
+        if (!verifyRes.ok) {
+          Alert.alert('Verification Failed', verifyRes.errorMessage || 'Payment verification failed.');
+          setIsProcessing(false);
+          return;
+        }
+      }
+
       await sendLocalNotification(
         'Booking Confirmed (Paid)',
-        `Your consultation payment of ₦${currentAmount.toLocaleString()} has been processed via Paystack. A doctor is reviewing your file.`
+        `Your consultation payment of ₦${currentAmount.toLocaleString()} has been processed via Paystack. A doctor is reviewing your file.`,
       );
 
-      // Navigate to consultation room
-      router.replace('/(patient-tabs)/consultation/c-session-882');
-    }, 1200);
+      router.replace(`/(patient-tabs)/consultation/${encodeURIComponent(bookingId)}`);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (

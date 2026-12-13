@@ -19,13 +19,7 @@ import {
 import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
 import { authorizedApiFetch } from '@manga/portal-core/lib/api-client';
 import { useConsultationDetail } from '@manga/portal-core/hooks/use-portal-queries';
-
-interface ChatMessage {
-  id: string;
-  sender: 'DOCTOR' | 'PATIENT' | 'SYSTEM';
-  text: string;
-  timestamp: string;
-}
+import { useConsultationRealtime } from '@manga/portal-core/hooks/use-consultation-realtime';
 
 export default function PatientConsultationRoomPage() {
   const params = useParams();
@@ -33,13 +27,17 @@ export default function PatientConsultationRoomPage() {
   const encounterId = String(params?.id || '');
 
   const { data: consultation, isLoading, refetch } = useConsultationDetail(encounterId || undefined);
+  const { messages: chatMessages, sendMessage } = useConsultationRealtime(
+    consultation?.id || encounterId || undefined,
+  );
 
   const [isMicOn, setIsMicOn] = useState(true);
   const [isVideoOn, setIsVideoOn] = useState(true);
   const [callDuration, setCallDuration] = useState(0);
   const [isCallActive, setIsCallActive] = useState(true);
   const [roomUrl, setRoomUrl] = useState<string | null>(null);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [authenticatedRoomUrl, setAuthenticatedRoomUrl] = useState<string | null>(null);
+  const [liveVideo, setLiveVideo] = useState(false);
   const [newInputText, setNewInputText] = useState('');
   const [photoCaption, setPhotoCaption] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -51,17 +49,12 @@ export default function PatientConsultationRoomPage() {
       method: 'POST',
       body: JSON.stringify({ mode: 'VIDEO' }),
     }).then((res) => {
-      if (res.ok && res.data?.session_credentials?.room_url) {
-        setRoomUrl(res.data.session_credentials.room_url);
+      if (res.ok && res.data?.session_credentials) {
+        const creds = res.data.session_credentials;
+        if (creds.room_url) setRoomUrl(creds.room_url);
+        if (creds.authenticated_room_url) setAuthenticatedRoomUrl(creds.authenticated_room_url);
+        setLiveVideo(Boolean(creds.live_video));
       }
-      setChatMessages([
-        {
-          id: 'sys-1',
-          sender: 'SYSTEM',
-          text: 'Encrypted telemedicine room connected under NDPR consent protection.',
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
       void refetch();
     });
   }, [encounterId, refetch]);
@@ -78,19 +71,11 @@ export default function PatientConsultationRoomPage() {
     return `${mins.toString().padStart(2, '0')}:${remainingSecs.toString().padStart(2, '0')}`;
   };
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newInputText.trim()) return;
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: `msg-${Date.now()}`,
-        sender: 'PATIENT',
-        text: newInputText.trim(),
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ]);
-    setNewInputText('');
+    const ok = await sendMessage(newInputText.trim());
+    if (ok) setNewInputText('');
   };
 
   const handlePhotoUpload = async (e: React.FormEvent) => {
@@ -159,9 +144,9 @@ export default function PatientConsultationRoomPage() {
             <Clock className="w-3.5 h-3.5" />
             <span>{formatTimer(callDuration)}</span>
           </div>
-          {roomUrl && (
+          {authenticatedRoomUrl && (
             <a
-              href={roomUrl}
+              href={authenticatedRoomUrl}
               target="_blank"
               rel="noreferrer"
               className="px-4 py-1.5 rounded-full bg-[#4865ff] text-white text-xs font-semibold inline-flex items-center gap-1"
@@ -175,7 +160,7 @@ export default function PatientConsultationRoomPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-[#080331] text-white rounded-xl p-6 min-h-[320px] flex flex-col justify-between">
+          <div className="bg-[#080331] text-white rounded-xl p-6 min-h-[340px] flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-white/75">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#31ce01]" /> End-to-End Encrypted WebRTC
@@ -183,16 +168,27 @@ export default function PatientConsultationRoomPage() {
               <span className="font-mono">{isVideoOn ? 'Camera On' : 'Audio Only'}</span>
             </div>
 
-            <div className="text-center py-8 space-y-2">
-              <p className="font-serif text-2xl">
-                {attendingDoctor
-                  ? `Connected with ${attendingDoctor.name}`
-                  : 'Waiting in Lobby for Clinician Claim'}
-              </p>
-              <p className="text-xs text-white/70">
-                Your structured bio-data and severe allergy alerts are shared securely under NDPR rules.
-              </p>
-            </div>
+            {liveVideo && authenticatedRoomUrl && isVideoOn ? (
+              <iframe
+                src={authenticatedRoomUrl}
+                title="Manga Healthcare Live Consultation Video"
+                allow="camera; microphone; fullscreen; display-capture; autoplay"
+                className="w-full h-[320px] my-3 rounded-xl border-0 bg-black"
+              />
+            ) : (
+              <div className="text-center py-8 space-y-2">
+                <p className="font-serif text-2xl">
+                  {attendingDoctor
+                    ? `Connected with ${attendingDoctor.name}`
+                    : 'Waiting in Lobby for Clinician Claim'}
+                </p>
+                <p className="text-xs text-white/70">
+                  {roomUrl && liveVideo
+                    ? 'Camera paused locally — re-enable Camera On or open Daily room above.'
+                    : 'Your structured bio-data and severe allergy alerts are shared securely under NDPR rules.'}
+                </p>
+              </div>
+            )}
 
             <div className="flex items-center justify-center gap-3">
               <button
@@ -296,16 +292,21 @@ export default function PatientConsultationRoomPage() {
                   <div
                     key={msg.id}
                     className={`p-3 rounded-lg text-xs ${
-                      msg.sender === 'PATIENT'
+                      msg.sender_role === 'PATIENT'
                         ? 'bg-[#e1f4df] text-[#0f3e17] ml-6'
-                        : msg.sender === 'SYSTEM'
+                        : msg.sender_role === 'SYSTEM'
                         ? 'bg-[#ebf0f8] text-[#080331]'
                         : 'bg-[#f8f3eb] text-[#080331] mr-6'
                     }`}
                   >
                     <div className="flex justify-between text-[10px] font-semibold opacity-70 mb-1">
-                      <span>{msg.sender}</span>
-                      <span>{msg.timestamp}</span>
+                      <span>{msg.sender_name || msg.sender_role}</span>
+                      <span>
+                        {new Date(msg.timestamp).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
                     </div>
                     <p>{msg.text}</p>
                   </div>

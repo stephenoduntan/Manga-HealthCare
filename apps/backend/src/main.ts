@@ -2,7 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
-import * as path from 'path';
 import { AppModule } from './app.module';
 import { ConsultationChatGateway } from './consultations/chat.gateway';
 
@@ -10,15 +9,21 @@ function isAllowedOrigin(origin: string | undefined, configuredOrigins: string[]
   if (!origin) return true; // Mobile apps, server-to-server webhooks, curl
   if (configuredOrigins.includes('*') || configuredOrigins.includes(origin)) return true;
 
+  const extraRootDomains = (process.env.ALLOWED_ROOT_DOMAINS || '')
+    .split(',')
+    .map((d) => d.trim().toLowerCase().replace(/^\.+/, ''))
+    .filter(Boolean);
+  const rootDomains = ['mangahealthcare.com', ...extraRootDomains];
+
   try {
     const { hostname } = new URL(origin);
+    const lowerHost = hostname.toLowerCase();
     return (
-      hostname === 'mangahealthcare.com' ||
-      hostname.endsWith('.mangahealthcare.com') ||
-      hostname.endsWith('.vercel.app') ||
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.localhost')
+      rootDomains.some((root) => lowerHost === root || lowerHost.endsWith(`.${root}`)) ||
+      lowerHost.endsWith('.vercel.app') ||
+      lowerHost === 'localhost' ||
+      lowerHost === '127.0.0.1' ||
+      lowerHost.endsWith('.localhost')
     );
   } catch {
     return false;
@@ -65,10 +70,6 @@ async function bootstrap() {
       forbidNonWhitelisted: false,
     }),
   );
-
-  // Serve uploaded files locally when S3 is not configured
-  const uploadsPath = path.resolve(process.cwd(), 'uploads');
-  app.use('/uploads', express.static(uploadsPath));
 
   // Swagger OpenAPI documentation
   const config = new DocumentBuilder()

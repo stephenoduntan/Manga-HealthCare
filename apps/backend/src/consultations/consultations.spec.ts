@@ -54,7 +54,7 @@ describe('ConsultationsService (Session, Notes & PDF E-Prescriptions)', () => {
 
     const uploadRes = await service.uploadImage(session.consultation_id, mockImageFile);
     expect(uploadRes.success).toBe(true);
-    expect(uploadRes.image_url).toContain('/uploads/consultations/rash_');
+    expect(uploadRes.image_url).toContain('/api/v1/consultations/documents/local/consultations/rash_');
     expect(uploadRes.uploaded_images.length).toBe(1);
   });
 
@@ -115,7 +115,7 @@ describe('ConsultationsService (Session, Notes & PDF E-Prescriptions)', () => {
 
     expect(rxRes.success).toBe(true);
     expect(rxRes.prescription_id).toBeDefined();
-    expect(rxRes.generated_pdf_url).toContain('/uploads/prescriptions/prescription_');
+    expect(rxRes.generated_pdf_url).toContain('/api/v1/consultations/documents/local/prescriptions/prescription_');
 
     // Verify PDF streaming buffer
     const pdfBuffer = await service.getPrescriptionPdfBuffer(session.consultation_id);

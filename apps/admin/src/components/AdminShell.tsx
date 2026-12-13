@@ -26,6 +26,7 @@ import {
 } from '@/lib/api-client';
 import { useAdminPreferences } from '@/components/AppProviders';
 import { runAdminGlobalSearch } from '@/hooks/use-admin-queries';
+import { getPortalUrl } from '@manga/portal-core/lib/domains';
 import {
   hasAdminPermission,
   normalizeAdminRole,
@@ -122,7 +123,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
   const router = useRouter();
   const { theme, toggleTheme, location, updateLocation } = useAdminPreferences();
-  const webOrigin = process.env.NEXT_PUBLIC_MARKETING_ORIGIN || 'https://mangahealthcare.com';
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const [rbacRole, setRbacRole] = useState<string | null>(null);
   const [activeSession, setActiveSession] = useState<AdminAuthSession | null>(null);
@@ -265,11 +267,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       }
       footerLinks={[
-        { label: 'Support Queue', href: `${webOrigin}/help` },
-        { label: 'NDPR Legal Hub', href: `${webOrigin}/legal/ndpr-privacy` },
-        { label: 'Patients Portal', href: webOrigin },
-        { label: 'Doctors Portal', href: `${webOrigin}/doctor` },
-        { label: 'Partners Portal', href: `${webOrigin}/partner` },
+        { label: 'Support Queue', href: getPortalUrl('help', '/', mounted) },
+        { label: 'NDPR Legal Hub', href: getPortalUrl('legal', '/ndpr-privacy', mounted) },
+        { label: 'Patients Portal', href: getPortalUrl('patient', '/', mounted) },
+        { label: 'Doctors Portal', href: getPortalUrl('doctor', '/', mounted) },
+        { label: 'Partners Portal', href: getPortalUrl('partner', '/', mounted) },
       ]}
     >
       {children}

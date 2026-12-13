@@ -43,6 +43,9 @@
       ],
       "@manga/api-contract/triage": [
         "../../packages/api-contract/src/triage.contract.ts"
+      ],
+      "@manga/portal-core/*": [
+        "../../packages/portal-core/src/*"
       ]
     }
   },

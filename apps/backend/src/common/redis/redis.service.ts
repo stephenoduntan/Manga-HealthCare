@@ -7,14 +7,30 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
   private client: Redis | null = null;
   private isRedisConnected = false;
+  private readonly keyPrefix: string;
 
   // In-memory fallback stores
   private memoryStore = new Map<string, { value: string; expiresAt?: number }>();
   private memoryQueues = new Map<string, any[]>();
 
-  constructor(private configService: ConfigService) {}
+  constructor(private configService: ConfigService) {
+    const explicitPrefix = configService.get<string>('REDIS_KEY_PREFIX')?.trim();
+    this.keyPrefix =
+      explicitPrefix || (process.env.NODE_ENV === 'production' ? 'prod:' : 'dev:');
+  }
+
+  private prefixedKey(key: string): string {
+    if (key.startsWith(this.keyPrefix)) return key;
+    return `${this.keyPrefix}${key}`;
+  }
 
   async onModuleInit() {
+    if (process.env.NODE_ENV === 'test' || Boolean(process.env.JEST_WORKER_ID)) {
+      this.isRedisConnected = false;
+      this.client = null;
+      return;
+    }
+
     const rawUrl = this.configService.get<string>('REDIS_URL');
     const redisUrl = rawUrl?.trim().replace(/^['"]+|['"]+$/g, '');
     if (redisUrl && !redisUrl.includes('localhost:6379')) {
@@ -50,77 +66,82 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async get(key: string): Promise<string | null> {
+    const fullKey = this.prefixedKey(key);
     if (this.isRedisConnected && this.client) {
       try {
-        return await this.client.get(key);
+        return await this.client.get(fullKey);
       } catch (e) {
-        this.logger.error(`Redis GET error for key ${key}, falling back to memory:`, e);
+        this.logger.error(`Redis GET error for key ${fullKey}, falling back to memory:`, e);
       }
     }
 
-    const item = this.memoryStore.get(key);
+    const item = this.memoryStore.get(fullKey);
     if (!item) return null;
     if (item.expiresAt && Date.now() > item.expiresAt) {
-      this.memoryStore.delete(key);
+      this.memoryStore.delete(fullKey);
       return null;
     }
     return item.value;
   }
 
   async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+    const fullKey = this.prefixedKey(key);
     if (this.isRedisConnected && this.client) {
       try {
         if (ttlSeconds) {
-          await this.client.set(key, value, 'EX', ttlSeconds);
+          await this.client.set(fullKey, value, 'EX', ttlSeconds);
         } else {
-          await this.client.set(key, value);
+          await this.client.set(fullKey, value);
         }
         return;
       } catch (e) {
-        this.logger.error(`Redis SET error for key ${key}, falling back to memory:`, e);
+        this.logger.error(`Redis SET error for key ${fullKey}, falling back to memory:`, e);
       }
     }
 
     const expiresAt = ttlSeconds ? Date.now() + ttlSeconds * 1000 : undefined;
-    this.memoryStore.set(key, { value, expiresAt });
+    this.memoryStore.set(fullKey, { value, expiresAt });
   }
 
   async del(key: string): Promise<void> {
+    const fullKey = this.prefixedKey(key);
     if (this.isRedisConnected && this.client) {
       try {
-        await this.client.del(key);
+        await this.client.del(fullKey);
         return;
       } catch (e) {
-        this.logger.error(`Redis DEL error for key ${key}, falling back to memory:`, e);
+        this.logger.error(`Redis DEL error for key ${fullKey}, falling back to memory:`, e);
       }
     }
-    this.memoryStore.delete(key);
+    this.memoryStore.delete(fullKey);
   }
 
   // Queue Operations for Instant Lobby ("Talk to Doctor Now")
   async pushQueue(queueName: string, item: any): Promise<number> {
+    const fullQueue = this.prefixedKey(queueName);
     const payload = typeof item === 'string' ? item : JSON.stringify(item);
 
     if (this.isRedisConnected && this.client) {
       try {
-        return await this.client.rpush(queueName, payload);
+        return await this.client.rpush(fullQueue, payload);
       } catch (e) {
-        this.logger.error(`Redis RPUSH error for queue ${queueName}:`, e);
+        this.logger.error(`Redis RPUSH error for queue ${fullQueue}:`, e);
       }
     }
 
-    if (!this.memoryQueues.has(queueName)) {
-      this.memoryQueues.set(queueName, []);
+    if (!this.memoryQueues.has(fullQueue)) {
+      this.memoryQueues.set(fullQueue, []);
     }
-    const q = this.memoryQueues.get(queueName)!;
+    const q = this.memoryQueues.get(fullQueue)!;
     q.push(payload);
     return q.length;
   }
 
   async popQueue(queueName: string): Promise<any | null> {
+    const fullQueue = this.prefixedKey(queueName);
     if (this.isRedisConnected && this.client) {
       try {
-        const item = await this.client.lpop(queueName);
+        const item = await this.client.lpop(fullQueue);
         if (!item) return null;
         try {
           return JSON.parse(item);
@@ -128,11 +149,11 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
           return item;
         }
       } catch (e) {
-        this.logger.error(`Redis LPOP error for queue ${queueName}:`, e);
+        this.logger.error(`Redis LPOP error for queue ${fullQueue}:`, e);
       }
     }
 
-    const q = this.memoryQueues.get(queueName);
+    const q = this.memoryQueues.get(fullQueue);
     if (!q || q.length === 0) return null;
     const item = q.shift();
     try {
@@ -143,9 +164,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async getQueue(queueName: string): Promise<any[]> {
+    const fullQueue = this.prefixedKey(queueName);
     if (this.isRedisConnected && this.client) {
       try {
-        const items = await this.client.lrange(queueName, 0, -1);
+        const items = await this.client.lrange(fullQueue, 0, -1);
         return items.map((i) => {
           try {
             return JSON.parse(i);
@@ -154,11 +176,11 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
           }
         });
       } catch (e) {
-        this.logger.error(`Redis LRANGE error for queue ${queueName}:`, e);
+        this.logger.error(`Redis LRANGE error for queue ${fullQueue}:`, e);
       }
     }
 
-    const q = this.memoryQueues.get(queueName) || [];
+    const q = this.memoryQueues.get(fullQueue) || [];
     return q.map((i) => {
       try {
         return JSON.parse(i);
@@ -169,19 +191,21 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async getQueueLength(queueName: string): Promise<number> {
+    const fullQueue = this.prefixedKey(queueName);
     if (this.isRedisConnected && this.client) {
       try {
-        return await this.client.llen(queueName);
+        return await this.client.llen(fullQueue);
       } catch (e) {
-        this.logger.error(`Redis LLEN error for queue ${queueName}:`, e);
+        this.logger.error(`Redis LLEN error for queue ${fullQueue}:`, e);
       }
     }
 
-    const q = this.memoryQueues.get(queueName);
+    const q = this.memoryQueues.get(fullQueue);
     return q ? q.length : 0;
   }
 
   async removeFromQueue(queueName: string, identifierKey: string, identifierValue: string): Promise<boolean> {
+    const fullQueue = this.prefixedKey(queueName);
     const items = await this.getQueue(queueName);
     const index = items.findIndex((it) => it[identifierKey] === identifierValue);
     if (index === -1) return false;
@@ -189,14 +213,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     if (this.isRedisConnected && this.client) {
       try {
         const raw = JSON.stringify(items[index]);
-        await this.client.lrem(queueName, 1, raw);
+        await this.client.lrem(fullQueue, 1, raw);
         return true;
       } catch (e) {
-        this.logger.error(`Redis LREM error for queue ${queueName}:`, e);
+        this.logger.error(`Redis LREM error for queue ${fullQueue}:`, e);
       }
     }
 
-    const q = this.memoryQueues.get(queueName);
+    const q = this.memoryQueues.get(fullQueue);
     if (q) {
       q.splice(index, 1);
       return true;

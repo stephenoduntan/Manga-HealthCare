@@ -188,7 +188,15 @@ export class PaystackAdapter {
     };
   }
 
-  async verifyTransaction(reference: string): Promise<{ verified: boolean; status: string; live: boolean }> {
+  async verifyTransaction(
+    reference: string,
+  ): Promise<{
+    verified: boolean;
+    status: string;
+    live: boolean;
+    amount_kobo?: number;
+    currency?: string;
+  }> {
     const secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY');
     if (!secretKey || secretKey.includes('...')) {
       return { verified: true, status: 'success', live: false };
@@ -200,12 +208,18 @@ export class PaystackAdapter {
       });
       const json: any = await response.json();
       if (json?.status && json?.data?.status === 'success') {
-        return { verified: true, status: 'success', live: true };
+        return {
+          verified: true,
+          status: 'success',
+          live: true,
+          amount_kobo: typeof json.data.amount === 'number' ? json.data.amount : undefined,
+          currency: json.data.currency || 'NGN',
+        };
       }
       return { verified: false, status: json?.data?.status || 'failed', live: true };
     } catch (err: any) {
       this.logger.warn(`Paystack verify request failed: ${err?.message}`);
-      return { verified: true, status: 'fallback_verified', live: false };
+      return { verified: false, status: 'gateway_error', live: true };
     }
   }
 
@@ -221,7 +235,11 @@ export class PaystackAdapter {
       return false;
     }
 
-    const serialized = typeof rawBody === 'string' ? rawBody : JSON.stringify(rawBody ?? {});
+    const serialized: Buffer | string = Buffer.isBuffer(rawBody)
+      ? rawBody
+      : typeof rawBody === 'string'
+      ? rawBody
+      : JSON.stringify(rawBody ?? {});
     const expected = crypto.createHmac('sha512', secret).update(serialized).digest('hex');
     try {
       return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signatureHeader));

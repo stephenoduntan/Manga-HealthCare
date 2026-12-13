@@ -17,15 +17,15 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
-import { getPortalUrl } from '@manga/portal-core/lib/domains';
+import { resolvePortalHref } from '@manga/portal-core/lib/domains';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 
 export default function MarketingPage() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const instantAuthHref = getPortalUrl('patient', '/auth?intent=instant', mounted);
-  const scheduleAuthHref = getPortalUrl('patient', '/auth?intent=schedule', mounted);
+  const instantAuthHref = resolvePortalHref('patient', '/auth?intent=instant', 'marketing', mounted);
+  const scheduleAuthHref = resolvePortalHref('patient', '/auth?intent=schedule', 'marketing', mounted);
 
   const faqs = [
     {

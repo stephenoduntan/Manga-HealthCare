@@ -14,6 +14,7 @@ import { DailyAdapter } from '../integrations/daily.adapter';
 import { S3Adapter } from '../integrations/s3.adapter';
 import { ResendAdapter } from '../integrations/resend.adapter';
 import { NotificationsService } from '../notifications/notifications.module';
+import { ConsultationChatGateway } from './chat.gateway';
 import { StartConsultationDto } from './dto/start-consultation.dto';
 import { SaveNotesDto } from './dto/save-notes.dto';
 import { CreatePrescriptionDto } from './dto/create-prescription.dto';
@@ -27,6 +28,14 @@ export class ConsultationsService {
   // In-memory fallback
   private memoryConsultations = new Map<string, any>();
   private memoryPrescriptions = new Map<string, any>();
+  private memoryChatMessages = new Map<string, Array<{
+    id: string;
+    sender_id: string;
+    sender_role: string;
+    sender_name: string;
+    text: string;
+    timestamp: string;
+  }>>();
 
   constructor(
     private prisma: PrismaService,
@@ -36,12 +45,41 @@ export class ConsultationsService {
     @Optional() private s3Adapter?: S3Adapter,
     @Optional() private resendAdapter?: ResendAdapter,
     @Optional() private notifications?: NotificationsService,
+    @Optional() private chatGateway?: ConsultationChatGateway,
   ) {}
+
+  private async assertConsultationAccess(
+    consultationId: string,
+    requester?: { id: string; role?: string },
+    allowPartner = false,
+  ) {
+    if (!this.prisma.isConnected || !requester) return;
+    if (requester.role === Role.ADMIN) return;
+    if (allowPartner && requester.role === Role.PARTNER) return;
+
+    const existing = await this.prisma.consultation
+      .findUnique({
+        where: { id: consultationId },
+        include: { booking: { select: { patient_id: true, doctor_id: true } } },
+      })
+      .catch(() => null);
+
+    if (existing?.booking) {
+      const isParticipant =
+        existing.booking.patient_id === requester.id ||
+        existing.booking.doctor_id === requester.id;
+      if (!isParticipant) {
+        throw new ForbiddenException('You are not authorized to access or modify this consultation.');
+      }
+    }
+  }
 
   /**
    * Start or resume consultation session (Video / Audio / Chat)
    */
-  async startSession(dto: StartConsultationDto, currentUserId: string) {
+  async startSession(dto: StartConsultationDto, currentUser: string | { id: string; role?: string }) {
+    const currentUserId = typeof currentUser === 'string' ? currentUser : currentUser.id;
+    const currentUserRole = typeof currentUser === 'string' ? undefined : currentUser.role;
     const bookingId = dto.booking_id;
     const mode = dto.mode || ConsultationMode.VIDEO;
 
@@ -49,6 +87,19 @@ export class ConsultationsService {
 
     if (this.prisma.isConnected) {
       try {
+        const bookingRecord = await this.prisma.booking.findUnique({
+          where: { id: bookingId },
+          select: { id: true, patient_id: true, doctor_id: true },
+        });
+        if (
+          bookingRecord &&
+          currentUserRole !== Role.ADMIN &&
+          bookingRecord.patient_id !== currentUserId &&
+          bookingRecord.doctor_id !== currentUserId
+        ) {
+          throw new ForbiddenException('You are not a participant of this booking.');
+        }
+
         consultation = await this.prisma.consultation.findUnique({
           where: { booking_id: bookingId },
           include: {
@@ -84,6 +135,7 @@ export class ConsultationsService {
           });
         }
       } catch (err: any) {
+        if (err instanceof ForbiddenException) throw err;
         this.logger.warn(`Prisma error starting consultation: ${err?.message}`);
       }
     }
@@ -112,16 +164,19 @@ export class ConsultationsService {
     // Generate Agora / Daily.co secure call token & room URL
     const roomId = `manga-room-${bookingId.slice(0, 8)}`;
     let roomUrl = `https://manga-healthcare.daily.co/${roomId}`;
+    let liveVideo = false;
     let callToken = `call_token_${crypto.randomBytes(16).toString('hex')}`;
     if (this.dailyAdapter) {
       const room = await this.dailyAdapter.createRoom(roomId);
       roomUrl = room.room_url;
+      liveVideo = Boolean(room.live);
       callToken = await this.dailyAdapter.createMeetingToken(
         room.room_name,
         currentUserId,
         consultation?.booking?.doctor_id === currentUserId,
       );
     }
+    const authenticatedRoomUrl = liveVideo ? `${roomUrl}?t=${encodeURIComponent(callToken)}` : roomUrl;
     const chatFallbackChannel = `chat_channel_${bookingId.slice(0, 8)}`;
 
     if (consultation?.booking?.doctor_id === currentUserId && consultation?.booking?.patient?.fcm_token) {
@@ -132,7 +187,7 @@ export class ConsultationsService {
       );
     }
 
-    this.logger.log(`[CONSULTATION STARTED] Room: ${roomId} | Mode: ${mode} | User: ${currentUserId}`);
+    this.logger.log(`[CONSULTATION STARTED] Room: ${roomId} | Mode: ${mode} | User: ${currentUserId} | LiveVideo: ${liveVideo}`);
 
     return {
       consultation_id: consultation.id,
@@ -143,6 +198,8 @@ export class ConsultationsService {
         provider: 'Daily.co / WebRTC',
         room_name: roomId,
         room_url: roomUrl,
+        authenticated_room_url: authenticatedRoomUrl,
+        live_video: liveVideo,
         call_token: callToken,
         chat_fallback_channel: chatFallbackChannel,
       },
@@ -153,15 +210,27 @@ export class ConsultationsService {
   /**
    * Upload clinical rash / wound photo during active consultation
    */
-  async uploadImage(consultationId: string, file: Express.Multer.File) {
+  async uploadImage(
+    consultationId: string,
+    file: Express.Multer.File,
+    requester?: { id: string; role?: string },
+  ) {
     if (!file) {
       throw new BadRequestException('No image file provided for upload');
     }
+    await this.assertConsultationAccess(consultationId, requester);
 
     const ext = path.extname(file.originalname) || '.jpg';
     const fileName = `rash_${consultationId.slice(0, 8)}_${Date.now()}${ext}`;
 
-    const savedUrl = await this.storageService.saveFile('consultations', fileName, file.buffer);
+    const savedUrl = this.s3Adapter
+      ? await this.s3Adapter.uploadEncryptedFile(
+          'consultations',
+          fileName,
+          file.buffer,
+          file.mimetype || 'image/jpeg',
+        )
+      : await this.storageService.saveFile('consultations', fileName, file.buffer);
 
     let updatedConsultation: any = null;
 
@@ -207,7 +276,12 @@ export class ConsultationsService {
   /**
    * Save structured clinical notes: { chief_complaint, history_of_present_illness, assessment, plan }
    */
-  async saveNotes(consultationId: string, dto: SaveNotesDto) {
+  async saveNotes(
+    consultationId: string,
+    dto: SaveNotesDto,
+    requester?: { id: string; role?: string },
+  ) {
+    await this.assertConsultationAccess(consultationId, requester);
     let consultation: any = null;
 
     if (this.prisma.isConnected) {
@@ -258,6 +332,7 @@ export class ConsultationsService {
     if (!dto.items || dto.items.length === 0) {
       throw new BadRequestException('At least one medication item is required to issue a prescription');
     }
+    await this.assertConsultationAccess(consultationId, doctorUser);
 
     // Retrieve consultation, doctor, and patient details
     let consultation: any = null;
@@ -386,7 +461,8 @@ export class ConsultationsService {
   /**
    * End Consultation Session
    */
-  async endSession(consultationId: string) {
+  async endSession(consultationId: string, requester?: { id: string; role?: string }) {
+    await this.assertConsultationAccess(consultationId, requester);
     const endTime = new Date();
     let consultation: any = null;
 
@@ -463,6 +539,15 @@ export class ConsultationsService {
           ) {
             throw new ForbiddenException('Not authorized to access this consultation');
           }
+          if (this.s3Adapter && Array.isArray(c.uploaded_images) && c.uploaded_images.length > 0) {
+            c.uploaded_images = await Promise.all(
+              c.uploaded_images.map((imgUrl: string) =>
+                imgUrl.startsWith('s3://')
+                  ? this.s3Adapter!.createPresignedDownloadUrl(imgUrl, imgUrl)
+                  : imgUrl,
+              ),
+            );
+          }
           return c;
         }
       } catch (err: any) {
@@ -480,7 +565,11 @@ export class ConsultationsService {
   /**
    * Get Prescription PDF Buffer for streaming
    */
-  async getPrescriptionPdfBuffer(consultationId: string): Promise<Buffer> {
+  async getPrescriptionPdfBuffer(
+    consultationId: string,
+    requester?: { id: string; role?: string },
+  ): Promise<Buffer> {
+    await this.assertConsultationAccess(consultationId, requester, true);
     let prescription: any = null;
 
     if (this.prisma.isConnected) {
@@ -502,10 +591,16 @@ export class ConsultationsService {
       throw new NotFoundException('No prescription PDF found for this consultation');
     }
 
-    const fileName = path.basename(prescription.generated_pdf_url);
+    const storedUrl = String(prescription.generated_pdf_url);
+    if (storedUrl.startsWith('s3://') && this.s3Adapter) {
+      const r2Buf = await this.s3Adapter.getFileBuffer(storedUrl);
+      if (r2Buf) return r2Buf;
+    }
+
+    const fileName = path.basename(storedUrl);
     const buf = await this.storageService.getFile('prescriptions', fileName);
     if (!buf) {
-      throw new NotFoundException('Prescription PDF file not found on disk');
+      throw new NotFoundException('Prescription PDF file not found in object or local storage');
     }
 
     return buf;
@@ -535,6 +630,13 @@ export class ConsultationsService {
       });
       if (!consultation) {
         throw new NotFoundException(`Consultation ${consultationId} not found`);
+      }
+      if (
+        consultation.booking &&
+        consultation.booking.doctor_id &&
+        consultation.booking.doctor_id !== doctorId
+      ) {
+        throw new ForbiddenException('You are not assigned to this consultation.');
       }
 
       const patient = consultation.booking.patient;
@@ -602,7 +704,9 @@ export class ConsultationsService {
     consultationId: string,
     filename: string,
     contentType = 'image/jpeg',
+    requester?: { id: string; role?: string },
   ) {
+    await this.assertConsultationAccess(consultationId, requester);
     const ext = path.extname(filename) || '.jpg';
     const cleanName = `attachment_${consultationId.slice(0, 8)}_${Date.now()}${ext}`;
     if (this.s3Adapter) {
@@ -652,6 +756,119 @@ export class ConsultationsService {
       referral_note: mem.referral_note,
       lab_requests: mem.lab_requests,
     };
+  }
+
+  async getChatMessages(consultationId: string, requester?: { id: string; role?: string }) {
+    await this.assertConsultationAccess(consultationId, requester);
+    if (this.prisma.isConnected) {
+      const logs = await this.prisma.auditLog
+        .findMany({
+          where: {
+            action: 'CONSULTATION_CHAT_MESSAGE',
+            target_record: { contains: `"consultation_id":"${consultationId}"` },
+          },
+          orderBy: { timestamp: 'asc' },
+          take: 200,
+        })
+        .catch(() => []);
+
+      return logs
+        .map((l) => {
+          try {
+            const parsed = JSON.parse(l.target_record);
+            return {
+              id: l.id,
+              sender_id: l.user_id,
+              sender_role: parsed.sender_role || 'PATIENT',
+              sender_name: parsed.sender_name || parsed.sender_role || 'User',
+              text: String(parsed.text || ''),
+              timestamp: l.timestamp.toISOString(),
+            };
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+    }
+
+    return this.memoryChatMessages.get(consultationId) || [];
+  }
+
+  async postChatMessage(
+    consultationId: string,
+    text: string,
+    requester: { id: string; role?: string; name?: string },
+  ) {
+    const cleanText = (text || '').trim();
+    if (!cleanText) {
+      throw new BadRequestException('Message text is required');
+    }
+    await this.assertConsultationAccess(consultationId, requester);
+
+    const senderRole = requester.role || 'PATIENT';
+    const senderName = requester.name || senderRole;
+    const nowIso = new Date().toISOString();
+    let msgId: string = crypto.randomUUID();
+
+    if (this.prisma.isConnected) {
+      const log = await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: requester.id,
+            action: 'CONSULTATION_CHAT_MESSAGE',
+            target_record: JSON.stringify({
+              consultation_id: consultationId,
+              sender_role: senderRole,
+              sender_name: senderName,
+              text: cleanText.slice(0, 2000),
+            }),
+          },
+        })
+        .catch(() => null);
+      if (log?.id) msgId = log.id;
+    } else {
+      const arr = this.memoryChatMessages.get(consultationId) || [];
+      arr.push({
+        id: msgId,
+        sender_id: requester.id,
+        sender_role: senderRole,
+        sender_name: senderName,
+        text: cleanText.slice(0, 2000),
+        timestamp: nowIso,
+      });
+      this.memoryChatMessages.set(consultationId, arr);
+    }
+
+    const messagePayload = {
+      id: msgId,
+      sender_id: requester.id,
+      sender_role: senderRole,
+      sender_name: senderName,
+      text: cleanText.slice(0, 2000),
+      timestamp: nowIso,
+    };
+
+    this.chatGateway?.broadcast(consultationId, {
+      event: 'chat_message',
+      room: consultationId,
+      sender_id: requester.id,
+      sender_role: senderRole,
+      payload: messagePayload,
+      timestamp: nowIso,
+    });
+
+    return messagePayload;
+  }
+
+  async getLocalDocumentBuffer(
+    folder: 'prescriptions' | 'consultations' | 'credentials',
+    fileName: string,
+  ): Promise<Buffer> {
+    const buf = await this.storageService.getFile(folder, fileName);
+    if (!buf) {
+      throw new NotFoundException('Requested document was not found');
+    }
+    return buf;
   }
 
   async getPrescriptionRecord(prescriptionId: string) {

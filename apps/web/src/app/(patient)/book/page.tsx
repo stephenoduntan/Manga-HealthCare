@@ -242,7 +242,7 @@ export default function PatientBookPage() {
         channel: paymentMethod === 'TRANSFER' ? 'BANK_TRANSFER' : paymentMethod,
         is_followup: isFollowUp,
         callback_url:
-          typeof window !== 'undefined' ? `${window.location.origin}/patient/book` : undefined,
+          typeof window !== 'undefined' ? `${window.location.origin}/book` : undefined,
       }),
     });
 
@@ -252,9 +252,10 @@ export default function PatientBookPage() {
       return;
     }
 
-    if (payInit.data?.authorization_url && !payInit.data.authorization_url.includes('sandbox')) {
+    const redirectUrl = payInit.data?.authorization_url || payInit.data?.checkout_url;
+    if (payInit.data?.live && redirectUrl) {
       window.sessionStorage.setItem('manga_pending_booking_id', bookingId);
-      window.location.href = payInit.data.authorization_url;
+      window.location.href = redirectUrl;
       return;
     }
 

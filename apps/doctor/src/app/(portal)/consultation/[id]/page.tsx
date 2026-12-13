@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,13 +30,7 @@ import {
 } from 'lucide-react';
 import { authorizedApiFetch, getAuthSession } from '@manga/portal-core/lib/api-client';
 import { useConsultationDetail, useDoctorProfile } from '@manga/portal-core/hooks/use-portal-queries';
-
-interface ChatMessage {
-  id: string;
-  sender: 'DOCTOR' | 'PATIENT';
-  text: string;
-  timestamp: string;
-}
+import { useConsultationRealtime } from '@manga/portal-core/hooks/use-consultation-realtime';
 
 export default function DoctorConsultationWorkspace() {
   const params = useParams();
@@ -48,6 +42,26 @@ export default function DoctorConsultationWorkspace() {
   const { data: consultation, isLoading: loadingConsult, error: consultError } =
     useConsultationDetail(encounterId);
   const { data: doctorProfile } = useDoctorProfile();
+  const { messages: chatMessages, sendMessage } = useConsultationRealtime(
+    consultation?.id || encounterId || undefined,
+  );
+  const [authenticatedRoomUrl, setAuthenticatedRoomUrl] = useState<string | null>(null);
+  const [liveVideo, setLiveVideo] = useState(false);
+
+  useEffect(() => {
+    const bookingId = consultation?.booking_id || consultation?.booking?.id;
+    if (!bookingId) return;
+    void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(bookingId)}/start`, {
+      method: 'POST',
+      body: JSON.stringify({ mode: consultation?.mode || 'VIDEO' }),
+    }).then((res) => {
+      if (res.ok && res.data?.session_credentials) {
+        const creds = res.data.session_credentials;
+        if (creds.authenticated_room_url) setAuthenticatedRoomUrl(creds.authenticated_room_url);
+        setLiveVideo(Boolean(creds.live_video));
+      }
+    });
+  }, [consultation?.booking_id, consultation?.booking?.id, consultation?.mode]);
 
   const { data: patientContext, isLoading: loadingContext } = useQuery({
     queryKey: ['consultation', encounterId, 'patient-context'],
@@ -63,7 +77,6 @@ export default function DoctorConsultationWorkspace() {
 
   const [isMicOn, setIsMicOn] = useState(true);
   const [isVideoOn, setIsVideoOn] = useState(true);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [activeEhrTab, setActiveEhrTab] = useState<'SOAP' | 'PRESCRIPTION' | 'REFERRAL'>('SOAP');
 
@@ -106,19 +119,11 @@ export default function DoctorConsultationWorkspace() {
     };
   }, [patientProfile]);
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim()) return;
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: `msg-${Date.now()}`,
-        sender: 'DOCTOR',
-        text: inputText.trim(),
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ]);
-    setInputText('');
+    const ok = await sendMessage(inputText.trim());
+    if (ok) setInputText('');
   };
 
   const handleSaveSOAP = async (soap: SOAPData) => {
@@ -468,9 +473,9 @@ export default function DoctorConsultationWorkspace() {
                 <span>{patient?.name || 'Patient'}</span>
               </div>
 
-              {consultation.video_room_url && (
+              {(authenticatedRoomUrl || consultation.video_room_url) && (
                 <a
-                  href={consultation.video_room_url}
+                  href={authenticatedRoomUrl || consultation.video_room_url}
                   target="_blank"
                   rel="noreferrer"
                   className="bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 transition"
@@ -481,19 +486,28 @@ export default function DoctorConsultationWorkspace() {
               )}
             </div>
 
-            <div className="text-center space-y-2 my-auto">
-              <Video className="w-10 h-10 mx-auto text-[#31ce01]" />
-              <p className="text-sm font-medium text-white/90">
-                {consultation.video_room_url
-                  ? 'Encrypted Daily.co Telemedicine Room Ready'
-                  : 'Telemedicine Encounter Channel Active'}
-              </p>
-              <p className="text-[11px] text-white/65 max-w-xs mx-auto">
-                {triageLog?.symptom_summary
-                  ? `Triage summary: ${triageLog.symptom_summary}`
-                  : 'Use the structured SOAP, E-Prescription, and Referral panels alongside this call.'}
-              </p>
-            </div>
+            {liveVideo && authenticatedRoomUrl && isVideoOn ? (
+              <iframe
+                src={authenticatedRoomUrl}
+                title="Manga Clinician Daily Video"
+                allow="camera; microphone; fullscreen; display-capture; autoplay"
+                className="w-full flex-1 my-2 rounded-xl border-0 bg-black"
+              />
+            ) : (
+              <div className="text-center space-y-2 my-auto">
+                <Video className="w-10 h-10 mx-auto text-[#31ce01]" />
+                <p className="text-sm font-medium text-white/90">
+                  {authenticatedRoomUrl || consultation.video_room_url
+                    ? 'Encrypted Daily.co Telemedicine Room Ready'
+                    : 'Telemedicine Encounter Channel Active'}
+                </p>
+                <p className="text-[11px] text-white/65 max-w-xs mx-auto">
+                  {triageLog?.symptom_summary
+                    ? `Triage summary: ${triageLog.symptom_summary}`
+                    : 'Use the structured SOAP, E-Prescription, and Referral panels alongside this call.'}
+                </p>
+              </div>
+            )}
 
             <div className="flex items-center justify-center gap-3 z-10">
               <div className="bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/15 flex items-center gap-2.5">
@@ -568,26 +582,32 @@ export default function DoctorConsultationWorkspace() {
                   No session messages sent yet during this encounter.
                 </p>
               ) : (
-                chatMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col ${msg.sender === 'DOCTOR' ? 'items-end' : 'items-start'}`}
-                  >
-                    <span className="text-[9px] text-[#747679] mb-0.5">
-                      {msg.sender === 'DOCTOR' ? doctorName : patient?.name || 'Patient'} •{' '}
-                      {msg.timestamp}
-                    </span>
+                chatMessages.map((msg) => {
+                  const isDoctor = ['DOCTOR', 'LOCUM', 'THERAPIST'].includes(msg.sender_role);
+                  return (
                     <div
-                      className={`p-2.5 rounded-lg max-w-[85%] leading-relaxed ${
-                        msg.sender === 'DOCTOR'
-                          ? 'bg-[#0a3922] text-white rounded-tr-none'
-                          : 'bg-[#f8f3eb] text-[#222326] border border-neutral-200 rounded-tl-none'
-                      }`}
+                      key={msg.id}
+                      className={`flex flex-col ${isDoctor ? 'items-end' : 'items-start'}`}
                     >
-                      {msg.text}
+                      <span className="text-[9px] text-[#747679] mb-0.5">
+                        {isDoctor ? msg.sender_name || doctorName : msg.sender_name || patient?.name || 'Patient'} •{' '}
+                        {new Date(msg.timestamp).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                      <div
+                        className={`p-2.5 rounded-lg max-w-[85%] leading-relaxed ${
+                          isDoctor
+                            ? 'bg-[#0a3922] text-white rounded-tr-none'
+                            : 'bg-[#f8f3eb] text-[#222326] border border-neutral-200 rounded-tl-none'
+                        }`}
+                      >
+                        {msg.text}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 

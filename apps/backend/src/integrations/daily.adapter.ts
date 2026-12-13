@@ -41,9 +41,20 @@ export class DailyAdapter {
         }),
       });
       const json: any = await response.json();
-      if (json?.url) {
+      if (response.ok && json?.url) {
         return { room_name: json.name || roomName, room_url: json.url, live: true };
       }
+      // Room may already exist when the second participant joins; fetch existing room metadata
+      const getRes = await fetch(`${this.baseUrl}/rooms/${encodeURIComponent(roomName)}`, {
+        headers: { Authorization: `Bearer ${apiKey}` },
+      });
+      if (getRes.ok) {
+        const existingJson: any = await getRes.json();
+        if (existingJson?.url) {
+          return { room_name: existingJson.name || roomName, room_url: existingJson.url, live: true };
+        }
+      }
+      this.logger.warn(`Daily.co createRoom fallback: ${json?.info || json?.error || response.status}`);
     } catch (err: any) {
       this.logger.warn(`Daily.co createRoom fallback: ${err?.message}`);
     }

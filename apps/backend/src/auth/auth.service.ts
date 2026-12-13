@@ -387,9 +387,12 @@ export class AuthService implements OnModuleInit {
       throw new ForbiddenException('Admin self-registration is disabled. Admin accounts require an invitation.');
     }
     if (dto.role === Role.ADMIN && rawIdentifier.includes('@') && !this.isAllowedAdminEmail(normalized)) {
-      throw new UnauthorizedException(
-        'Admin access restricted to whitelisted @mangahealthcare.com staff accounts.',
-      );
+      const existingInvitedAdmin = await this.findExistingUser(rawIdentifier);
+      if (!existingInvitedAdmin || existingInvitedAdmin.role !== Role.ADMIN || existingInvitedAdmin.admin_profile?.is_active === false) {
+        throw new UnauthorizedException(
+          'Admin access restricted to invited staff accounts or @mangahealthcare.com addresses.',
+        );
+      }
     }
 
     const existingUser = await this.findExistingUser(rawIdentifier);
@@ -431,9 +434,11 @@ export class AuthService implements OnModuleInit {
     }
     await this.redis.set(rateKey, String(currentAttempts + 1), 600);
 
-    const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    const generatedOtp = crypto.randomInt(100000, 1000000).toString();
     const otpKey = `otp:${normalized}`;
+    const attemptsKey = `otp_attempts:${normalized}`;
     await this.redis.set(otpKey, generatedOtp, 600);
+    await this.redis.del(attemptsKey);
 
     const effectiveFlow: 'LOGIN' | 'SIGNUP' =
       dto.flow || (existingUser ? 'LOGIN' : 'SIGNUP');
@@ -475,6 +480,12 @@ export class AuthService implements OnModuleInit {
       ? `Resend delivery failed: ${delivery?.missing_provider_note || 'Check Resend sender/domain configuration.'}`
       : 'OTP generated in sandbox mode (configure RESEND_API_KEY / TERMII_API_KEY for live delivery).';
 
+    const allowSandboxDevOtp =
+      process.env.NODE_ENV !== 'production' &&
+      (process.env.NODE_ENV === 'test' ||
+        process.env.ALLOW_SANDBOX_OTP === 'true' ||
+        !providerConfigured);
+
     return {
       success: true,
       flow: effectiveFlow,
@@ -488,9 +499,7 @@ export class AuthService implements OnModuleInit {
         provider_configured: false,
         live_delivered: false,
       },
-      ...(!liveDelivered && !(process.env.NODE_ENV === 'production' && providerConfigured)
-        ? { dev_otp: generatedOtp }
-        : {}),
+      ...(!liveDelivered && allowSandboxDevOtp ? { dev_otp: generatedOtp } : {}),
     };
   }
 
@@ -512,21 +521,39 @@ export class AuthService implements OnModuleInit {
 
     const normalized = this.normalizeIdentifier(rawIdentifier);
     const otpKey = `otp:${normalized}`;
+    const attemptsKey = `otp_attempts:${normalized}`;
+
+    const failedAttempts = Number((await this.redis.get(attemptsKey)) || '0');
+    if (failedAttempts >= 5) {
+      await this.redis.del(otpKey);
+      throw new HttpException(
+        'Too many invalid OTP attempts. Please request a new verification code.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
 
     const storedOtp = await this.redis.get(otpKey);
     const readiness = this.notifications?.getOtpProviderReadiness();
-    const isLiveProductionOtp =
-      process.env.NODE_ENV === 'production' &&
-      Boolean(readiness?.sms_otp.configured || readiness?.email_otp.configured);
+    const providerReady = Boolean(readiness?.sms_otp.configured || readiness?.email_otp.configured);
+    const allowMasterSandboxOtp =
+      process.env.NODE_ENV === 'test' ||
+      (process.env.NODE_ENV !== 'production' &&
+        (process.env.ALLOW_SANDBOX_OTP === 'true' || !providerReady));
 
     const isValidOtp =
-      (storedOtp && storedOtp === otpValue) || (!isLiveProductionOtp && otpValue === '123456');
+      (storedOtp && storedOtp === otpValue) || (allowMasterSandboxOtp && otpValue === '123456');
 
     if (!isValidOtp) {
+      const nextAttempts = failedAttempts + 1;
+      await this.redis.set(attemptsKey, String(nextAttempts), 600);
+      if (nextAttempts >= 5) {
+        await this.redis.del(otpKey);
+      }
       throw new UnauthorizedException('Invalid or expired OTP code.');
     }
 
     await this.redis.del(otpKey);
+    await this.redis.del(attemptsKey);
 
     let user = await this.findExistingUser(rawIdentifier);
 
@@ -566,9 +593,11 @@ export class AuthService implements OnModuleInit {
         throw new ForbiddenException('Admin accounts are invite-only.');
       }
       if (rawIdentifier.includes('@') && !this.isAllowedAdminEmail(normalized)) {
-        throw new UnauthorizedException(
-          'Admin access restricted to whitelisted @mangahealthcare.com staff accounts.',
-        );
+        if (!user || user.role !== Role.ADMIN || user.admin_profile?.is_active === false) {
+          throw new UnauthorizedException(
+            'Admin access restricted to invited staff accounts or @mangahealthcare.com addresses.',
+          );
+        }
       }
       if (dto.totp_code !== undefined && dto.totp_code.trim().length < 6) {
         throw new UnauthorizedException('Valid 6-digit 2FA authenticator code is required for Admin login.');

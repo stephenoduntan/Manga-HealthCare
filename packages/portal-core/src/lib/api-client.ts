@@ -190,7 +190,11 @@ export async function authorizedApiFetch<T = any>(
           credentials: 'include',
           headers: buildHeaders(refreshed.access_token),
         });
+      } else {
+        clearAuthSession();
       }
+    } else if (response.status === 401 && session) {
+      clearAuthSession();
     }
 
     const data = await response.json().catch(() => null);

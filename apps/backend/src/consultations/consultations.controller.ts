@@ -35,11 +35,11 @@ export class ConsultationsController {
   async startSessionByBookingId(
     @Param('bookingId') bookingId: string,
     @Body() body: Partial<StartConsultationDto>,
-    @CurrentUser('id') userId: string,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.consultationsService.startSession(
       { booking_id: bookingId, mode: body?.mode },
-      userId,
+      user,
     );
   }
 
@@ -47,9 +47,9 @@ export class ConsultationsController {
   @HttpCode(HttpStatus.OK)
   async startSession(
     @Body() dto: StartConsultationDto,
-    @CurrentUser('id') userId: string,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.consultationsService.startSession(dto, userId);
+    return this.consultationsService.startSession(dto, user);
   }
 
   @Get(':id/patient-context')
@@ -71,14 +71,16 @@ export class ConsultationsController {
     @Param('id') consultationId: string,
     @UploadedFile() file: Express.Multer.File | undefined,
     @Body() body: { filename?: string; content_type?: string },
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     if (file) {
-      return this.consultationsService.uploadImage(consultationId, file);
+      return this.consultationsService.uploadImage(consultationId, file, user);
     }
     return this.consultationsService.requestAttachmentPresignedUrl(
       consultationId,
       body?.filename || 'clinical-attachment.jpg',
       body?.content_type || 'image/jpeg',
+      user,
     );
   }
 
@@ -88,8 +90,9 @@ export class ConsultationsController {
   async uploadImage(
     @Param('id') consultationId: string,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.consultationsService.uploadImage(consultationId, file);
+    return this.consultationsService.uploadImage(consultationId, file, user);
   }
 
   @Post(':id/notes')
@@ -98,8 +101,9 @@ export class ConsultationsController {
   async saveNotes(
     @Param('id') consultationId: string,
     @Body() dto: SaveNotesDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.consultationsService.saveNotes(consultationId, dto);
+    return this.consultationsService.saveNotes(consultationId, dto, user);
   }
 
   @Post(':id/prescriptions')
@@ -116,8 +120,52 @@ export class ConsultationsController {
   @Post(':id/end')
   @Roles('DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
   @HttpCode(HttpStatus.OK)
-  async endSession(@Param('id') consultationId: string) {
-    return this.consultationsService.endSession(consultationId);
+  async endSession(
+    @Param('id') consultationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.consultationsService.endSession(consultationId, user);
+  }
+
+  @Get(':id/messages')
+  @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
+  async getMessages(
+    @Param('id') consultationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.consultationsService.getChatMessages(consultationId, user);
+  }
+
+  @Post(':id/messages')
+  @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
+  @HttpCode(HttpStatus.CREATED)
+  async postMessage(
+    @Param('id') consultationId: string,
+    @Body() body: { text: string },
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.consultationsService.postChatMessage(consultationId, body?.text || '', user);
+  }
+
+  @Get('documents/local/:folder/:fileName')
+  @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'PARTNER', 'ADMIN')
+  async downloadLocalDocument(
+    @Param('folder') folder: 'prescriptions' | 'consultations' | 'credentials',
+    @Param('fileName') fileName: string,
+    @Res() res: Response,
+  ) {
+    const allowedFolders = new Set(['prescriptions', 'consultations', 'credentials']);
+    if (!allowedFolders.has(folder)) {
+      res.status(404).end();
+      return;
+    }
+    const buf = await this.consultationsService.getLocalDocumentBuffer(folder, fileName);
+    const isPdf = fileName.toLowerCase().endsWith('.pdf');
+    res.set({
+      'Content-Type': isPdf ? 'application/pdf' : 'application/octet-stream',
+      'Content-Length': buf.length,
+    });
+    res.end(buf);
   }
 
   @Get(':id')
@@ -133,9 +181,10 @@ export class ConsultationsController {
   @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'PARTNER', 'ADMIN')
   async downloadPrescriptionPdf(
     @Param('id') consultationId: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Res() res: Response,
   ) {
-    const buffer = await this.consultationsService.getPrescriptionPdfBuffer(consultationId);
+    const buffer = await this.consultationsService.getPrescriptionPdfBuffer(consultationId, user);
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename=prescription-${consultationId.slice(0, 8)}.pdf`,

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { StorageService } from '../common/storage/storage.service';
+import { StorageService, type StorageFolder } from '../common/storage/storage.service';
 
 /**
  * Encrypted object storage adapter supporting Cloudflare R2 (S3-compatible) and AWS S3,
@@ -107,14 +107,13 @@ export class S3Adapter {
   }
 
   async uploadEncryptedFile(
-    folder: 'prescriptions' | 'consultations',
+    folder: StorageFolder,
     fileName: string,
     buffer: Buffer,
     contentType: string,
   ): Promise<string> {
-    const localUrl = await this.storageService.saveFile(folder, fileName, buffer);
     if (!this.client) {
-      return localUrl;
+      return this.storageService.saveFile(folder, fileName, buffer);
     }
 
     const key = `${folder}/${fileName}`;
@@ -131,19 +130,19 @@ export class S3Adapter {
       return `s3://${this.bucket}/${key}`;
     } catch (err: any) {
       this.logger.warn(`Object storage upload failed (${err?.message}); falling back to local path.`);
-      return localUrl;
+      return this.storageService.saveFile(folder, fileName, buffer);
     }
   }
 
   async createPresignedUploadUrl(
-    folder: 'prescriptions' | 'consultations',
+    folder: StorageFolder,
     fileName: string,
     contentType = 'image/jpeg',
   ): Promise<{ upload_url: string; file_key: string; expires_in_seconds: number; s3_enabled: boolean }> {
     const key = `${folder}/${fileName}`;
     if (!this.client) {
       return {
-        upload_url: `/uploads/${key}`,
+        upload_url: `/api/v1/consultations/documents/local/${key}`,
         file_key: key,
         expires_in_seconds: 300,
         s3_enabled: false,
@@ -167,7 +166,7 @@ export class S3Adapter {
 
   async createPresignedDownloadUrl(storedUrl: string, fallbackRoute: string): Promise<string> {
     if (!this.client || !storedUrl.startsWith('s3://')) {
-      return fallbackRoute;
+      return storedUrl || fallbackRoute;
     }
 
     const withoutScheme = storedUrl.replace(/^s3:\/\//, '');
@@ -178,6 +177,32 @@ export class S3Adapter {
       Bucket: this.bucket,
       Key: key,
     });
-    return getSignedUrl(this.client, command, { expiresIn: 300 });
+    return getSignedUrl(this.client, command, { expiresIn: 900 });
+  }
+
+  async getFileBuffer(storedUrl: string): Promise<Buffer | null> {
+    if (!this.client || !storedUrl.startsWith('s3://')) {
+      return null;
+    }
+    const withoutScheme = storedUrl.replace(/^s3:\/\//, '');
+    const slashIdx = withoutScheme.indexOf('/');
+    const key = slashIdx >= 0 ? withoutScheme.slice(slashIdx + 1) : withoutScheme;
+    try {
+      const response = await this.client.send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+        }),
+      );
+      if (!response.Body) return null;
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of response.Body as AsyncIterable<Uint8Array>) {
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks);
+    } catch (err: any) {
+      this.logger.warn(`Failed to fetch R2 object buffer for ${key}: ${err?.message}`);
+      return null;
+    }
   }
 }

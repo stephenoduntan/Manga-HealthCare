@@ -105,7 +105,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
         email: user?.email,
       }}
       navItems={[
-        { label: 'Dashboard', href: '/home', aliases: ['/'], icon: <Home className="w-4 h-4" /> },
+        { label: 'Dashboard', href: '/home', icon: <Home className="w-4 h-4" /> },
         {
           label: 'Book Consultation',
           href: '/book',

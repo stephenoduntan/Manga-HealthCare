@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,8 +7,9 @@ import {
   ScrollView,
   Alert,
   Share,
+  ActivityIndicator,
 } from 'react-native';
-import * as Sharing from 'expo-sharing';
+import { useAuth } from '../../src/context/AuthContext';
 import { sendLocalNotification } from '../../src/services/notifications';
 
 interface ConsultationRecord {
@@ -29,44 +30,58 @@ interface ConsultationRecord {
 }
 
 export default function MobileRecordsScreen() {
-  const [selectedRecord, setSelectedRecord] = useState<ConsultationRecord | null>(null);
+  const { user, apiFetch } = useAuth();
+  const [records, setRecords] = useState<ConsultationRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const mockRecords: ConsultationRecord[] = [
-    {
-      id: 'cons-001',
-      date: 'Today, 10:15 AM',
-      doctorName: 'Dr. Amina Bello (Locum)',
-      specialty: 'General Practice',
-      assessment: 'Acute viral pharyngitis with mild pyrexia',
-      prescription: {
-        id: 'RX-99120',
-        items: [
-          { drug: 'Paracetamol Tablets', dosage: '1000mg', frequency: 'TDS (3x daily)', duration: '5 days' },
-          { drug: 'Cetirizine Syrup', dosage: '10ml', frequency: 'OD (nightly)', duration: '5 days' },
-          { drug: 'Vitamin C 1000mg', dosage: '1 tablet', frequency: 'OD (morning)', duration: '10 days' },
-        ],
-      },
-    },
-    {
-      id: 'cons-002',
-      date: '12 Nov 2026',
-      doctorName: 'Dr. Chidi Sani Olusola',
-      specialty: 'General Practice',
-      assessment: 'Seasonal allergic rhinitis',
-      prescription: {
-        id: 'RX-88421',
-        items: [
-          { drug: 'Loratadine Tablets', dosage: '10mg', frequency: 'OD (daily)', duration: '7 days' },
-        ],
-      },
-    },
-  ];
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setIsLoading(true);
+      const res = await apiFetch<{
+        past_consultations?: any[];
+        active_prescriptions?: any[];
+      }>('/api/v1/patients/me/dashboard');
+      if (!active) return;
+      const past = Array.isArray(res.data?.past_consultations) ? res.data.past_consultations : [];
+      const mapped: ConsultationRecord[] = past.map((item: any) => {
+        const rx = Array.isArray(item.prescriptions) ? item.prescriptions[0] : null;
+        const rxItems = Array.isArray(rx?.items) ? rx.items : [];
+        return {
+          id: String(item.id || item.booking_id || Math.random()),
+          date: item.date || item.created_at
+            ? new Date(item.date || item.created_at).toLocaleDateString()
+            : 'Recent',
+          doctorName: item.doctor_name || item.doctor?.name || 'Attending Clinician',
+          specialty: item.specialty || item.doctor?.doctor_profile?.specialty || 'Telemedicine',
+          assessment:
+            item.notes?.assessment ||
+            item.notes?.chief_complaint ||
+            'Clinical consultation summary',
+          prescription: {
+            id: rx?.id ? String(rx.id).slice(0, 8).toUpperCase() : 'NO-RX',
+            items: rxItems.map((it: any) => ({
+              drug: it.drug_name || it.drug || 'Medication',
+              dosage: it.dosage || 'As directed',
+              frequency: it.frequency || 'Daily',
+              duration: it.duration || 'As prescribed',
+            })),
+          },
+        };
+      });
+      setRecords(mapped);
+      setIsLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [apiFetch]);
 
   const handleSharePrescription = async (record: ConsultationRecord) => {
     try {
       const rxSummary =
         `MANGA HEALTHCARE — Electronic Prescription (${record.prescription.id})\n` +
-        `Patient: Amaka Fatima Adeleke (PAT-48291)\n` +
+        `Patient: ${user?.name || 'Patient'} (${user?.publicId || 'PAT-XXXX'})\n` +
         `Prescribing Doctor: ${record.doctorName}\n` +
         `Date: ${record.date}\n` +
         `Diagnosis: ${record.assessment}\n\n` +
@@ -76,7 +91,6 @@ export default function MobileRecordsScreen() {
           .join('\n') +
         `\n\nOfficial MDCN License Verified. Partner Pharmacies may dispense upon verifying Patient ID.`;
 
-      // Use native share
       await Share.share({
         title: `Manga Healthcare Rx ${record.prescription.id}`,
         message: rxSummary,
@@ -100,7 +114,16 @@ export default function MobileRecordsScreen() {
       <Text style={styles.subtitle}>NDPR Encrypted Clinical Continuity</Text>
 
       <View style={styles.recordsList}>
-        {mockRecords.map((record) => (
+        {isLoading ? (
+          <ActivityIndicator size="large" color="#0a3922" />
+        ) : records.length === 0 ? (
+          <View style={styles.card}>
+            <Text style={styles.doctorName}>No consultations yet</Text>
+            <Text style={styles.specialtyText}>
+              Completed consultations, clinical SOAP summaries, and digitally signed E-Prescriptions will appear here.
+            </Text>
+          </View>
+        ) : records.map((record) => (
           <View key={record.id} style={styles.card}>
             <View style={styles.cardHeader}>
               <View>

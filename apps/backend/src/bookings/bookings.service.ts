@@ -114,6 +114,9 @@ export class BookingsService {
     // 5. Handle Booking Types
     if (dto.booking_type === BookingType.INSTANT_QUEUE) {
       // Instant Queue Mode ("Talk to Doctor Now")
+      // When DB is connected in non-test environments, hold status at PENDING until payment verifies.
+      const requirePaymentBeforeQueue =
+        this.prisma.isConnected && process.env.NODE_ENV !== 'test';
       let booking: any = null;
       if (this.prisma.isConnected) {
         try {
@@ -125,7 +128,7 @@ export class BookingsService {
               slot_id: null,
               booking_type: BookingType.INSTANT_QUEUE,
               is_followup: isFollowup,
-              status: BookingStatus.IN_QUEUE,
+              status: requirePaymentBeforeQueue ? BookingStatus.PENDING : BookingStatus.IN_QUEUE,
               triage_flagged: false,
               payment_status: PaymentStatus.UNPAID,
             },
@@ -153,19 +156,26 @@ export class BookingsService {
         this.memoryBookings.set(bookingId, booking);
       }
 
-      // Enqueue in Lobby Queue
-      const queueResult = await this.queueService.enqueuePatient(
-        bookingId,
-        patientId,
-        patientName,
-        patientPhone,
-        triageData.chief_complaint,
-      );
+      const queueResult = requirePaymentBeforeQueue
+        ? {
+            queue_position: null,
+            estimated_wait_minutes: null,
+            awaiting_payment: true,
+          }
+        : await this.queueService.enqueuePatient(
+            bookingId,
+            patientId,
+            patientName,
+            patientPhone,
+            triageData.chief_complaint,
+          );
 
       return {
         booking,
         queue: queueResult,
-        message: 'You have entered the instant consultation lobby. A doctor will connect with you shortly.',
+        message: requirePaymentBeforeQueue
+          ? 'Instant consultation reserved. Complete payment checkout to enter the live clinician queue.'
+          : 'You have entered the instant consultation lobby. A doctor will connect with you shortly.',
       };
     } else {
       // Scheduled Slot Booking
@@ -317,6 +327,82 @@ export class BookingsService {
   async claimNextFromQueue(doctorId: string) {
     if (this.prisma.isConnected) {
       await this.assertDoctorEligibleForCare(doctorId);
+
+      // Atomic DB claim using optimistic updateMany guard so concurrent doctors cannot claim the same patient
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const candidate = await this.prisma.booking.findFirst({
+          where: {
+            status: BookingStatus.IN_QUEUE,
+            doctor_id: null,
+            patient: { role: Role.PATIENT },
+          },
+          orderBy: { created_at: 'asc' },
+          include: { patient: true },
+        });
+        if (!candidate) {
+          return {
+            claimed: false,
+            message: 'No patients currently waiting in the instant lobby queue.',
+          };
+        }
+
+        const claimedCount = await this.prisma.booking.updateMany({
+          where: {
+            id: candidate.id,
+            status: BookingStatus.IN_QUEUE,
+            doctor_id: null,
+          },
+          data: {
+            doctor_id: doctorId,
+            status: BookingStatus.CONFIRMED,
+          },
+        });
+        if (claimedCount.count === 0) {
+          continue; // Raced by another clinician; retry next candidate
+        }
+
+        await this.queueService.removePatient(candidate.id).catch(() => false);
+        const updatedBooking = await this.prisma.booking.findUnique({
+          where: { id: candidate.id },
+          include: { patient: true, doctor: true },
+        });
+        await this.prisma.consultation.upsert({
+          where: { booking_id: candidate.id },
+          create: {
+            booking_id: candidate.id,
+            mode: 'VIDEO',
+            notes: {
+              chief_complaint: 'Instant Consultation Queue',
+              history_of_present_illness: '',
+              assessment: '',
+              plan: '',
+            },
+          },
+          update: {},
+        });
+
+        this.logger.log(
+          `Doctor ${doctorId} atomically claimed patient ${candidate.patient?.name} (Booking: ${candidate.id})`,
+        );
+
+        return {
+          claimed: true,
+          booking: updatedBooking,
+          patient: {
+            id: candidate.patient_id,
+            name: candidate.patient?.name || 'Patient',
+            phone: candidate.patient?.phone || '',
+            chief_complaint: 'Instant Consultation Queue',
+          },
+          message:
+            'Patient successfully claimed. You may now launch the video/audio consultation session.',
+        };
+      }
+
+      return {
+        claimed: false,
+        message: 'No patients currently waiting in the instant lobby queue.',
+      };
     }
 
     const queueItem = await this.queueService.claimNextPatient();

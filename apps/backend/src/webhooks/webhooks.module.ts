@@ -12,6 +12,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Request } from 'express';
+import * as crypto from 'crypto';
 import { PaymentsModule } from '../payments/payments.module';
 import { PaymentsService } from '../payments/payments.service';
 import { PaystackAdapter } from '../integrations/paystack.adapter';
@@ -39,10 +40,12 @@ export class WebhooksController {
   @Post('paystack')
   @HttpCode(HttpStatus.OK)
   async handlePaystackWebhook(
+    @Req() req: Request & { rawBody?: Buffer },
     @Body() body: any,
     @Headers('x-paystack-signature') signature?: string,
   ) {
-    if (!this.paystack.verifyWebhookSignature(body, signature)) {
+    const rawPayload = req.rawBody || JSON.stringify(body ?? {});
+    if (!this.paystack.verifyWebhookSignature(rawPayload, signature)) {
       throw new UnauthorizedException('Invalid Paystack webhook signature');
     }
     return this.paymentsService.handleWebhook(body, signature);
@@ -64,7 +67,27 @@ export class WebhooksController {
   @Public()
   @Post('daily')
   @HttpCode(HttpStatus.OK)
-  async handleDailyWebhook(@Body() body: any) {
+  async handleDailyWebhook(
+    @Req() req: Request & { rawBody?: Buffer },
+    @Body() body: any,
+    @Headers('x-webhook-signature') dailySig?: string,
+  ) {
+    const dailySecret = process.env.DAILY_WEBHOOK_SECRET?.trim();
+    if (dailySecret) {
+      if (!dailySig) {
+        throw new UnauthorizedException('Missing Daily webhook signature');
+      }
+      const raw = req.rawBody || Buffer.from(JSON.stringify(body ?? {}));
+      const expected = crypto.createHmac('sha256', dailySecret).update(raw).digest('base64');
+      try {
+        if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(dailySig))) {
+          throw new UnauthorizedException('Invalid Daily webhook signature');
+        }
+      } catch (err) {
+        if (err instanceof UnauthorizedException) throw err;
+        throw new UnauthorizedException('Invalid Daily webhook signature');
+      }
+    }
     const eventType = body?.type || body?.event || 'unknown';
     const roomName = body?.payload?.room_name || body?.room_name;
     this.logger.log(`[DAILY WEBHOOK] Event: ${eventType} | Room: ${roomName || 'N/A'}`);

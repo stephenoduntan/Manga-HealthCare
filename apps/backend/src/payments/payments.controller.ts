@@ -5,10 +5,14 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  Optional,
   Param,
   Post,
+  Req,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { PaymentsService } from './payments.service';
 import { InitializePaymentDto } from './dto/initialize-payment.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
@@ -17,11 +21,17 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { PaystackAdapter } from '../integrations/paystack.adapter';
+import { FlutterwaveAdapter } from '../integrations/flutterwave.adapter';
 
 @Controller('api/v1/payments')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class PaymentsController {
-  constructor(private readonly paymentsService: PaymentsService) {}
+  constructor(
+    private readonly paymentsService: PaymentsService,
+    @Optional() private readonly paystack?: PaystackAdapter,
+    @Optional() private readonly flutterwave?: FlutterwaveAdapter,
+  ) {}
 
   @Post('initialize')
   @Roles('PATIENT', 'ADMIN')
@@ -46,10 +56,27 @@ export class PaymentsController {
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
   async handleWebhook(
+    @Req() req: Request & { rawBody?: Buffer },
     @Body() body: any,
     @Headers('x-paystack-signature') paystackSig?: string,
     @Headers('verif-hash') flutterwaveSig?: string,
   ) {
+    if (paystackSig && this.paystack) {
+      const payload = req.rawBody || JSON.stringify(body ?? {});
+      if (!this.paystack.verifyWebhookSignature(payload, paystackSig)) {
+        throw new UnauthorizedException('Invalid Paystack webhook signature');
+      }
+    } else if (flutterwaveSig && this.flutterwave) {
+      if (!this.flutterwave.verifyWebhookSignature(flutterwaveSig)) {
+        throw new UnauthorizedException('Invalid Flutterwave webhook signature');
+      }
+    } else if (
+      this.paystack?.isConfigured() ||
+      Boolean(process.env.FLUTTERWAVE_WEBHOOK_HASH?.trim())
+    ) {
+      throw new UnauthorizedException('Missing payment webhook signature');
+    }
+
     const signature = paystackSig || flutterwaveSig;
     return this.paymentsService.handleWebhook(body, signature);
   }

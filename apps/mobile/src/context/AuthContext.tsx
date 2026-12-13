@@ -14,6 +14,7 @@ export interface AuthUser {
   telemedicineConsent: boolean;
   ndprConsent: boolean;
   token: string;
+  refreshToken?: string;
 }
 
 interface AuthContextType {
@@ -23,8 +24,18 @@ interface AuthContextType {
   requestOtp: (
     identifier: string,
     role?: UserRole,
+    flow?: 'LOGIN' | 'SIGNUP',
   ) => Promise<{ ok: boolean; devOtp?: string; message?: string }>;
-  loginWithOtp: (identifier: string, otp: string, role?: UserRole) => Promise<boolean>;
+  loginWithOtp: (
+    identifier: string,
+    otp: string,
+    role?: UserRole,
+    flow?: 'LOGIN' | 'SIGNUP',
+  ) => Promise<boolean>;
+  apiFetch: <T = any>(
+    path: string,
+    init?: RequestInit,
+  ) => Promise<{ ok: boolean; status: number; data: T | null; errorMessage?: string }>;
   logout: () => Promise<void>;
   switchRole: (role: UserRole) => Promise<void>;
   updateConsent: (telemed: boolean, ndpr: boolean) => Promise<void>;
@@ -38,6 +49,7 @@ const AuthContext = createContext<AuthContextType>({
   authError: null,
   requestOtp: async () => ({ ok: false }),
   loginWithOtp: async () => false,
+  apiFetch: async () => ({ ok: false, status: 0, data: null }),
   logout: async () => {},
   switchRole: async () => {},
   updateConsent: async () => {},
@@ -68,7 +80,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadUser();
   }, []);
 
-  const requestOtp = async (identifier: string, preferredRole?: UserRole) => {
+  const requestOtp = async (
+    identifier: string,
+    preferredRole?: UserRole,
+    flow: 'LOGIN' | 'SIGNUP' = 'LOGIN',
+  ) => {
     setAuthError(null);
     const trimmed = identifier.trim();
     if (!trimmed) {
@@ -78,10 +94,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const apiBase = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000';
     try {
+      const checkRes = await fetch(`${apiBase}/api/v1/auth/check-account`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: trimmed,
+          role: preferredRole || 'PATIENT',
+          flow,
+        }),
+      });
+      const checkData = await checkRes.json().catch(() => null);
+      if (checkRes.ok && checkData && checkData.can_proceed === false) {
+        const msg = checkData.message || 'Account check failed.';
+        setAuthError(msg);
+        return { ok: false, message: msg };
+      }
+
       const res = await fetch(`${apiBase}/api/v1/auth/otp/request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: trimmed, role: preferredRole }),
+        body: JSON.stringify({ identifier: trimmed, role: preferredRole, flow }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -99,7 +131,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const loginWithOtp = async (identifier: string, otp: string, preferredRole?: UserRole): Promise<boolean> => {
+  const loginWithOtp = async (
+    identifier: string,
+    otp: string,
+    preferredRole?: UserRole,
+    flow: 'LOGIN' | 'SIGNUP' = 'LOGIN',
+  ): Promise<boolean> => {
     setIsLoading(true);
     setAuthError(null);
     try {
@@ -111,6 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           identifier: identifier.trim(),
           otp: otp.trim(),
           role: preferredRole,
+          flow,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -133,6 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         telemedicineConsent: Boolean(apiUser.telemedicine_consent),
         ndprConsent: Boolean(apiUser.ndpr_consent),
         token: data.access_token,
+        refreshToken: data.refresh_token,
       };
 
       await SecureStore.setItemAsync(AUTH_STORAGE_KEY, JSON.stringify(authUser));
@@ -210,6 +249,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const apiFetch = async <T = any>(
+    path: string,
+    init: RequestInit = {},
+  ): Promise<{ ok: boolean; status: number; data: T | null; errorMessage?: string }> => {
+    const apiBase = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000';
+    const buildHeaders = (tok?: string) => ({
+      'Content-Type': 'application/json',
+      ...(init.headers || {}),
+      ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+    });
+
+    try {
+      let response = await fetch(`${apiBase}${path}`, {
+        ...init,
+        headers: buildHeaders(user?.token),
+      });
+
+      if (response.status === 401 && user?.refreshToken) {
+        const refreshRes = await fetch(`${apiBase}/api/v1/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: user.refreshToken }),
+        });
+        if (refreshRes.ok) {
+          const rData = await refreshRes.json().catch(() => null);
+          if (rData?.access_token) {
+            const refreshedUser: AuthUser = {
+              ...user,
+              token: rData.access_token,
+              refreshToken: rData.refresh_token || user.refreshToken,
+            };
+            await SecureStore.setItemAsync(AUTH_STORAGE_KEY, JSON.stringify(refreshedUser));
+            setUser(refreshedUser);
+            response = await fetch(`${apiBase}${path}`, {
+              ...init,
+              headers: buildHeaders(refreshedUser.token),
+            });
+          }
+        } else {
+          await SecureStore.deleteItemAsync(AUTH_STORAGE_KEY);
+          setUser(null);
+        }
+      }
+
+      const data = await response.json().catch(() => null);
+      return {
+        ok: response.ok,
+        status: response.status,
+        data,
+        ...(!response.ok
+          ? {
+              errorMessage: Array.isArray(data?.message)
+                ? data.message.join(', ')
+                : data?.message || `Request failed (${response.status})`,
+            }
+          : {}),
+      };
+    } catch {
+      return {
+        ok: false,
+        status: 0,
+        data: null,
+        errorMessage: 'Unable to reach Manga Healthcare API server.',
+      };
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -218,6 +324,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authError,
         requestOtp,
         loginWithOtp,
+        apiFetch,
         logout,
         switchRole,
         updateConsent,
