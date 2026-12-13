@@ -18,7 +18,7 @@ export default function DoctorHomeScreen() {
     {
       id: 'book-001',
       patientId: 'PAT-48291',
-      name: 'Amaka Adeleke',
+      name: 'Amaka Fatima Adeleke',
       chiefComplaint: 'Low-grade fever and nasal congestion for 2 days',
       waitMinutes: 3,
       triageStatus: 'CLEARED (0 Red Flags)',

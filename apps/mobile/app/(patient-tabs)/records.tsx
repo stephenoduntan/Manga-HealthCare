@@ -50,7 +50,7 @@ export default function MobileRecordsScreen() {
     {
       id: 'cons-002',
       date: '12 Nov 2026',
-      doctorName: 'Dr. Chidi Okafor',
+      doctorName: 'Dr. Chidi Sani Olusola',
       specialty: 'General Practice',
       assessment: 'Seasonal allergic rhinitis',
       prescription: {
@@ -66,7 +66,7 @@ export default function MobileRecordsScreen() {
     try {
       const rxSummary =
         `MANGA HEALTHCARE — Electronic Prescription (${record.prescription.id})\n` +
-        `Patient: Amaka Adeleke (PAT-48291)\n` +
+        `Patient: Amaka Fatima Adeleke (PAT-48291)\n` +
         `Prescribing Doctor: ${record.doctorName}\n` +
         `Date: ${record.date}\n` +
         `Diagnosis: ${record.assessment}\n\n` +

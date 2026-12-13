@@ -127,9 +127,9 @@ async function main() {
     create: {
       public_id: 'LOC-9941',
       role: Role.LOCUM,
-      name: 'Dr. Chidi Okafor',
+      name: 'Dr. Chidi Sani Olusola',
       phone: '+2348000000003',
-      email: 'chidi.okafor@mangahealthcare.com',
+      email: 'chidi.sani@mangahealthcare.com',
       auth_id: 'seed_locum_001',
       telemedicine_consent: true,
       ndpr_consent: true,
@@ -240,7 +240,7 @@ async function main() {
     create: {
       public_id: 'PAT-48291',
       role: Role.PATIENT,
-      name: 'Amaka Adeleke',
+      name: 'Amaka Fatima Adeleke',
       phone: '+2348012345678',
       email: 'amaka.adeleke@example.com',
       auth_id: 'seed_patient_001',

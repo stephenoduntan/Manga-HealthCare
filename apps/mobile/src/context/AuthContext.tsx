@@ -160,7 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ...user,
       role: newRole,
       publicId: isDoctor ? 'LOC-9941' : 'PAT-48291',
-      name: isDoctor ? 'Dr. Amina Bello (Locum)' : 'Amaka Adeleke',
+      name: isDoctor ? 'Dr. Amina Bello (Locum)' : 'Amaka Fatima Adeleke',
     };
 
     await SecureStore.setItemAsync(AUTH_STORAGE_KEY, JSON.stringify(updated));

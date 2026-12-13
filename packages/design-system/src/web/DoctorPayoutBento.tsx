@@ -16,7 +16,7 @@ function formatCurrency(val: number): string {
 }
 
 export function DoctorPayoutBento({
-  doctorName = 'Dr. Chidi Okafor',
+  doctorName = 'Dr. Chidi Sani Olusola',
   providerId = 'LOC-8492',
   totalPatientsSeen = 24,
   accruedFeesNgn = 186000,

@@ -64,7 +64,7 @@ export default function MobileDoctorConsultationScreen() {
       {/* Patient Header Banner */}
       <View style={styles.patientBanner}>
         <View>
-          <Text style={styles.patientName}>Patient: Amaka Adeleke (PAT-48291)</Text>
+          <Text style={styles.patientName}>Patient: Amaka Fatima Adeleke (PAT-48291)</Text>
           <Text style={styles.patientMeta}>Female • 28 yrs • General Practice</Text>
         </View>
         <TouchableOpacity style={styles.finalizeBtn} onPress={handleSaveAndSign}>
@@ -108,7 +108,7 @@ export default function MobileDoctorConsultationScreen() {
             {/* Live Video Preview Box */}
             <View style={styles.videoBox}>
               <Text style={{ fontSize: 36 }}>👩‍💼</Text>
-              <Text style={styles.videoPatientName}>Amaka Adeleke (Patient Feed)</Text>
+              <Text style={styles.videoPatientName}>Amaka Fatima Adeleke (Patient Feed)</Text>
               <Text style={styles.videoStatus}>HD Telemedicine Stream Active</Text>
             </View>
 

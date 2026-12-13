@@ -63,7 +63,7 @@ describe('AuthService (Auth, OTP & Onboarding Module)', () => {
     const verifyRes = await service.verifyOtp({
       identifier: email,
       otp: otpRes.dev_otp!,
-      name: 'Amaka Okafor',
+      name: 'Amaka Fatima Adeleke',
       role: Role.PATIENT,
     });
 

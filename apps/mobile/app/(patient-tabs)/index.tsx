@@ -13,7 +13,7 @@ export default function PatientHomeScreen() {
         <View style={styles.topProfileBar}>
           <View>
             <Text style={styles.greetingText}>Welcome back,</Text>
-            <Text style={styles.userNameText}>{user?.name || 'Amaka Adeleke'}</Text>
+            <Text style={styles.userNameText}>{user?.name || 'Amaka Fatima Adeleke'}</Text>
           </View>
           <View style={styles.idChip}>
             <Text style={styles.idChipText}>{user?.publicId || 'PAT-48291'}</Text>
