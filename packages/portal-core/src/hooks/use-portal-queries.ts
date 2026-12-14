@@ -538,3 +538,80 @@ export async function resolveDoctorBankAccount(accountNumber: string, bankCode: 
   }
   return res.data;
 }
+
+export function useCancelBooking() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ bookingId, reason }: { bookingId: string; reason?: string }) => {
+      const res = await authorizedApiFetch(`/api/v1/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+        method: 'PATCH',
+        body: JSON.stringify(reason ? { reason } : {}),
+      });
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to cancel appointment');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['bookings'] });
+      void qc.invalidateQueries({ queryKey: ['patient', 'dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['patient', 'records'] });
+      void qc.invalidateQueries({ queryKey: ['doctor', 'slots'] });
+    },
+  });
+}
+
+export function useRescheduleBooking() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      bookingId,
+      slotId,
+      doctorId,
+    }: {
+      bookingId: string;
+      slotId: string;
+      doctorId?: string;
+    }) => {
+      const res = await authorizedApiFetch(
+        `/api/v1/bookings/${encodeURIComponent(bookingId)}/reschedule`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            slot_id: slotId,
+            ...(doctorId ? { doctor_id: doctorId } : {}),
+          }),
+        },
+      );
+      if (!res.ok) throw new Error(res.errorMessage || 'Failed to reschedule appointment');
+      return res.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['bookings'] });
+      void qc.invalidateQueries({ queryKey: ['patient', 'dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['patient', 'records'] });
+      void qc.invalidateQueries({ queryKey: ['doctor', 'slots'] });
+    },
+  });
+}
+
+export function useConsultationMessages(consultationId?: string, enabled = true) {
+  return useQuery<
+    Array<{
+      id: string;
+      sender_id: string;
+      sender_role: string;
+      sender_name: string;
+      text: string;
+      timestamp: string;
+    }>
+  >({
+    queryKey: ['consultation', consultationId, 'messages'],
+    enabled: Boolean(consultationId) && enabled,
+    queryFn: async () => {
+      const res = await authorizedApiFetch(
+        `/api/v1/consultations/${encodeURIComponent(consultationId!)}/messages`,
+      );
+      if (!res.ok || !Array.isArray(res.data)) return [];
+      return res.data;
+    },
+  });
+}

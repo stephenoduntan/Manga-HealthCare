@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Activity,
   X,
+  Lock,
 } from 'lucide-react';
 import {
   DoctorPayoutBento,
@@ -348,33 +349,59 @@ export default function DoctorWorkspacePage() {
           />
         ) : (
           <div className="space-y-3">
-            {[...activeBookings, ...completedEncounters].map((b: any) => (
-              <div
-                key={b.id}
-                className="p-4 rounded-lg bg-[#f8f3eb]/50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div>
-                  <strong className="text-sm text-[#080331] block">
-                    {b.patient?.name || 'Patient'} ({b.patient?.public_id || '—'})
-                  </strong>
-                  <span className="text-xs text-[#747679]">
-                    {b.booking_type} • Status: {b.status} •{' '}
-                    {new Date(b.created_at).toLocaleString()}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    router.push(
-                      `/consultation/${encodeURIComponent(b.consultation?.id || b.id)}`,
-                    )
-                  }
-                  className="px-4 py-2 rounded-full bg-[#ebf0f8] text-[#4865ff] text-xs font-semibold"
+            {[...activeBookings, ...completedEncounters].map((b: any) => {
+              const isScheduledFuture = Boolean(
+                b.booking_type !== 'INSTANT_QUEUE' &&
+                  b.status !== 'COMPLETED' &&
+                  b.status !== 'CANCELLED' &&
+                  b.slot?.start_time &&
+                  Date.now() < new Date(b.slot.start_time).getTime(),
+              );
+              const schedTimeLabel = b.slot?.start_time
+                ? new Date(b.slot.start_time).toLocaleString()
+                : new Date(b.created_at).toLocaleString();
+              return (
+                <div
+                  key={b.id}
+                  className="p-4 rounded-lg bg-[#f8f3eb]/50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  Open Encounter EHR →
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <strong className="text-sm text-[#080331] block">
+                      {b.patient?.name || 'Patient'} ({b.patient?.public_id || '—'})
+                    </strong>
+                    <span className="text-xs text-[#747679]">
+                      {b.booking_type} • Status: {b.status} • {schedTimeLabel}
+                    </span>
+                  </div>
+                  {isScheduledFuture && b.slot?.start_time ? (
+                    <span className="px-4 py-2 rounded-full bg-neutral-200 text-[#5a5c63] text-xs font-semibold inline-flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>
+                        Locked until{' '}
+                        {new Date(b.slot.start_time).toLocaleString([], {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        router.push(
+                          `/consultation/${encodeURIComponent(b.consultation?.id || b.id)}`,
+                        )
+                      }
+                      className="px-4 py-2 rounded-full bg-[#ebf0f8] text-[#4865ff] text-xs font-semibold"
+                    >
+                      Open Encounter EHR →
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

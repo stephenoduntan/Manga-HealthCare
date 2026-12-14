@@ -72,6 +72,38 @@ interface SurgeryEntry {
   notes: string;
 }
 
+type HistoryDisclosureStatus = 'HAS_ITEMS' | 'NONE' | 'PREFER_NOT_TO_SAY';
+
+function parseMedicationPayload(raw: unknown): {
+  disclosure: HistoryDisclosureStatus;
+  items: MedicationEntry[];
+} {
+  if (raw && !Array.isArray(raw) && typeof raw === 'object') {
+    const obj = raw as { disclosure?: string; items?: unknown };
+    const items = normalizeMedicationList(obj.items);
+    if (obj.disclosure === 'NONE' || obj.disclosure === 'PREFER_NOT_TO_SAY') {
+      return { disclosure: obj.disclosure, items: [] };
+    }
+    return { disclosure: 'HAS_ITEMS', items };
+  }
+  return { disclosure: 'HAS_ITEMS', items: normalizeMedicationList(raw) };
+}
+
+function parseSurgeryPayload(raw: unknown): {
+  disclosure: HistoryDisclosureStatus;
+  items: SurgeryEntry[];
+} {
+  if (raw && !Array.isArray(raw) && typeof raw === 'object') {
+    const obj = raw as { disclosure?: string; items?: unknown };
+    const items = normalizeSurgeryList(obj.items);
+    if (obj.disclosure === 'NONE' || obj.disclosure === 'PREFER_NOT_TO_SAY') {
+      return { disclosure: obj.disclosure, items: [] };
+    }
+    return { disclosure: 'HAS_ITEMS', items };
+  }
+  return { disclosure: 'HAS_ITEMS', items: normalizeSurgeryList(raw) };
+}
+
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'UNKNOWN'] as const;
 const GENOTYPES = ['AA', 'AS', 'SS', 'AC', 'SC', 'UNKNOWN'] as const;
 const LANGUAGES = ['English', 'Pidgin', 'Yoruba', 'Hausa', 'Igbo'] as const;
@@ -193,7 +225,11 @@ export default function PatientProfileWizardPage() {
   const [chronicConditions, setChronicConditions] = useState<string[]>([]);
   const [customCondition, setCustomCondition] = useState('');
 
+  const [medicationDisclosure, setMedicationDisclosure] =
+    useState<HistoryDisclosureStatus>('HAS_ITEMS');
   const [medications, setMedications] = useState<MedicationEntry[]>([]);
+  const [surgeryDisclosure, setSurgeryDisclosure] =
+    useState<HistoryDisclosureStatus>('HAS_ITEMS');
   const [surgeries, setSurgeries] = useState<SurgeryEntry[]>([]);
 
   const [emergencyName, setEmergencyName] = useState('');
@@ -238,8 +274,12 @@ export default function PatientProfileWizardPage() {
       ? p.existing_conditions.map((c: unknown) => String(c)).filter(Boolean)
       : [];
     setChronicConditions(existingConds);
-    setMedications(normalizeMedicationList(p?.current_medications));
-    setSurgeries(normalizeSurgeryList(p?.past_surgeries));
+    const parsedMeds = parseMedicationPayload(p?.current_medications);
+    setMedicationDisclosure(parsedMeds.disclosure);
+    setMedications(parsedMeds.items);
+    const parsedSurgs = parseSurgeryPayload(p?.past_surgeries);
+    setSurgeryDisclosure(parsedSurgs.disclosure);
+    setSurgeries(parsedSurgs.items);
 
     const ec = p?.emergency_contact || {};
     setEmergencyName(ec?.name || '');
@@ -459,8 +499,20 @@ export default function PatientProfileWizardPage() {
           ? []
           : envAllergies.filter((a) => a.substance.trim()),
         existing_conditions: chronicConditions,
-        current_medications: medications.filter((m) => m.name.trim()),
-        past_surgeries: surgeries.filter((s) => s.procedure.trim()),
+        current_medications: {
+          disclosure: medicationDisclosure,
+          items:
+            medicationDisclosure === 'HAS_ITEMS'
+              ? medications.filter((m) => m.name.trim())
+              : [],
+        },
+        past_surgeries: {
+          disclosure: surgeryDisclosure,
+          items:
+            surgeryDisclosure === 'HAS_ITEMS'
+              ? surgeries.filter((s) => s.procedure.trim())
+              : [],
+        },
         emergency_contact:
           emergencyName.trim() || emergencyPhone.trim()
             ? {
@@ -598,7 +650,9 @@ export default function PatientProfileWizardPage() {
                     foodAllergies.length > 0 ||
                     envAllergies.length > 0)) ||
                 (sec.key === 'chronic' && chronicConditions.length > 0) ||
-                (sec.key === 'medications' && (medications.length > 0 || surgeries.length > 0)) ||
+                (sec.key === 'medications' &&
+                  (medicationDisclosure !== 'HAS_ITEMS' || medications.length > 0) &&
+                  (surgeryDisclosure !== 'HAS_ITEMS' || surgeries.length > 0)) ||
                 (sec.key === 'emergency' &&
                   Boolean(emergencyName.trim() && emergencyPhone.trim())) ||
                 (sec.key === 'consent' &&
@@ -1046,23 +1100,59 @@ export default function PatientProfileWizardPage() {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="text-xs uppercase tracking-wider text-[#080331]">
                 Active Medications
               </strong>
-              <button
-                type="button"
-                onClick={() =>
-                  setMedications((prev) => [...prev, { name: '', dosage: '', frequency: '' }])
-                }
-                className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Medication</span>
-              </button>
+              {medicationDisclosure === 'HAS_ITEMS' && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMedications((prev) => [...prev, { name: '', dosage: '', frequency: '' }])
+                  }
+                  className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Medication</span>
+                </button>
+              )}
             </div>
-            {medications.length === 0 ? (
-              <p className="text-xs text-[#747679]">No active daily medications recorded.</p>
+
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { value: 'HAS_ITEMS', label: 'I take active medication(s)' },
+                  { value: 'NONE', label: 'No active medications' },
+                  { value: 'PREFER_NOT_TO_SAY', label: 'Prefer not to reveal' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setMedicationDisclosure(opt.value)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                    medicationDisclosure === opt.value
+                      ? 'bg-[#0a3922] text-white border-[#0a3922]'
+                      : 'bg-[#f8f3eb]/60 text-[#080331] border-neutral-200 hover:bg-[#f8f3eb]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {medicationDisclosure === 'NONE' ? (
+              <div className="p-3.5 rounded-xl bg-[#e1f4df]/60 border border-[#b1dbb8] text-xs text-[#0f3e17]">
+                Confirmed: You have selected that you do not currently take any active daily medications.
+              </div>
+            ) : medicationDisclosure === 'PREFER_NOT_TO_SAY' ? (
+              <div className="p-3.5 rounded-xl bg-[#f8f3eb] border border-[#efeeeb] text-xs text-[#5a5c63]">
+                Privacy preference noted: You prefer not to disclose active medications on your profile. Attending clinicians will still verify medication safety verbally if clinically relevant.
+              </div>
+            ) : medications.length === 0 ? (
+              <p className="text-xs text-[#747679]">
+                Click &ldquo;Add Medication&rdquo; above or select &ldquo;No active medications&rdquo;.
+              </p>
             ) : (
               medications.map((med, idx) => (
                 <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
@@ -1112,23 +1202,59 @@ export default function PatientProfileWizardPage() {
           </div>
 
           <div className="space-y-3 pt-2 border-t border-neutral-100">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="text-xs uppercase tracking-wider text-[#080331]">
                 Past Surgeries &amp; Hospitalizations
               </strong>
-              <button
-                type="button"
-                onClick={() =>
-                  setSurgeries((prev) => [...prev, { procedure: '', year: '', notes: '' }])
-                }
-                className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Entry</span>
-              </button>
+              {surgeryDisclosure === 'HAS_ITEMS' && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSurgeries((prev) => [...prev, { procedure: '', year: '', notes: '' }])
+                  }
+                  className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Entry</span>
+                </button>
+              )}
             </div>
-            {surgeries.length === 0 ? (
-              <p className="text-xs text-[#747679]">No prior surgeries or hospitalizations recorded.</p>
+
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { value: 'HAS_ITEMS', label: 'I have past surgeries / hospitalizations' },
+                  { value: 'NONE', label: 'No past surgeries or hospitalizations' },
+                  { value: 'PREFER_NOT_TO_SAY', label: 'Prefer not to reveal' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setSurgeryDisclosure(opt.value)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                    surgeryDisclosure === opt.value
+                      ? 'bg-[#0a3922] text-white border-[#0a3922]'
+                      : 'bg-[#f8f3eb]/60 text-[#080331] border-neutral-200 hover:bg-[#f8f3eb]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {surgeryDisclosure === 'NONE' ? (
+              <div className="p-3.5 rounded-xl bg-[#e1f4df]/60 border border-[#b1dbb8] text-xs text-[#0f3e17]">
+                Confirmed: You have selected that you have no prior surgeries or hospitalizations.
+              </div>
+            ) : surgeryDisclosure === 'PREFER_NOT_TO_SAY' ? (
+              <div className="p-3.5 rounded-xl bg-[#f8f3eb] border border-[#efeeeb] text-xs text-[#5a5c63]">
+                Privacy preference noted: You prefer not to disclose surgical or hospitalization history on your profile.
+              </div>
+            ) : surgeries.length === 0 ? (
+              <p className="text-xs text-[#747679]">
+                Click &ldquo;Add Entry&rdquo; above or select &ldquo;No past surgeries or hospitalizations&rdquo;.
+              </p>
             ) : (
               surgeries.map((surg, idx) => (
                 <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">

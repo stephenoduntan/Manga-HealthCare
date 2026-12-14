@@ -123,4 +123,55 @@ describe('ConsultationsService (Session, Notes & PDF E-Prescriptions)', () => {
     expect(pdfBuffer.length).toBeGreaterThan(500); // Valid PDF header and binary
     expect(pdfBuffer.slice(0, 4).toString()).toBe('%PDF');
   });
+
+  it('should block scheduled consultations before booked start_time while allowing instant queue immediately', async () => {
+    const futureSlotTime = new Date(Date.now() + 2 * 3600_000).toISOString();
+    (service as any).memoryConsultations.set('booking-future-001', {
+      id: 'consult-future-001',
+      booking_id: 'booking-future-001',
+      mode: ConsultationMode.VIDEO,
+      booking: {
+        id: 'booking-future-001',
+        booking_type: 'SCHEDULED',
+        status: 'CONFIRMED',
+        patient_id: 'pat-001',
+        doctor_id: 'doc-001',
+        slot: { start_time: futureSlotTime },
+      },
+    });
+
+    await expect(
+      service.startSession(
+        { booking_id: 'booking-future-001', mode: ConsultationMode.VIDEO },
+        { id: 'pat-001', role: 'PATIENT' },
+      ),
+    ).rejects.toThrow(/locked until/i);
+
+    await expect(
+      service.startSession(
+        { booking_id: 'booking-future-001', mode: ConsultationMode.VIDEO },
+        { id: 'doc-001', role: 'DOCTOR' },
+      ),
+    ).rejects.toThrow(/locked until/i);
+
+    (service as any).memoryConsultations.set('booking-instant-001', {
+      id: 'consult-instant-001',
+      booking_id: 'booking-instant-001',
+      mode: ConsultationMode.VIDEO,
+      booking: {
+        id: 'booking-instant-001',
+        booking_type: 'INSTANT_QUEUE',
+        status: 'CONFIRMED',
+        patient_id: 'pat-001',
+        doctor_id: 'doc-001',
+        slot: null,
+      },
+    });
+
+    const instantRes = await service.startSession(
+      { booking_id: 'booking-instant-001', mode: ConsultationMode.VIDEO },
+      { id: 'pat-001', role: 'PATIENT' },
+    );
+    expect(instantRes.consultation_id).toBe('consult-instant-001');
+  });
 });

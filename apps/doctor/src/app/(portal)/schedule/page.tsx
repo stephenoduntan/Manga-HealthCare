@@ -574,7 +574,7 @@ export default function DoctorSchedulePage() {
 
       {/* Synced Weekly Availability, Hours & Slot Duration */}
       <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
-        <div className="flex flex-row md:flex-col items-center justify-between gap-6">
+        <div className="flex flex-col md:flex-row items-left md:items-center justify-between gap-6">
           <div>
             <h2 className="font-serif text-2xl text-[#080331] font-normal">
               Weekly Availability

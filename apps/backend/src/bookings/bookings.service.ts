@@ -542,9 +542,9 @@ export class BookingsService {
           where: whereClause,
           include: {
             patient: true,
-            doctor: true,
+            doctor: { include: { doctor_profile: true } },
             slot: true,
-            consultation: true,
+            consultation: { include: { prescriptions: true } },
             payments: true,
           },
           orderBy: { created_at: 'desc' },
@@ -558,7 +558,10 @@ export class BookingsService {
     const list: any[] = [];
     for (const b of this.memoryBookings.values()) {
       if (b.patient_id === userId || b.doctor_id === userId) {
-        list.push(b);
+        list.push({
+          ...b,
+          slot: b.slot || (b.slot_id ? this.memorySlots.get(b.slot_id) || null : null),
+        });
       }
     }
     return list;
@@ -711,7 +714,7 @@ export class BookingsService {
     // Anchor calendar dates in WAT (+01:00) so patient scheduling matches Nigerian local hours
     const watNow = new Date(nowMs + 3600_000);
 
-    for (let dayOffset = 0; dayOffset < 14; dayOffset++) {
+    for (let dayOffset = 0; dayOffset < 45; dayOffset++) {
       const target = new Date(watNow.getTime() + dayOffset * 86400_000);
       const yyyy = target.getUTCFullYear();
       const mm = String(target.getUTCMonth() + 1).padStart(2, '0');
@@ -843,9 +846,45 @@ export class BookingsService {
     return slots;
   }
 
+  private matchesSpecialtyFilter(doctorSpecialty: string | null | undefined, requested?: string): boolean {
+    if (!requested || !requested.trim()) return true;
+    const req = requested.trim().toLowerCase();
+    const doc = (doctorSpecialty || '').trim().toLowerCase();
+    if (req === 'therapy' || req === 'mental health') {
+      return (
+        doc.includes('psychiatr') ||
+        doc.includes('psycholog') ||
+        doc.includes('counsel') ||
+        doc.includes('therap') ||
+        doc.includes('mental')
+      );
+    }
+    if (req.includes('general')) {
+      return (
+        !doc ||
+        doc.includes('general') ||
+        doc.includes('family') ||
+        doc.includes('gp') ||
+        doc.includes('primary') ||
+        doc.includes('internal') ||
+        doc.includes('physician')
+      );
+    }
+    if (req.includes('psychiatr')) {
+      return doc.includes('psychiatr') || doc.includes('mental') || doc.includes('therap');
+    }
+    if (req.includes('counsel')) {
+      return doc.includes('counsel') || doc.includes('therap') || doc.includes('mental');
+    }
+    if (req.includes('psycholog')) {
+      return doc.includes('psycholog') || doc.includes('therap') || doc.includes('mental');
+    }
+    return doc.includes(req);
+  }
+
   /**
-   * Lists VERIFIED doctors/therapists filterable by specialty, language, and availability
-   * Excludes clinicians who have paused consultations or blocked all today's slots.
+   * Lists VERIFIED doctors/therapists filterable by specialty, language, and availability.
+   * Sanitizes private onboarding/payout metadata and excludes suspended or paused clinicians.
    */
   async listVerifiedDoctors(filters: {
     specialty?: string;
@@ -859,9 +898,6 @@ export class BookingsService {
     const profiles = await this.prisma.doctorProfile.findMany({
       where: {
         verification_status: VerificationStatus.VERIFIED,
-        ...(filters.specialty
-          ? { specialty: { contains: filters.specialty, mode: 'insensitive' } }
-          : {}),
         ...(filters.language ? { languages: { has: filters.language } } : {}),
         ...(filters.availability === 'online' ? { is_online: true } : {}),
       },
@@ -878,24 +914,39 @@ export class BookingsService {
       },
     });
 
-    const now = new Date();
-    const todayStr = now.toISOString().slice(0, 10);
-
-    return profiles.filter((p) => {
-      if (p.user?.is_suspended) return false;
-      const sched = (p.availability_schedule as any) || {};
-      if (sched.consultations_paused === true) return false;
-      const blocked = Array.isArray(sched.blocked_periods) ? sched.blocked_periods : [];
-      const blockedFullDayToday = blocked.some(
-        (bp: any) =>
-          bp?.start_date &&
-          bp.start_date <= todayStr &&
-          (bp.end_date || bp.start_date) >= todayStr &&
-          !bp.start_time &&
-          !bp.end_time,
-      );
-      return !blockedFullDayToday;
-    });
+    return profiles
+      .filter((p) => {
+        if (p.user?.is_suspended) return false;
+        const sched = (p.availability_schedule as any) || {};
+        if (sched.consultations_paused === true) return false;
+        return this.matchesSpecialtyFilter(p.specialty, filters.specialty);
+      })
+      .map((p) => {
+        const sched = (p.availability_schedule as any) || {};
+        return {
+          id: p.id,
+          user_id: p.user_id,
+          specialty: p.specialty,
+          is_locum: p.is_locum,
+          mdcn_license_number: p.mdcn_license_number,
+          medical_degree_details: p.medical_degree_details,
+          years_experience: p.years_experience,
+          is_online: p.is_online,
+          bio: p.bio,
+          languages: p.languages,
+          consultation_fee: p.consultation_fee,
+          followup_fee: p.followup_fee,
+          verification_status: p.verification_status,
+          availability_schedule: {
+            days: Array.isArray(sched.days) ? sched.days : undefined,
+            shift_hours: sched.shift_hours,
+            schedule_config: sched.schedule_config,
+            blocked_periods: Array.isArray(sched.blocked_periods) ? sched.blocked_periods : [],
+            consultations_paused: Boolean(sched.consultations_paused),
+          },
+          user: p.user,
+        };
+      });
   }
 
   /**
@@ -951,7 +1002,7 @@ export class BookingsService {
   /**
    * Cancels an unstarted booking and releases locked calendar slots / queue entries
    */
-  async cancelBooking(bookingId: string, userId: string, userRole: string) {
+  async cancelBooking(bookingId: string, userId: string, userRole: string, reason?: string) {
     await this.queueService.removePatient(bookingId);
 
     if (this.prisma.isConnected) {
@@ -983,18 +1034,240 @@ export class BookingsService {
       const cancelled = await this.prisma.booking.update({
         where: { id: bookingId },
         data: { status: BookingStatus.CANCELLED },
+        include: {
+          doctor: { include: { doctor_profile: true } },
+          slot: true,
+        },
       });
-      return { success: true, booking: cancelled };
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'BOOKING_CANCELLED',
+            target_record: JSON.stringify({
+              booking_id: bookingId,
+              reason: reason?.trim() || 'Patient/Clinician cancellation',
+            }),
+          },
+        })
+        .catch(() => undefined);
+      return { success: true, booking: cancelled, reason: reason?.trim() || null };
     }
 
     const mem = this.memoryBookings.get(bookingId);
     if (!mem) {
       throw new NotFoundException(`Booking ${bookingId} not found`);
     }
+    if (
+      userRole !== Role.ADMIN &&
+      mem.patient_id !== userId &&
+      mem.doctor_id !== userId
+    ) {
+      throw new ForbiddenException('You are not authorized to cancel this booking');
+    }
     if (mem.slot_id && this.memorySlots.has(mem.slot_id)) {
       this.memorySlots.get(mem.slot_id).is_booked = false;
     }
     mem.status = BookingStatus.CANCELLED;
-    return { success: true, booking: mem };
+    return { success: true, booking: mem, reason: reason?.trim() || null };
+  }
+
+  /**
+   * Reschedules an upcoming booking to a new available slot
+   */
+  async rescheduleBooking(
+    bookingId: string,
+    userId: string,
+    userRole: string,
+    body: { slot_id: string; doctor_id?: string },
+  ) {
+    const newSlotIdRaw = body?.slot_id?.trim();
+    if (!newSlotIdRaw) {
+      throw new BadRequestException('A new slot_id is required to reschedule this appointment.');
+    }
+
+    await this.queueService.removePatient(bookingId).catch(() => false);
+
+    if (this.prisma.isConnected) {
+      const booking = await this.prisma.booking.findUnique({
+        where: { id: bookingId },
+        include: { slot: true, consultation: true },
+      });
+      if (!booking) {
+        throw new NotFoundException(`Booking ${bookingId} not found`);
+      }
+      if (userRole !== Role.ADMIN && booking.patient_id !== userId) {
+        throw new ForbiddenException('You are not authorized to reschedule this appointment.');
+      }
+      if (
+        booking.status === BookingStatus.COMPLETED ||
+        booking.status === BookingStatus.CANCELLED ||
+        booking.status === BookingStatus.REDIRECTED
+      ) {
+        throw new BadRequestException(
+          `Cannot reschedule a booking with status ${booking.status}.`,
+        );
+      }
+      if (booking.consultation?.start_time) {
+        throw new BadRequestException(
+          'Cannot reschedule a consultation after the clinical session has started.',
+        );
+      }
+
+      const targetDoctorId = body.doctor_id || booking.doctor_id;
+      let resolvedSlotId = newSlotIdRaw;
+      let finalDoctorId = targetDoctorId;
+
+      if (newSlotIdRaw.startsWith('dyn::')) {
+        const parts = newSlotIdRaw.split('::');
+        const dynDoctorId = parts[1];
+        const startMs = Number(parts[2]);
+        const durationMins = Number(parts[3]) || 30;
+        if (!dynDoctorId || !Number.isFinite(startMs) || startMs <= Date.now()) {
+          throw new BadRequestException('Selected dynamic availability slot is invalid or has expired.');
+        }
+        if (targetDoctorId && targetDoctorId !== dynDoctorId) {
+          throw new BadRequestException('Selected slot does not belong to the chosen clinician.');
+        }
+        finalDoctorId = dynDoctorId;
+        const { blockedPeriods } = await this.assertDoctorEligibleForCare(dynDoctorId);
+        const slotStart = new Date(startMs);
+        const slotEnd = new Date(startMs + durationMins * 60000);
+        if (this.isSlotBlocked(slotStart, slotEnd, blockedPeriods)) {
+          throw new BadRequestException('This clinician has blocked the selected date or time window.');
+        }
+        const overlap = await this.prisma.availabilitySlot.findFirst({
+          where: {
+            doctor_id: dynDoctorId,
+            is_booked: true,
+            id: booking.slot_id ? { not: booking.slot_id } : undefined,
+            start_time: { lt: slotEnd },
+            end_time: { gt: slotStart },
+          },
+          select: { id: true },
+        });
+        if (overlap) {
+          throw new BadRequestException('This time slot has already been reserved.');
+        }
+
+        const createdSlot = await this.prisma.availabilitySlot.create({
+          data: {
+            id: crypto.randomUUID(),
+            doctor_id: dynDoctorId,
+            start_time: slotStart,
+            end_time: slotEnd,
+            is_booked: true,
+          },
+        });
+        resolvedSlotId = createdSlot.id;
+      } else {
+        const nextSlot = await this.prisma.availabilitySlot.findUnique({
+          where: { id: newSlotIdRaw },
+        });
+        if (!nextSlot) {
+          throw new NotFoundException('Selected availability slot not found.');
+        }
+        if (targetDoctorId && nextSlot.doctor_id !== targetDoctorId) {
+          throw new BadRequestException('Selected slot does not belong to the chosen clinician.');
+        }
+        finalDoctorId = nextSlot.doctor_id;
+        const { blockedPeriods } = await this.assertDoctorEligibleForCare(nextSlot.doctor_id);
+        if (this.isSlotBlocked(nextSlot.start_time, nextSlot.end_time, blockedPeriods)) {
+          throw new BadRequestException('This slot falls inside a blocked period.');
+        }
+        if (nextSlot.is_booked && nextSlot.id !== booking.slot_id) {
+          throw new BadRequestException('This time slot has already been reserved.');
+        }
+        await this.prisma.availabilitySlot.update({
+          where: { id: nextSlot.id },
+          data: { is_booked: true },
+        });
+      }
+
+      if (booking.slot_id && booking.slot_id !== resolvedSlotId) {
+        await this.prisma.availabilitySlot
+          .update({
+            where: { id: booking.slot_id },
+            data: { is_booked: false },
+          })
+          .catch(() => undefined);
+      }
+
+      const nextStatus =
+        booking.payment_status === PaymentStatus.PAID ? BookingStatus.CONFIRMED : booking.status;
+      const nextType =
+        booking.booking_type === BookingType.INSTANT_QUEUE
+          ? BookingType.SCHEDULED
+          : booking.booking_type;
+
+      const updated = await this.prisma.booking.update({
+        where: { id: bookingId },
+        data: {
+          doctor_id: finalDoctorId || booking.doctor_id,
+          slot_id: resolvedSlotId,
+          booking_type: nextType,
+          status: nextStatus,
+        },
+        include: {
+          patient: true,
+          doctor: { include: { doctor_profile: true } },
+          slot: true,
+          consultation: { include: { prescriptions: true } },
+          payments: true,
+        },
+      });
+
+      await this.prisma.auditLog
+        .create({
+          data: {
+            user_id: userId,
+            action: 'BOOKING_RESCHEDULED',
+            target_record: JSON.stringify({
+              booking_id: bookingId,
+              previous_slot_id: booking.slot_id,
+              new_slot_id: resolvedSlotId,
+              doctor_id: finalDoctorId,
+            }),
+          },
+        })
+        .catch(() => undefined);
+
+      return {
+        success: true,
+        booking: updated,
+        message: 'Appointment rescheduled successfully.',
+      };
+    }
+
+    const mem = this.memoryBookings.get(bookingId);
+    if (!mem) {
+      throw new NotFoundException(`Booking ${bookingId} not found`);
+    }
+    if (userRole !== Role.ADMIN && mem.patient_id !== userId) {
+      throw new ForbiddenException('You are not authorized to reschedule this appointment.');
+    }
+    const nextMemSlot = this.memorySlots.get(newSlotIdRaw);
+    if (nextMemSlot && nextMemSlot.is_booked && nextMemSlot.id !== mem.slot_id) {
+      throw new BadRequestException('This time slot has already been reserved.');
+    }
+    if (mem.slot_id && this.memorySlots.has(mem.slot_id) && mem.slot_id !== newSlotIdRaw) {
+      this.memorySlots.get(mem.slot_id).is_booked = false;
+    }
+    if (nextMemSlot) {
+      nextMemSlot.is_booked = true;
+      mem.slot = nextMemSlot;
+      mem.doctor_id = nextMemSlot.doctor_id;
+    } else if (body.doctor_id) {
+      mem.doctor_id = body.doctor_id;
+    }
+    mem.slot_id = newSlotIdRaw;
+    if (mem.booking_type === BookingType.INSTANT_QUEUE) {
+      mem.booking_type = BookingType.SCHEDULED;
+    }
+    return {
+      success: true,
+      booking: mem,
+      message: 'Appointment rescheduled successfully.',
+    };
   }
 }

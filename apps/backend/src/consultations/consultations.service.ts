@@ -6,7 +6,7 @@ import {
   Logger,
   Optional,
 } from '@nestjs/common';
-import { ConsultationMode, BookingStatus, Role } from '@prisma/client';
+import { ConsultationMode, BookingStatus, BookingType, Role } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { StorageService } from '../common/storage/storage.service';
 import { PdfService } from './pdf.service';
@@ -48,6 +48,32 @@ export class ConsultationsService {
     @Optional() private chatGateway?: ConsultationChatGateway,
   ) {}
 
+  private isUuid(val?: string | null): boolean {
+    return Boolean(
+      val &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim()),
+    );
+  }
+
+  private assertScheduledTimeReached(booking: any, requesterRole?: string) {
+    if (!booking) return;
+    if (booking.status === BookingStatus.CANCELLED) {
+      throw new BadRequestException('This consultation booking has been cancelled.');
+    }
+    if (
+      booking.booking_type !== BookingType.INSTANT_QUEUE &&
+      booking.slot?.start_time &&
+      requesterRole !== Role.ADMIN
+    ) {
+      const startMs = new Date(booking.slot.start_time).getTime();
+      if (Number.isFinite(startMs) && Date.now() < startMs) {
+        throw new ForbiddenException(
+          `Scheduled consultation room is locked until ${new Date(startMs).toISOString()}.`,
+        );
+      }
+    }
+  }
+
   private async assertConsultationAccess(
     consultationId: string,
     requester?: { id: string; role?: string },
@@ -80,17 +106,31 @@ export class ConsultationsService {
   async startSession(dto: StartConsultationDto, currentUser: string | { id: string; role?: string }) {
     const currentUserId = typeof currentUser === 'string' ? currentUser : currentUser.id;
     const currentUserRole = typeof currentUser === 'string' ? undefined : currentUser.role;
-    const bookingId = dto.booking_id;
+    let bookingId = dto.booking_id;
     const mode = dto.mode || ConsultationMode.VIDEO;
 
     let consultation: any = null;
 
     if (this.prisma.isConnected) {
       try {
-        const bookingRecord = await this.prisma.booking.findUnique({
-          where: { id: bookingId },
-          select: { id: true, patient_id: true, doctor_id: true },
-        });
+        let bookingRecord = this.isUuid(bookingId)
+          ? await this.prisma.booking.findUnique({
+              where: { id: bookingId },
+              include: { slot: true },
+            })
+          : null;
+
+        if (!bookingRecord && this.isUuid(bookingId)) {
+          const existingConsultById = await this.prisma.consultation.findUnique({
+            where: { id: bookingId },
+            include: { booking: { include: { slot: true } } },
+          });
+          if (existingConsultById?.booking) {
+            bookingRecord = existingConsultById.booking;
+            bookingId = existingConsultById.booking_id;
+          }
+        }
+
         if (
           bookingRecord &&
           currentUserRole !== Role.ADMIN &&
@@ -100,11 +140,15 @@ export class ConsultationsService {
           throw new ForbiddenException('You are not a participant of this booking.');
         }
 
+        if (bookingRecord) {
+          this.assertScheduledTimeReached(bookingRecord, currentUserRole);
+        }
+
         consultation = await this.prisma.consultation.findUnique({
           where: { booking_id: bookingId },
           include: {
             booking: {
-              include: { patient: true, doctor: true },
+              include: { patient: true, doctor: true, slot: true },
             },
           },
         });
@@ -119,7 +163,7 @@ export class ConsultationsService {
             },
             include: {
               booking: {
-                include: { patient: true, doctor: true },
+                include: { patient: true, doctor: true, slot: true },
               },
             },
           });
@@ -129,13 +173,13 @@ export class ConsultationsService {
             data: { start_time: new Date(), mode: mode },
             include: {
               booking: {
-                include: { patient: true, doctor: true },
+                include: { patient: true, doctor: true, slot: true },
               },
             },
           });
         }
       } catch (err: any) {
-        if (err instanceof ForbiddenException) throw err;
+        if (err instanceof ForbiddenException || err instanceof BadRequestException) throw err;
         this.logger.warn(`Prisma error starting consultation: ${err?.message}`);
       }
     }
@@ -158,6 +202,8 @@ export class ConsultationsService {
         };
         this.memoryConsultations.set(bookingId, consultation);
         this.memoryConsultations.set(consultation.id, consultation);
+      } else if (consultation.booking) {
+        this.assertScheduledTimeReached(consultation.booking, currentUserRole);
       }
     }
 
@@ -510,20 +556,27 @@ export class ConsultationsService {
   }
 
   /**
-   * Get Consultation by ID with participant / admin authorization
+   * Get Consultation by consultation ID or booking ID with participant / admin authorization.
+   * When a scheduled booking does not yet have a started Consultation row, returns booking + slot metadata
+   * so the frontend can display lock countdown state cleanly without creating a consultation prematurely.
    */
   async getConsultation(consultationId: string, requester?: { id: string; role: string }) {
     if (this.prisma.isConnected) {
       try {
-        const c = await this.prisma.consultation.findUnique({
-          where: { id: consultationId },
+        const c = await this.prisma.consultation.findFirst({
+          where: this.isUuid(consultationId)
+            ? { OR: [{ id: consultationId }, { booking_id: consultationId }] }
+            : { id: consultationId },
           include: {
             booking: {
               include: {
+                slot: true,
                 patient: {
                   include: { patient_profile: true },
                 },
-                doctor: true,
+                doctor: {
+                  include: { doctor_profile: true },
+                },
               },
             },
             prescriptions: true,
@@ -549,6 +602,41 @@ export class ConsultationsService {
             );
           }
           return c;
+        }
+
+        if (this.isUuid(consultationId)) {
+          const bookingOnly = await this.prisma.booking.findUnique({
+            where: { id: consultationId },
+            include: {
+              slot: true,
+              patient: { include: { patient_profile: true } },
+              doctor: { include: { doctor_profile: true } },
+            },
+          });
+          if (bookingOnly) {
+            if (
+              requester &&
+              requester.role !== Role.ADMIN &&
+              bookingOnly.patient_id !== requester.id &&
+              bookingOnly.doctor_id !== requester.id
+            ) {
+              throw new ForbiddenException('Not authorized to access this consultation');
+            }
+            return {
+              id: null,
+              booking_id: bookingOnly.id,
+              status: 'NOT_STARTED',
+              start_time: null,
+              end_time: null,
+              mode: 'VIDEO',
+              notes: null,
+              uploaded_images: [],
+              referral_note: null,
+              lab_requests: null,
+              booking: bookingOnly,
+              prescriptions: [],
+            };
+          }
         }
       } catch (err: any) {
         if (err instanceof ForbiddenException) throw err;

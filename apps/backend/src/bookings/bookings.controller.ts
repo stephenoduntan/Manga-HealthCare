@@ -105,7 +105,19 @@ export class BookingsController {
   async cancelBooking(
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
+    @Body() body?: { reason?: string },
   ) {
-    return this.bookingsService.cancelBooking(id, user.id, user.role);
+    return this.bookingsService.cancelBooking(id, user.id, user.role, body?.reason);
+  }
+
+  @Patch(':id/reschedule')
+  @Roles('PATIENT', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async rescheduleBooking(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { slot_id: string; doctor_id?: string },
+  ) {
+    return this.bookingsService.rescheduleBooking(id, user.id, user.role, body);
   }
 }

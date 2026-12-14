@@ -141,6 +141,8 @@ export class PatientsService {
         where: { patient_id: userId },
         include: {
           doctor: { include: { doctor_profile: true } },
+          slot: true,
+          payments: true,
           consultation: { include: { prescriptions: true } },
         },
         orderBy: { created_at: 'desc' },

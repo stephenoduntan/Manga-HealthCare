@@ -131,4 +131,37 @@ describe('BookingsService & QueueService (Instant Lobby & Therapy Rules)', () =>
       }),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it('should reschedule an upcoming scheduled booking and release the previous slot', async () => {
+    const slot1 = await bookingsService.createSlot('doc-resched-01', {
+      start_time: new Date(Date.now() + 2 * 3600_000).toISOString(),
+      end_time: new Date(Date.now() + 2.5 * 3600_000).toISOString(),
+    });
+    const slot2 = await bookingsService.createSlot('doc-resched-01', {
+      start_time: new Date(Date.now() + 4 * 3600_000).toISOString(),
+      end_time: new Date(Date.now() + 4.5 * 3600_000).toISOString(),
+    });
+
+    const created: any = await bookingsService.createBooking('pat-resched-01', {
+      triage_clearance_token: validClearanceToken,
+      booking_type: BookingType.SCHEDULED,
+      doctor_id: 'doc-resched-01',
+      slot_id: slot1.id,
+    });
+
+    expect(slot1.is_booked).toBe(true);
+    expect(slot2.is_booked).toBe(false);
+
+    const resched: any = await bookingsService.rescheduleBooking(
+      created.booking.id,
+      'pat-resched-01',
+      'PATIENT',
+      { slot_id: slot2.id, doctor_id: 'doc-resched-01' },
+    );
+
+    expect(resched.success).toBe(true);
+    expect(resched.booking.slot_id).toBe(slot2.id);
+    expect(slot1.is_booked).toBe(false);
+    expect(slot2.is_booked).toBe(true);
+  });
 });

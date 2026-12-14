@@ -211,7 +211,7 @@ export function PatientEmergencyScreening({
           onClick={handleEvaluate}
           className={`px-7 py-3 rounded-full text-sm font-medium text-white transition-colors shadow-[0_8px_20px_rgba(75,68,57,0.1)] disabled:opacity-45 disabled:cursor-not-allowed ${
             selectedCodes.length > 0
-              ? 'bg-[#ff643b] hover:bg-[#e0532c]'
+              ? 'bg-[#ff643b] hover:brightness-110'
               : 'bg-[#0f3e17] hover:bg-[#0a3922]'
           }`}
         >

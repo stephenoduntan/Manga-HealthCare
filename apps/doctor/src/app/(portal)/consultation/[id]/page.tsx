@@ -27,6 +27,8 @@ import {
   HeartPulse,
   ArrowLeft,
   ExternalLink,
+  Lock,
+  Calendar,
 } from 'lucide-react';
 import { authorizedApiFetch, getAuthSession } from '@manga/portal-core/lib/api-client';
 import { useConsultationDetail, useDoctorProfile } from '@manga/portal-core/hooks/use-portal-queries';
@@ -42,26 +44,55 @@ export default function DoctorConsultationWorkspace() {
   const { data: consultation, isLoading: loadingConsult, error: consultError } =
     useConsultationDetail(encounterId);
   const { data: doctorProfile } = useDoctorProfile();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [roomLockMessage, setRoomLockMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const scheduledStartIso = consultation?.booking?.slot?.start_time || null;
+  const scheduledStartMs = scheduledStartIso ? new Date(scheduledStartIso).getTime() : null;
+  const isScheduledBooking =
+    Boolean(consultation?.booking?.booking_type) &&
+    consultation.booking.booking_type !== 'INSTANT_QUEUE';
+  const isTimeLocked = Boolean(
+    isScheduledBooking && scheduledStartMs && Number.isFinite(scheduledStartMs) && nowMs < scheduledStartMs,
+  );
+  const isCancelledBooking = consultation?.booking?.status === 'CANCELLED';
+
   const { messages: chatMessages, sendMessage } = useConsultationRealtime(
-    consultation?.id || encounterId || undefined,
+    !isTimeLocked && !isCancelledBooking && !roomLockMessage
+      ? consultation?.id || encounterId || undefined
+      : undefined,
   );
   const [authenticatedRoomUrl, setAuthenticatedRoomUrl] = useState<string | null>(null);
   const [liveVideo, setLiveVideo] = useState(false);
 
   useEffect(() => {
     const bookingId = consultation?.booking_id || consultation?.booking?.id;
-    if (!bookingId) return;
+    if (!bookingId || isTimeLocked || isCancelledBooking) return;
     void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(bookingId)}/start`, {
       method: 'POST',
       body: JSON.stringify({ mode: consultation?.mode || 'VIDEO' }),
     }).then((res) => {
-      if (res.ok && res.data?.session_credentials) {
+      if (!res.ok) {
+        if (res.status === 403 || res.status === 400) {
+          setRoomLockMessage(
+            res.errorMessage || 'This scheduled consultation room is not yet open.',
+          );
+        }
+        return;
+      }
+      setRoomLockMessage(null);
+      if (res.data?.session_credentials) {
         const creds = res.data.session_credentials;
         if (creds.authenticated_room_url) setAuthenticatedRoomUrl(creds.authenticated_room_url);
         setLiveVideo(Boolean(creds.live_video));
       }
     });
-  }, [consultation?.booking_id, consultation?.booking?.id, consultation?.mode]);
+  }, [consultation?.booking_id, consultation?.booking?.id, consultation?.mode, isTimeLocked, isCancelledBooking]);
 
   const { data: patientContext, isLoading: loadingContext } = useQuery({
     queryKey: ['consultation', encounterId, 'patient-context'],
@@ -268,6 +299,70 @@ export default function DoctorConsultationWorkspace() {
     );
   }
 
+  if (isTimeLocked || isCancelledBooking || roomLockMessage) {
+    const msLeft = scheduledStartMs ? Math.max(0, scheduledStartMs - nowMs) : 0;
+    const minsLeft = Math.ceil(msLeft / 60000);
+    const hoursLeft = Math.floor(minsLeft / 60);
+    const remMins = minsLeft % 60;
+    return (
+      <div className="w-full max-w-2xl mx-auto py-8">
+        <div className="bg-white rounded-2xl p-8 border border-[#efeeeb] shadow-xs text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-[#ebf0f8] text-[#4865ff] flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-serif text-3xl text-[#080331] font-normal">
+              {isCancelledBooking
+                ? 'Consultation Cancelled'
+                : 'Encounter Room Locked Until Scheduled Time'}
+            </h1>
+            <p className="text-sm text-[#747679] max-w-md mx-auto">
+              {isCancelledBooking
+                ? 'This booking was cancelled and cannot be started.'
+                : roomLockMessage ||
+                  'Scheduled consultation rooms cannot be entered before the booked date and time.'}
+            </p>
+          </div>
+          {!isCancelledBooking && scheduledStartIso && (
+            <div className="p-4 rounded-xl bg-[#f8f3eb] border border-[#efeeeb] space-y-1.5 text-xs">
+              <div className="inline-flex items-center gap-1.5 font-semibold text-[#080331]">
+                <Calendar className="w-4 h-4 text-[#0a3922]" />
+                <span>
+                  Booked Window: {new Date(scheduledStartIso).toLocaleString()}
+                  {consultation?.booking?.slot?.end_time
+                    ? ` – ${new Date(consultation.booking.slot.end_time).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : ''}
+                </span>
+              </div>
+              {patient?.name && (
+                <p className="text-[#747679]">
+                  Patient: {patient.name} ({patient.public_id || 'PAT'})
+                </p>
+              )}
+              {minsLeft > 0 && (
+                <p className="font-mono font-semibold text-[#0a3922]">
+                  Unlocks in {hoursLeft > 0 ? `${hoursLeft}h ${remMins}m` : `${remMins}m`}
+                </p>
+              )}
+            </div>
+          )}
+          <div className="pt-2">
+            <Link
+              href="/dashboard"
+              className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Clinician Workspace</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const bmi =
     patientProfile?.height_cm && patientProfile?.weight_kg
       ? (
@@ -409,8 +504,8 @@ export default function DoctorConsultationWorkspace() {
           </div>
         </div>
 
-        {/* Chronic Conditions & Active Meds */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        {/* Chronic Conditions, Active Meds & Surgical History */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <div className="p-3 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
             <span className="font-semibold text-[#080331] flex items-center gap-1.5 mb-1">
               <HeartPulse className="w-3.5 h-3.5 text-[#0f3e17]" />
@@ -428,16 +523,66 @@ export default function DoctorConsultationWorkspace() {
               Current Medications
             </span>
             <p className="text-[#747679]">
-              {Array.isArray(patientProfile?.current_medications) &&
-              patientProfile.current_medications.length > 0
-                ? patientProfile.current_medications
-                    .map((m: any) =>
-                      typeof m === 'string'
-                        ? m
-                        : `${m.name}${m.dosage ? ` (${m.dosage})` : ''}${m.frequency ? ` ${m.frequency}` : ''}`,
-                    )
-                    .join(', ')
-                : 'None documented'}
+              {(() => {
+                const rawMeds = patientProfile?.current_medications;
+                if (rawMeds && !Array.isArray(rawMeds) && typeof rawMeds === 'object') {
+                  if (rawMeds.disclosure === 'NONE') return 'Patient reported no active medications';
+                  if (rawMeds.disclosure === 'PREFER_NOT_TO_SAY')
+                    return 'Patient prefers not to reveal';
+                  const list = Array.isArray(rawMeds.items) ? rawMeds.items : [];
+                  return list.length > 0
+                    ? list
+                        .map((m: any) =>
+                          `${m.name || m.drug_name}${m.dosage ? ` (${m.dosage})` : ''}${
+                            m.frequency ? ` ${m.frequency}` : ''
+                          }`,
+                        )
+                        .join(', ')
+                    : 'None documented';
+                }
+                return Array.isArray(rawMeds) && rawMeds.length > 0
+                  ? rawMeds
+                      .map((m: any) =>
+                        typeof m === 'string'
+                          ? m
+                          : `${m.name || m.drug_name}${m.dosage ? ` (${m.dosage})` : ''}${
+                              m.frequency ? ` ${m.frequency}` : ''
+                            }`,
+                      )
+                      .join(', ')
+                  : 'None documented';
+              })()}
+            </p>
+          </div>
+          <div className="p-3 rounded-lg bg-[#f8f3eb]/60 border border-[#efeeeb]">
+            <span className="font-semibold text-[#080331] block mb-1">
+              Past Surgeries &amp; Hospitalizations
+            </span>
+            <p className="text-[#747679]">
+              {(() => {
+                const rawSurg = patientProfile?.past_surgeries;
+                if (rawSurg && !Array.isArray(rawSurg) && typeof rawSurg === 'object') {
+                  if (rawSurg.disclosure === 'NONE')
+                    return 'Patient reported no past surgeries or hospitalizations';
+                  if (rawSurg.disclosure === 'PREFER_NOT_TO_SAY')
+                    return 'Patient prefers not to reveal';
+                  const list = Array.isArray(rawSurg.items) ? rawSurg.items : [];
+                  return list.length > 0
+                    ? list
+                        .map((s: any) => `${s.procedure}${s.year ? ` (${s.year})` : ''}`)
+                        .join(', ')
+                    : 'None documented';
+                }
+                return Array.isArray(rawSurg) && rawSurg.length > 0
+                  ? rawSurg
+                      .map((s: any) =>
+                        typeof s === 'string'
+                          ? s
+                          : `${s.procedure}${s.year ? ` (${s.year})` : ''}`,
+                      )
+                      .join(', ')
+                  : 'None documented';
+              })()}
             </p>
           </div>
         </div>

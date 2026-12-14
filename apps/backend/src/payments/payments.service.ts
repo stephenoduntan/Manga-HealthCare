@@ -213,6 +213,7 @@ export class PaymentsService {
         ? `https://checkout.paystack.com/${reference}`
         : `https://checkout.flutterwave.com/v3/hosted/pay/${reference}`;
     let isLiveCheckout = false;
+    let psAccessCode: string | undefined;
 
     if (provider === PaymentProvider.PAYSTACK && this.paystackAdapter) {
       const normalizedChannel =
@@ -230,6 +231,7 @@ export class PaymentsService {
         metadata: { booking_id: dto.booking_id, is_followup: dto.is_followup ?? feeSplit.is_followup },
       });
       checkoutUrl = psInit.authorization_url;
+      psAccessCode = psInit.access_code;
       isLiveCheckout = Boolean(psInit.live);
     } else if (provider === PaymentProvider.FLUTTERWAVE && this.flutterwaveAdapter) {
       const flwOption =
@@ -259,8 +261,10 @@ export class PaymentsService {
       provider,
       reference,
       live: isLiveCheckout,
+      access_code: psAccessCode,
       checkout_url: checkoutUrl,
       authorization_url: checkoutUrl,
+      customer_email: feeSplit.patient_email || 'patient@mangahealthcare.com',
       amount_naira: feeSplit.total_amount,
       breakdown: {
         is_followup: feeSplit.is_followup,

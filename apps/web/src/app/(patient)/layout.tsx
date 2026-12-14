@@ -107,9 +107,9 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
       navItems={[
         { label: 'Dashboard', href: '/home', icon: <Home className="w-4 h-4" /> },
         {
-          label: 'Book Consultation',
+          label: 'Consultations',
           href: '/book',
-          aliases: ['/triage'],
+          aliases: ['/triage', '/appointments'],
           icon: <Calendar className="w-4 h-4" />,
         },
         {
@@ -127,7 +127,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
         <>
           <button
             type="button"
-            onClick={() => router.push('/book')}
+            onClick={() => router.push('/book?new=1')}
             className="hidden md:inline-flex items-center gap-1.5 bg-[#ff643b] text-white px-4 py-1.5 rounded-full text-xs font-semibold hover:brightness-105 transition"
           >
             <Stethoscope className="w-3.5 h-3.5" />

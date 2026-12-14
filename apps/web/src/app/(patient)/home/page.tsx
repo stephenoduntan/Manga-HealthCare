@@ -14,6 +14,7 @@ import {
   Sparkles,
   MapPin,
   Megaphone,
+  Lock,
 } from 'lucide-react';
 import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
 import { getAuthSession } from '@manga/portal-core/lib/api-client';
@@ -180,15 +181,49 @@ export default function PatientHomePage() {
             </div>
           </div>
 
-          <Link
-            href={`/consultation/${encodeURIComponent(
-              nextUpcoming.consultation?.id || nextUpcoming.id,
-            )}`}
-            className="bg-[#080331] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition inline-flex items-center gap-2 self-start md:self-auto"
-          >
-            <span>Enter Waiting Room</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          {(() => {
+            const isInstantUpcoming = nextUpcoming.booking_type === 'INSTANT_QUEUE';
+            const scheduledStartMs = nextUpcoming.slot?.start_time
+              ? new Date(nextUpcoming.slot.start_time).getTime()
+              : null;
+            const isRoomLocked = Boolean(
+              !isInstantUpcoming && scheduledStartMs && Date.now() < scheduledStartMs,
+            );
+            return (
+              <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                <Link
+                  href={`/book?booking=${encodeURIComponent(nextUpcoming.id)}`}
+                  className="bg-white text-[#080331] border border-neutral-200 px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-[#f8f3eb] transition"
+                >
+                  Manage Appointment
+                </Link>
+                {isRoomLocked && nextUpcoming.slot?.start_time ? (
+                  <span className="bg-neutral-200 text-[#5a5c63] px-4 py-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>
+                      Opens{' '}
+                      {new Date(nextUpcoming.slot.start_time).toLocaleString([], {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </span>
+                ) : (
+                  <Link
+                    href={`/consultation/${encodeURIComponent(
+                      nextUpcoming.consultation?.id || nextUpcoming.id,
+                    )}`}
+                    className="bg-[#080331] text-white px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition inline-flex items-center gap-2"
+                  >
+                    <span>Enter Waiting Room</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                )}
+              </div>
+            );
+          })()}
         </div>
       ) : (
         <div className="bg-[#ebf0f8] rounded-xl p-5 sm:p-6 border border-[#4865ff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -232,7 +267,7 @@ export default function PatientHomePage() {
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/book"
+              href="/book?new=1"
               className="bg-[#ff643b] text-white px-7 py-4 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-[0_8px_20px_rgba(255,100,59,0.3)] inline-flex items-center gap-2 active:scale-95"
             >
               <PhoneCall className="w-4 h-4" />
@@ -247,7 +282,7 @@ export default function PatientHomePage() {
               Calendar Booking • Mandatory for Therapy
             </span> */}
             <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal">
-              Book Scheduled / Therapy Session
+              Book Clinical / Therapy Session
             </h2>
             <p className="text-xs sm:text-sm text-[#747679] leading-relaxed">
               Browse MDCN-verified doctors and mental health therapists filtered by specialty, spoken language, and protected calendar slots.
@@ -256,11 +291,11 @@ export default function PatientHomePage() {
 
           <div className="space-y-3">
             <Link
-              href="/book"
+              href="/book?new=1"
               className="w-full bg-[#f8f3eb] hover:bg-[#e1f4df]/60 text-[#080331] border border-[#080331]/20 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider transition flex items-center justify-center gap-2"
             >
               <Calendar className="w-4 h-4 text-[#0f3e17]" />
-              <span>Open Specialty &amp; Calendar Picker</span>
+              <span>Book Session</span>
             </Link>
             <p className="text-[11px] text-center text-[#747679]">
               Includes mandatory 8-point emergency safety screen before checkout.

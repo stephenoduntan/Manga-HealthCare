@@ -32,16 +32,30 @@ export const CategorizedAllergiesSchema = z.object({
 });
 export type CategorizedAllergies = z.infer<typeof CategorizedAllergiesSchema>;
 
+export const HistoryDisclosureEnum = z.enum(['HAS_ITEMS', 'NONE', 'PREFER_NOT_TO_SAY']);
+export type HistoryDisclosure = z.infer<typeof HistoryDisclosureEnum>;
+
 export const MedicationItemSchema = z.object({
-  drug_name: z.string(),
+  drug_name: z.string().optional(),
+  name: z.string().optional(),
   dosage: z.string().optional(),
   frequency: z.string().optional(),
 });
 
+export const MedicationDisclosureSchema = z.object({
+  disclosure: HistoryDisclosureEnum.default('HAS_ITEMS'),
+  items: z.array(MedicationItemSchema).default([]),
+});
+
 export const PastSurgeryItemSchema = z.object({
   procedure: z.string(),
-  year: z.number().int().optional(),
+  year: z.union([z.number().int(), z.string()]).optional(),
   notes: z.string().optional(),
+});
+
+export const PastSurgeryDisclosureSchema = z.object({
+  disclosure: HistoryDisclosureEnum.default('HAS_ITEMS'),
+  items: z.array(PastSurgeryItemSchema).default([]),
 });
 
 export const EmergencyContactSchema = z.object({
@@ -72,8 +86,13 @@ export const PatientProfileSchema = z.object({
   environmental_allergies: z.array(AllergyItemSchema).default([]),
   allergies: z.union([z.string(), z.array(AllergyItemSchema), z.any()]).nullable().optional(),
   existing_conditions: z.union([z.string(), z.array(MedicalHistoryItemSchema), z.any()]).nullable().optional(),
-  current_medications: z.union([z.string(), z.array(MedicationItemSchema), z.any()]).nullable().optional(),
-  past_surgeries: z.array(PastSurgeryItemSchema).default([]),
+  current_medications: z
+    .union([z.string(), z.array(MedicationItemSchema), MedicationDisclosureSchema, z.any()])
+    .nullable()
+    .optional(),
+  past_surgeries: z
+    .union([z.array(PastSurgeryItemSchema), PastSurgeryDisclosureSchema, z.any()])
+    .default([]),
   emergency_contact: EmergencyContactSchema.nullable().optional(),
 });
 

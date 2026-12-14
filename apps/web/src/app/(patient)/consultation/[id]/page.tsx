@@ -15,6 +15,9 @@ import {
   ShieldCheck,
   Clock,
   ExternalLink,
+  Lock,
+  ArrowLeft,
+  Calendar,
 } from 'lucide-react';
 import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
 import { authorizedApiFetch } from '@manga/portal-core/lib/api-client';
@@ -27,8 +30,28 @@ export default function PatientConsultationRoomPage() {
   const encounterId = String(params?.id || '');
 
   const { data: consultation, isLoading, refetch } = useConsultationDetail(encounterId || undefined);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [roomLockMessage, setRoomLockMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const scheduledStartIso = consultation?.booking?.slot?.start_time || null;
+  const scheduledStartMs = scheduledStartIso ? new Date(scheduledStartIso).getTime() : null;
+  const isScheduledBooking =
+    Boolean(consultation?.booking?.booking_type) &&
+    consultation.booking.booking_type !== 'INSTANT_QUEUE';
+  const isTimeLocked = Boolean(
+    isScheduledBooking && scheduledStartMs && Number.isFinite(scheduledStartMs) && nowMs < scheduledStartMs,
+  );
+  const isCancelledBooking = consultation?.booking?.status === 'CANCELLED';
+
   const { messages: chatMessages, sendMessage } = useConsultationRealtime(
-    consultation?.id || encounterId || undefined,
+    !isTimeLocked && !isCancelledBooking && !roomLockMessage
+      ? consultation?.id || encounterId || undefined
+      : undefined,
   );
 
   const [isMicOn, setIsMicOn] = useState(true);
@@ -44,12 +67,24 @@ export default function PatientConsultationRoomPage() {
   const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
-    if (!encounterId) return;
-    void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(encounterId)}/start`, {
+    if (!encounterId || isLoading || !consultation) return;
+    if (isTimeLocked || isCancelledBooking) return;
+
+    const targetStartId = consultation?.booking_id || consultation?.booking?.id || encounterId;
+    void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(targetStartId)}/start`, {
       method: 'POST',
-      body: JSON.stringify({ mode: 'VIDEO' }),
+      body: JSON.stringify({ mode: consultation?.mode || 'VIDEO' }),
     }).then((res) => {
-      if (res.ok && res.data?.session_credentials) {
+      if (!res.ok) {
+        if (res.status === 403 || res.status === 400) {
+          setRoomLockMessage(
+            res.errorMessage || 'This consultation room is not available at this time.',
+          );
+        }
+        return;
+      }
+      setRoomLockMessage(null);
+      if (res.data?.session_credentials) {
         const creds = res.data.session_credentials;
         if (creds.room_url) setRoomUrl(creds.room_url);
         if (creds.authenticated_room_url) setAuthenticatedRoomUrl(creds.authenticated_room_url);
@@ -57,7 +92,7 @@ export default function PatientConsultationRoomPage() {
       }
       void refetch();
     });
-  }, [encounterId, refetch]);
+  }, [encounterId, isLoading, consultation?.id, consultation?.booking_id, isTimeLocked, isCancelledBooking, refetch]);
 
   useEffect(() => {
     if (!isCallActive) return;
@@ -114,6 +149,74 @@ export default function PatientConsultationRoomPage() {
 
   if (isLoading) {
     return <WarmSkeleton variant="table" count={4} />;
+  }
+
+  if (isTimeLocked || isCancelledBooking || roomLockMessage) {
+    const attendingDoc = consultation?.booking?.doctor;
+    const msLeft = scheduledStartMs ? Math.max(0, scheduledStartMs - nowMs) : 0;
+    const minsLeft = Math.ceil(msLeft / 60000);
+    const hoursLeft = Math.floor(minsLeft / 60);
+    const remMins = minsLeft % 60;
+    return (
+      <div className="w-full max-w-2xl mx-auto py-8">
+        <div className="bg-white rounded-2xl p-8 border border-[#efeeeb] shadow-xs text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-[#ebf0f8] text-[#4865ff] flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-serif text-3xl text-[#080331] font-normal">
+              {isCancelledBooking
+                ? 'Consultation Cancelled'
+                : 'Consultation Room Locked Until Scheduled Time'}
+            </h1>
+            <p className="text-sm text-[#747679] max-w-md mx-auto">
+              {isCancelledBooking
+                ? 'This booking was cancelled and the consultation room is closed.'
+                : roomLockMessage ||
+                  'Scheduled appointments cannot be entered before their booked date and time. Please return when your slot opens.'}
+            </p>
+          </div>
+
+          {!isCancelledBooking && scheduledStartIso && (
+            <div className="p-4 rounded-xl bg-[#f8f3eb] border border-[#efeeeb] space-y-1.5 text-xs">
+              <div className="inline-flex items-center gap-1.5 font-semibold text-[#080331]">
+                <Calendar className="w-4 h-4 text-[#0a3922]" />
+                <span>
+                  Booked Window: {new Date(scheduledStartIso).toLocaleString()}
+                  {consultation?.booking?.slot?.end_time
+                    ? ` – ${new Date(consultation.booking.slot.end_time).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : ''}
+                </span>
+              </div>
+              {attendingDoc?.name && (
+                <p className="text-[#747679]">
+                  Clinician: {attendingDoc.name} ({attendingDoc.public_id || 'DOC'})
+                </p>
+              )}
+              {minsLeft > 0 && (
+                <p className="font-mono font-semibold text-[#0a3922]">
+                  Opens in {hoursLeft > 0 ? `${hoursLeft}h ${remMins}m` : `${remMins}m`}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => router.push('/book')}
+              className="px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Consultations</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const uploadedPhotos: string[] = Array.isArray(consultation?.uploaded_images)

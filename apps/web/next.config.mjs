@@ -12,6 +12,7 @@ const nextConfig = {
     return [
       { source: '/patient', destination: '/home', permanent: false },
       { source: '/patient/:path*', destination: '/:path*', permanent: false },
+      { source: '/appointments', destination: '/book', permanent: false },
     ];
   },
   webpack(config) {

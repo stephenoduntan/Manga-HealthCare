@@ -81,3 +81,35 @@ export function getSpecialtyMeta(value?: string | null): ClinicianSpecialtyOptio
   if (norm.includes('psycholog') && clinPsych) return clinPsych;
   return fallback;
 }
+
+export function matchesClinicianSpecialty(
+  doctorSpecialty?: string | null,
+  selectedSpecialty?: ClinicianSpecialtyOption['value'] | string | null,
+): boolean {
+  if (!selectedSpecialty) return true;
+  const targetMeta = getSpecialtyMeta(selectedSpecialty);
+  const raw = (doctorSpecialty || '').trim().toLowerCase();
+  if (!raw) {
+    return targetMeta.value === 'General Practitioner';
+  }
+  if (targetMeta.value === 'General Practitioner') {
+    return (
+      raw.includes('general') ||
+      raw.includes('family') ||
+      raw.includes('gp') ||
+      raw.includes('primary') ||
+      raw.includes('internal') ||
+      raw.includes('physician')
+    );
+  }
+  if (targetMeta.value === 'Psychiatrist') {
+    return raw.includes('psychiatr') || raw.includes('mental') || raw.includes('therap');
+  }
+  if (targetMeta.value === 'Counsellor') {
+    return raw.includes('counsel') || raw.includes('therap') || raw.includes('mental');
+  }
+  if (targetMeta.value === 'Clinical Psychologist') {
+    return raw.includes('psycholog') || raw.includes('therap') || raw.includes('mental');
+  }
+  return getSpecialtyMeta(doctorSpecialty).value === targetMeta.value;
+}
