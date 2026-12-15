@@ -1486,7 +1486,7 @@ export default function PatientConsultationsPage() {
                 type="button"
                 disabled={!rescheduleSlotId || rescheduleBooking.isPending}
                 onClick={() => void handleConfirmReschedule()}
-                className="px-5 py-2.5 rounded-full bg-[#0a3922] text-white text-xs font-semibold disabled:opacity-45"
+                className="px-5 py-2.5 rounded-full bg-[#ff643b] hover:bg-brightness-110 text-white text-xs font-semibold disabled:opacity-45"
               >
                 {rescheduleBooking.isPending ? 'Saving...' : 'Confirm Reschedule'}
               </button>
