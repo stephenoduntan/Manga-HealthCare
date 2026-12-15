@@ -4,11 +4,17 @@ import {
   ForbiddenException,
   NotFoundException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { BookingStatus, BookingType, PaymentStatus, Role, VerificationStatus } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TriageService } from '../triage/triage.service';
 import { QueueService } from './queue.service';
+import { PaymentsService } from '../payments/payments.service';
+import {
+  AppointmentLifecycleService,
+  enrichBookingAttendance,
+} from './appointment-lifecycle.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { CreateSlotDto } from './dto/create-slot.dto';
 import * as crypto from 'crypto';
@@ -25,6 +31,8 @@ export class BookingsService {
     private prisma: PrismaService,
     private triageService: TriageService,
     private queueService: QueueService,
+    @Optional() private paymentsService?: PaymentsService,
+    @Optional() private lifecycleService?: AppointmentLifecycleService,
   ) {}
 
   /**
@@ -362,6 +370,7 @@ export class BookingsService {
         }
 
         await this.queueService.removePatient(candidate.id).catch(() => false);
+        await this.paymentsService?.applyDoctorBonusOnInstantClaim(candidate.id, doctorId);
         const updatedBooking = await this.prisma.booking.findUnique({
           where: { id: candidate.id },
           include: { patient: true, doctor: true },
@@ -510,7 +519,7 @@ export class BookingsService {
         });
         if (booking) {
           assertAuthorized(booking);
-          return booking;
+          return enrichBookingAttendance(booking);
         }
       } catch (err: any) {
         if (err instanceof ForbiddenException) throw err;
@@ -532,16 +541,17 @@ export class BookingsService {
    */
   async getUserBookings(userId: string, role: string) {
     if (this.prisma.isConnected) {
+      await this.lifecycleService?.sweepIfDue().catch(() => null);
       try {
         const whereClause =
           role === Role.DOCTOR || role === Role.LOCUM || role === Role.THERAPIST
             ? { doctor_id: userId }
             : { patient_id: userId };
 
-        return await this.prisma.booking.findMany({
+        const rows = await this.prisma.booking.findMany({
           where: whereClause,
           include: {
-            patient: true,
+            patient: { include: { patient_profile: true } },
             doctor: { include: { doctor_profile: true } },
             slot: true,
             consultation: { include: { prescriptions: true } },
@@ -549,6 +559,7 @@ export class BookingsService {
           },
           orderBy: { created_at: 'desc' },
         });
+        return rows.map((row) => enrichBookingAttendance(row));
       } catch (err: any) {
         this.logger.warn(`Failed to list bookings: ${err?.message}`);
       }
@@ -558,10 +569,12 @@ export class BookingsService {
     const list: any[] = [];
     for (const b of this.memoryBookings.values()) {
       if (b.patient_id === userId || b.doctor_id === userId) {
-        list.push({
-          ...b,
-          slot: b.slot || (b.slot_id ? this.memorySlots.get(b.slot_id) || null : null),
-        });
+        list.push(
+          enrichBookingAttendance({
+            ...b,
+            slot: b.slot || (b.slot_id ? this.memorySlots.get(b.slot_id) || null : null),
+          }),
+        );
       }
     }
     return list;

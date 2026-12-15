@@ -4,27 +4,21 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Megaphone, AlertTriangle, CheckCheck, ShieldCheck, X } from 'lucide-react';
 import {
+  PortalNotificationItem,
   usePartnerProfile,
   usePlatformAnnouncements,
+  useUserNotifications,
 } from '@manga/portal-core/hooks/use-portal-queries';
 
-interface PartnerCommItem {
-  id: string;
-  category: 'ALERT' | 'ANNOUNCEMENT' | 'NOTIFICATION';
-  title: string;
-  message: string;
-  timestamp: string;
-  href?: string;
-  ctaLabel?: string;
-}
-
 const READ_IDS_STORAGE_KEY = 'manga_partner_read_comms_v1';
+const MODAL_MAX_ITEMS = 7;
 
 export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const { data: notifFeed } = useUserNotifications(enabled);
   const { data: announcements = [] } = usePlatformAnnouncements(enabled);
   const { data: partnerProfile } = usePartnerProfile(enabled);
 
@@ -58,21 +52,29 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
     };
   }, [open]);
 
-  const items = useMemo<PartnerCommItem[]>(() => {
-    const list: PartnerCommItem[] = [];
+  const items = useMemo<PortalNotificationItem[]>(() => {
+    const map = new Map<string, PortalNotificationItem>();
+    const cutoffMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+    if (Array.isArray(notifFeed?.items)) {
+      for (const item of notifFeed.items) {
+        map.set(item.id, item);
+      }
+    }
 
     if (Array.isArray(announcements)) {
       for (const a of announcements) {
+        const id = `ann-${a.id}`;
+        if (map.has(id)) continue;
         const rawType = String(a?.type || 'ANNOUNCEMENT').toUpperCase();
-        const category: PartnerCommItem['category'] =
-          rawType === 'ALERT'
-            ? 'ALERT'
-            : rawType === 'NOTIFICATION'
-            ? 'NOTIFICATION'
-            : 'ANNOUNCEMENT';
-        list.push({
-          id: `ann-${a.id}`,
-          category,
+        map.set(id, {
+          id,
+          category:
+            rawType === 'ALERT'
+              ? 'ALERT'
+              : rawType === 'NOTIFICATION'
+              ? 'NOTIFICATION'
+              : 'ANNOUNCEMENT',
           title: a.title || 'Operations Notice',
           message: a.message || '',
           timestamp: a.created_at || new Date().toISOString(),
@@ -82,42 +84,61 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
 
     const verStatus = partnerProfile?.verification_status || 'PENDING';
     const isComplete = Boolean(partnerProfile?.partner_profile?.profile_completed);
-
-    if (verStatus === 'PENDING') {
-      list.push({
-        id: `partner-ver-pending-${partnerProfile?.id || 'me'}`,
-        category: 'NOTIFICATION',
-        title: 'Facility Accreditation Pending Admin Vetting',
-        message: isComplete
-          ? 'Your facility details and license documents have been submitted to Admin Ops for review.'
-          : 'Complete all partner onboarding sections (Facility Info, License, Schedule & Consent) to submit for Admin vetting.',
-        timestamp: partnerProfile?.partner_profile?.updated_at || new Date().toISOString(),
-        href: '/onboarding',
-        ctaLabel: isComplete ? 'Review Submitted Profile' : 'Complete Onboarding',
-      });
-    } else if (verStatus === 'REJECTED') {
-      list.push({
-        id: `partner-ver-rejected-${partnerProfile?.id || 'me'}`,
-        category: 'ALERT',
-        title: 'Facility Accreditation Requires Attention',
+    const verId = `partner-ver-${partnerProfile?.partner_profile?.id || partnerProfile?.id || 'me'}-${verStatus}`;
+    if (!map.has(verId) && partnerProfile) {
+      map.set(verId, {
+        id: verId,
+        category: verStatus === 'REJECTED' ? 'ALERT' : 'NOTIFICATION',
+        title:
+          verStatus === 'VERIFIED'
+            ? 'Facility Accreditation Approved'
+            : verStatus === 'REJECTED'
+            ? 'Facility Accreditation Requires Attention'
+            : 'Facility Accreditation Pending Admin Vetting',
         message:
-          partnerProfile?.partner_profile?.rejection_reason ||
-          'Operations requested clarification on your facility license or details. Please update and re-submit.',
-        timestamp: new Date().toISOString(),
-        href: '/onboarding',
-        ctaLabel: 'Update Credentials',
+          verStatus === 'VERIFIED'
+            ? 'Your facility accreditation is verified for Patient ID lookup and fulfillment.'
+            : verStatus === 'REJECTED'
+            ? partnerProfile?.partner_profile?.rejection_reason ||
+              'Operations requested clarification on your facility license or details.'
+            : isComplete
+            ? 'Your facility details and license documents have been submitted to Admin Ops for review.'
+            : 'Complete all partner onboarding sections to submit for Admin vetting.',
+        timestamp: partnerProfile?.partner_profile?.updated_at || new Date().toISOString(),
+        href: verStatus === 'VERIFIED' ? '/profile' : '/onboarding',
+        ctaLabel:
+          verStatus === 'VERIFIED'
+            ? 'View Profile'
+            : isComplete
+            ? 'Review Submitted Profile'
+            : 'Complete Onboarding',
       });
     }
 
-    return list.sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
-  }, [announcements, partnerProfile]);
+    return Array.from(map.values())
+      .filter((it) => {
+        const ms = new Date(it.timestamp).getTime();
+        return Number.isFinite(ms) && ms >= cutoffMs;
+      })
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  }, [announcements, notifFeed, partnerProfile]);
 
+  const displayedItems = useMemo(() => items.slice(0, MODAL_MAX_ITEMS), [items]);
   const unreadCount = useMemo(
     () => items.filter((item) => !readIds.includes(item.id)).length,
     [items, readIds],
   );
+
+  const markRead = (id: string) => {
+    if (readIds.includes(id)) return;
+    const nextIds = [...readIds, id];
+    setReadIds(nextIds);
+    try {
+      window.localStorage.setItem(READ_IDS_STORAGE_KEY, JSON.stringify(nextIds));
+    } catch {
+      // ignore
+    }
+  };
 
   const markAllRead = () => {
     const nextIds = Array.from(new Set([...readIds, ...items.map((i) => i.id)]));
@@ -159,7 +180,7 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
                 Partner Communications
               </strong>
               <span className="text-[10px] text-[var(--ink-body-gray)]">
-                Platform notices, accreditation updates, and network alerts
+                Retained for 30 days • Latest {Math.min(MODAL_MAX_ITEMS, items.length)} of {items.length}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -185,18 +206,18 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
           </div>
 
           <div className="max-h-96 overflow-y-auto divide-y divide-[var(--border-mist)]">
-            {items.length === 0 ? (
+            {displayedItems.length === 0 ? (
               <div className="p-6 text-center space-y-1.5">
                 <ShieldCheck className="w-5 h-5 text-[#0a3922] mx-auto opacity-70" />
                 <p className="text-xs font-medium text-[var(--ink-deep)]">
-                  All caught up
+                  No notifications in the last 30 days
                 </p>
                 <p className="text-[11px] text-[var(--ink-body-gray)]">
                   Operations announcements and accreditation alerts will appear here.
                 </p>
               </div>
             ) : (
-              items.map((item) => {
+              displayedItems.map((item) => {
                 const isUnread = !readIds.includes(item.id);
                 const badgeClass =
                   item.category === 'ALERT'
@@ -211,6 +232,7 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
                 return (
                   <div
                     key={item.id}
+                    onClick={() => markRead(item.id)}
                     className={`p-4 space-y-1.5 transition ${
                       isUnread ? 'bg-[#f8f3eb]/50' : 'bg-[var(--surface-paper)]'
                     }`}
@@ -237,7 +259,10 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
                     {item.href && (
                       <Link
                         href={item.href}
-                        onClick={() => setOpen(false)}
+                        onClick={() => {
+                          markRead(item.id);
+                          setOpen(false);
+                        }}
                         className="inline-block pt-0.5 text-[11px] font-semibold text-[#4865ff] hover:underline"
                       >
                         {item.ctaLabel || 'View Details'} &rarr;
@@ -249,14 +274,20 @@ export function PartnerNotificationsBell({ enabled = true }: { enabled?: boolean
             )}
           </div>
 
-          <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between text-[11px]">
-            <span className="text-[var(--ink-body-gray)]">{items.length} item(s)</span>
+          <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between gap-2 text-[11px]">
+            <Link
+              href="/notifications"
+              onClick={() => setOpen(false)}
+              className="px-3 py-1 rounded-full bg-[#0a3922] text-white font-semibold hover:bg-[#0f3e17] transition"
+            >
+              Show All Notifications ({items.length})
+            </Link>
             <Link
               href="/settings"
               onClick={() => setOpen(false)}
               className="font-semibold text-[#0a3922] hover:underline"
             >
-              Notification Settings
+              Settings
             </Link>
           </div>
         </div>

@@ -247,4 +247,75 @@ export class PaystackAdapter {
       return false;
     }
   }
+
+  async refundTransaction(params: {
+    reference: string;
+    amountNaira?: number;
+    customerNote?: string;
+    merchantNote?: string;
+  }): Promise<{
+    refunded: boolean;
+    live: boolean;
+    amount_kobo?: number;
+    status: string;
+    message?: string;
+  }> {
+    const amountKobo =
+      typeof params.amountNaira === 'number' && params.amountNaira > 0
+        ? Math.round(params.amountNaira * 100)
+        : undefined;
+    const secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY')?.trim();
+    if (!secretKey || secretKey.includes('...') || secretKey.includes('_mock_')) {
+      return {
+        refunded: true,
+        live: false,
+        amount_kobo: amountKobo,
+        status: 'processed_sandbox',
+        message: 'Paystack refund simulated in sandbox mode.',
+      };
+    }
+
+    try {
+      const response = await fetch(`${this.baseUrl}/refund`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          transaction: params.reference,
+          ...(amountKobo ? { amount: amountKobo } : {}),
+          ...(params.customerNote ? { customer_note: params.customerNote } : {}),
+          ...(params.merchantNote ? { merchant_note: params.merchantNote } : {}),
+        }),
+      });
+      const json: any = await response.json();
+      if (json?.status) {
+        return {
+          refunded: true,
+          live: true,
+          amount_kobo: amountKobo,
+          status: String(json?.data?.status || 'pending'),
+          message: json?.message,
+        };
+      }
+      this.logger.warn(`Paystack refund unsuccessful for ${params.reference}: ${json?.message}`);
+      return {
+        refunded: false,
+        live: true,
+        amount_kobo: amountKobo,
+        status: 'failed',
+        message: json?.message || 'Paystack refund rejected',
+      };
+    } catch (err: any) {
+      this.logger.warn(`Paystack refund request error: ${err?.message}`);
+      return {
+        refunded: false,
+        live: true,
+        amount_kobo: amountKobo,
+        status: 'gateway_error',
+        message: err?.message || 'Paystack refund error',
+      };
+    }
+  }
 }

@@ -3,10 +3,11 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule } from '@nestjs/config';
 import { BookingsService } from './bookings.service';
 import { QueueService } from './queue.service';
+import { AppointmentLifecycleService } from './appointment-lifecycle.service';
 import { TriageService } from '../triage/triage.service';
 import { RedisService } from '../common/redis/redis.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { BookingType } from '@prisma/client';
+import { BookingStatus, BookingType, PaymentProvider, PaymentRecordStatus, PaymentStatus } from '@prisma/client';
 import { ForbiddenException, BadRequestException } from '@nestjs/common';
 
 describe('BookingsService & QueueService (Instant Lobby & Therapy Rules)', () => {
@@ -163,5 +164,130 @@ describe('BookingsService & QueueService (Instant Lobby & Therapy Rules)', () =>
     expect(resched.booking.slot_id).toBe(slot2.id);
     expect(slot1.is_booked).toBe(false);
     expect(slot2.is_booked).toBe(true);
+  });
+
+  it('dispatches 45m/5m reminders and settles +1h No-Attendance refunds, penalties & bonuses across all default scenarios', async () => {
+    const sentReminders: Array<{ recipientRole: string; minutesBefore: number }> = [];
+    const refundsIssued: Array<{ reference: string; amountNaira?: number }> = [];
+
+    const lifecycle = new AppointmentLifecycleService(
+      { isConnected: false } as any,
+      {
+        sendAppointmentReminder: async (p: any) => {
+          sentReminders.push({ recipientRole: p.recipientRole, minutesBefore: p.minutesBefore });
+        },
+        sendNoAttendanceSettlementNotice: async () => undefined,
+      } as any,
+      {
+        refundTransaction: async (p: any) => {
+          refundsIssued.push({ reference: p.reference, amountNaira: p.amountNaira });
+          return { refunded: true, live: false, status: 'processed_sandbox' };
+        },
+      } as any,
+    );
+
+    const startMs = Date.UTC(2026, 11, 15, 9, 0, 0);
+    const endMs = Date.UTC(2026, 11, 15, 9, 30, 0);
+
+    const makeScheduledBooking = (id: string, att: Record<string, any>) => ({
+      id,
+      patient_id: `pat-${id}`,
+      doctor_id: `doc-${id}`,
+      booking_type: BookingType.SCHEDULED,
+      status: BookingStatus.CONFIRMED,
+      payment_status: PaymentStatus.PAID,
+      patient: { id: `pat-${id}`, name: 'Patient Test', email: 'pat@test.com' },
+      doctor: { id: `doc-${id}`, name: 'Dr. Test', email: 'doc@test.com' },
+      slot: { start_time: new Date(startMs).toISOString(), end_time: new Date(endMs).toISOString() },
+      payments: [
+        {
+          id: `pay-${id}`,
+          provider: PaymentProvider.PAYSTACK,
+          provider_reference: `ref-${id}`,
+          amount: 10000,
+          status: PaymentRecordStatus.SUCCESS,
+        },
+      ],
+      consultation: { id: `con-${id}`, notes: { _attendance: att } },
+    });
+
+    // 1. 45-min and 5-min reminder checks
+    const reminderBooking = makeScheduledBooking('rem1', {});
+    await lifecycle.runLifecycleSweep(new Date(startMs - 40 * 60_000), {
+      bookings: [reminderBooking],
+      consultations: new Map(),
+    });
+    expect(sentReminders).toEqual([
+      { recipientRole: 'PATIENT', minutesBefore: 45 },
+      { recipientRole: 'DOCTOR', minutesBefore: 45 },
+    ]);
+
+    await lifecycle.runLifecycleSweep(new Date(startMs - 4 * 60_000), {
+      bookings: [reminderBooking],
+      consultations: new Map(),
+    });
+    expect(sentReminders).toEqual([
+      { recipientRole: 'PATIENT', minutesBefore: 45 },
+      { recipientRole: 'DOCTOR', minutesBefore: 45 },
+      { recipientRole: 'PATIENT', minutesBefore: 5 },
+      { recipientRole: 'DOCTOR', minutesBefore: 5 },
+    ]);
+
+    // 2. Inside +1h grace window (10:00am for 9:00-9:30am slot): still active, NOT closed
+    const patDefault = makeScheduledBooking('pat-default', {
+      doctor_joined_at: new Date(startMs).toISOString(),
+      doctor_active_seconds: 650,
+    });
+    const graceCheck = await lifecycle.runLifecycleSweep(new Date(endMs + 45 * 60_000), {
+      bookings: [patDefault],
+      consultations: new Map(),
+    });
+    expect(graceCheck.noAttendanceSettled).toBe(0);
+    expect(patDefault.status).toBe(BookingStatus.CONFIRMED);
+
+    // 3. Past +1h grace window (10:35am): Patient defaulted + Doctor >=10 mins -> 95% refund + 2% doctor bonus
+    const docDefault = makeScheduledBooking('doc-default', {
+      patient_joined_at: new Date(startMs).toISOString(),
+      patient_active_seconds: 700,
+    });
+    const bothDefault = makeScheduledBooking('both-default', {});
+
+    const settled = await lifecycle.runLifecycleSweep(new Date(endMs + 65 * 60_000), {
+      bookings: [patDefault, docDefault, bothDefault],
+      consultations: new Map(),
+    });
+    expect(settled.noAttendanceSettled).toBe(3);
+
+    expect((patDefault as any).effective_status).toBe('NO_ATTENDANCE');
+    expect((patDefault as any).no_attendance_resolution).toMatchObject({
+      fault: 'PATIENT_DEFAULT',
+      refund_amount_ngn: 9500,
+      patient_penalty_ngn: 500,
+      doctor_bonus_percent_awarded: 2,
+    });
+
+    expect((docDefault as any).effective_status).toBe('NO_ATTENDANCE');
+    expect((docDefault as any).no_attendance_resolution).toMatchObject({
+      fault: 'DOCTOR_DEFAULT',
+      refund_amount_ngn: 10000,
+      doctor_penalty_ngn: 800,
+      patient_discount_percent_awarded: 5,
+    });
+
+    expect((bothDefault as any).effective_status).toBe('NO_ATTENDANCE');
+    expect((bothDefault as any).no_attendance_resolution).toMatchObject({
+      fault: 'BOTH_DEFAULT',
+      refund_amount_ngn: 9500,
+      patient_penalty_ngn: 500,
+      doctor_penalty_ngn: 800,
+      doctor_bonus_percent_awarded: 0,
+      patient_discount_percent_awarded: 0,
+    });
+
+    expect(refundsIssued).toEqual([
+      { reference: 'ref-pat-default', amountNaira: 9500 },
+      { reference: 'ref-doc-default', amountNaira: 10000 },
+      { reference: 'ref-both-default', amountNaira: 9500 },
+    ]);
   });
 });

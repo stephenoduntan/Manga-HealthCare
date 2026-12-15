@@ -21,6 +21,7 @@ import { RecordsModule } from '../records/records.module';
 import { UpdateIntakeDto } from '../records/dto/update-intake.dto';
 import { sanitizeEditablePhone } from '../common/utils/phone.util';
 import { NotificationsService } from '../notifications/notifications.module';
+import { enrichBookingAttendance } from '../bookings/appointment-lifecycle.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -50,6 +51,19 @@ export class PatientsService {
         const bmi =
           heightM && p?.weight_kg ? Math.round((p.weight_kg / (heightM * heightM)) * 10) / 10 : null;
         const cleanPhone = sanitizeEditablePhone(user.phone);
+        const [earnedDiscounts, redeemedDiscounts] = await Promise.all([
+          this.prisma.auditLog
+            .count({
+              where: { user_id: userId, action: 'PATIENT_NEXT_CONSULTATION_DISCOUNT_EARNED' },
+            })
+            .catch(() => 0),
+          this.prisma.auditLog
+            .count({
+              where: { user_id: userId, action: 'PATIENT_NEXT_CONSULTATION_DISCOUNT_REDEEMED' },
+            })
+            .catch(() => 0),
+        ]);
+        const activeDiscountPercent = earnedDiscounts > redeemedDiscounts ? 5 : 0;
         return {
           id: user.id,
           public_id: user.public_id,
@@ -62,6 +76,7 @@ export class PatientsService {
           telemedicine_consent: user.telemedicine_consent,
           ndpr_consent: user.ndpr_consent,
           consent_accepted_at: user.consent_accepted_at,
+          active_discount_percent: activeDiscountPercent,
           bmi,
           profile: p,
         };
@@ -112,11 +127,12 @@ export class PatientsService {
       }
     }
 
-    const upcomingBookings = bookings.filter((b) =>
-      ['PENDING', 'IN_QUEUE', 'CONFIRMED'].includes(b.status),
+    const enrichedBookings = bookings.map((b) => enrichBookingAttendance(b));
+    const upcomingBookings = enrichedBookings.filter((b) =>
+      ['PENDING', 'IN_QUEUE', 'CONFIRMED'].includes(b.effective_status || b.status),
     );
-    const recentConsultations = bookings
-      .filter((b) => b.status === 'COMPLETED' && b.consultation)
+    const recentConsultations = enrichedBookings
+      .filter((b) => b.effective_status === 'COMPLETED' && b.consultation)
       .slice(0, 5);
 
     return {
@@ -152,7 +168,12 @@ export class PatientsService {
       this.prisma.booking.count({ where: { patient_id: userId } }),
     ]);
 
-    return { page, limit: safeLimit, total, items };
+    return {
+      page,
+      limit: safeLimit,
+      total,
+      items: items.map((item) => enrichBookingAttendance(item)),
+    };
   }
 
   async scheduleReminder(

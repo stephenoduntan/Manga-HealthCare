@@ -127,6 +127,26 @@ export class ConsultationsController {
     return this.consultationsService.endSession(consultationId, user);
   }
 
+  @Post(':id/heartbeat')
+  @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async heartbeat(
+    @Param('id') consultationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.consultationsService.recordAttendanceHeartbeat(consultationId, user, false);
+  }
+
+  @Post(':id/leave')
+  @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async leaveSession(
+    @Param('id') consultationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.consultationsService.recordAttendanceHeartbeat(consultationId, user, true);
+  }
+
   @Get(':id/messages')
   @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
   async getMessages(

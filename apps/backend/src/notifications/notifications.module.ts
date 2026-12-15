@@ -504,6 +504,93 @@ export class NotificationsService {
       purpose: 'app',
     });
   }
+
+  async sendAppointmentReminder(params: {
+    bookingId: string;
+    minutesBefore: 45 | 5;
+    recipientRole: 'PATIENT' | 'DOCTOR';
+    recipientName?: string | null;
+    email?: string | null;
+    fcmToken?: string | null;
+    counterpartName?: string | null;
+    startTimeIso: string;
+  }) {
+    const startFormatted = new Date(params.startTimeIso).toLocaleString('en-NG', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Africa/Lagos',
+    });
+    const title =
+      params.minutesBefore === 5
+        ? 'Consultation Starts in 5 Minutes'
+        : 'Upcoming Consultation in 45 Minutes';
+    const roleContext =
+      params.recipientRole === 'DOCTOR'
+        ? `Your scheduled consultation with ${params.counterpartName || 'your patient'} begins in ${params.minutesBefore} minutes (${startFormatted} WAT).`
+        : `Your scheduled consultation with ${params.counterpartName || 'your clinician'} begins in ${params.minutesBefore} minutes (${startFormatted} WAT).`;
+
+    if (params.email) {
+      await this.resend.sendEmail({
+        to: params.email,
+        subject: `Manga Healthcare Reminder: ${title}`,
+        html: `<div style="font-family:sans-serif;max-width:540px;margin:auto;color:#222326">
+          <h2 style="color:#0a3922">${title}</h2>
+          <p>Hello <strong>${params.recipientName || 'there'}</strong>,</p>
+          <p>${roleContext}</p>
+          <p style="font-size:12px;color:#747679">Open your Consultations page in the portal to review full appointment details and enter when the window opens.</p>
+        </div>`,
+        idempotencyKey: `appt-reminder-${params.minutesBefore}m/${params.bookingId}/${params.recipientRole}`,
+        tags: [{ name: 'category', value: `appointment_reminder_${params.minutesBefore}m` }],
+        purpose: 'app',
+      });
+    }
+
+    await this.fcm.sendPush({
+      token: params.fcmToken,
+      title,
+      body: roleContext,
+      data: {
+        booking_id: params.bookingId,
+        minutes_before: String(params.minutesBefore),
+        event: `APPOINTMENT_REMINDER_${params.minutesBefore}M`,
+      },
+    });
+  }
+
+  async sendNoAttendanceSettlementNotice(params: {
+    bookingId: string;
+    recipientRole: 'PATIENT' | 'DOCTOR';
+    recipientName?: string | null;
+    email?: string | null;
+    fcmToken?: string | null;
+    title: string;
+    message: string;
+  }) {
+    if (params.email) {
+      await this.resend.sendEmail({
+        to: params.email,
+        subject: `Manga Healthcare: ${params.title}`,
+        html: `<div style="font-family:sans-serif;max-width:540px;margin:auto;color:#222326">
+          <h2 style="color:#080331">${params.title}</h2>
+          <p>Hello <strong>${params.recipientName || 'there'}</strong>,</p>
+          <p>${params.message}</p>
+        </div>`,
+        idempotencyKey: `no-attendance/${params.bookingId}/${params.recipientRole}`,
+        tags: [{ name: 'category', value: 'no_attendance_settlement' }],
+        purpose: 'app',
+      });
+    }
+
+    await this.fcm.sendPush({
+      token: params.fcmToken,
+      title: params.title,
+      body: params.message,
+      data: {
+        booking_id: params.bookingId,
+        event: 'BOOKING_NO_ATTENDANCE',
+      },
+    });
+  }
 }
 
 @Global()

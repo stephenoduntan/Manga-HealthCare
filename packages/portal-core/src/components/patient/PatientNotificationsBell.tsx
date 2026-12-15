@@ -4,27 +4,21 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Calendar, Megaphone, AlertTriangle, CheckCheck, X } from 'lucide-react';
 import {
+  PortalNotificationItem,
   usePatientDashboard,
   usePlatformAnnouncements,
+  useUserNotifications,
 } from '@manga/portal-core/hooks/use-portal-queries';
 
-interface PatientCommItem {
-  id: string;
-  category: 'ALERT' | 'ANNOUNCEMENT' | 'NOTIFICATION' | 'REMINDER';
-  title: string;
-  message: string;
-  timestamp: string;
-  href?: string;
-  ctaLabel?: string;
-}
-
 const READ_IDS_STORAGE_KEY = 'manga_patient_read_comms_v1';
+const MODAL_MAX_ITEMS = 7;
 
 export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const { data: notifFeed } = useUserNotifications(enabled);
   const { data: announcements = [] } = usePlatformAnnouncements(enabled);
   const { data: dashboard } = usePatientDashboard(enabled);
 
@@ -58,21 +52,29 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
     };
   }, [open]);
 
-  const items = useMemo<PatientCommItem[]>(() => {
-    const list: PatientCommItem[] = [];
+  const items = useMemo<PortalNotificationItem[]>(() => {
+    const map = new Map<string, PortalNotificationItem>();
+    const cutoffMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+    if (Array.isArray(notifFeed?.items)) {
+      for (const item of notifFeed.items) {
+        map.set(item.id, item);
+      }
+    }
 
     if (Array.isArray(announcements)) {
       for (const a of announcements) {
+        const id = `ann-${a.id}`;
+        if (map.has(id)) continue;
         const rawType = String(a?.type || 'ANNOUNCEMENT').toUpperCase();
-        const category: PatientCommItem['category'] =
-          rawType === 'ALERT'
-            ? 'ALERT'
-            : rawType === 'NOTIFICATION'
-            ? 'NOTIFICATION'
-            : 'ANNOUNCEMENT';
-        list.push({
-          id: `ann-${a.id}`,
-          category,
+        map.set(id, {
+          id,
+          category:
+            rawType === 'ALERT'
+              ? 'ALERT'
+              : rawType === 'NOTIFICATION'
+              ? 'NOTIFICATION'
+              : 'ANNOUNCEMENT',
           title: a.title || 'Platform Notice',
           message: a.message || '',
           timestamp: a.created_at || new Date().toISOString(),
@@ -84,8 +86,10 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
       ? dashboard.followup_reminders
       : [];
     for (const r of reminders) {
-      list.push({
-        id: `rem-${r.id || r.consultation_id || r.title}`,
+      const id = `rem-${r.id || r.consultation_id || r.title}`;
+      if (map.has(id)) continue;
+      map.set(id, {
+        id,
         category: 'REMINDER',
         title: r.title || 'Clinical Follow-Up Reminder',
         message:
@@ -94,37 +98,57 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
             r.doctor_name ? ` with ${r.doctor_name}` : ''
           }.`,
         timestamp: r.due_at || r.created_at || new Date().toISOString(),
-        href: '/book',
+        href: '/book?new=1',
         ctaLabel: 'Book Follow-Up',
       });
     }
 
-    const upcoming = Array.isArray(dashboard?.upcoming_bookings)
-      ? dashboard.upcoming_bookings
-      : [];
-    for (const b of upcoming) {
-      list.push({
-        id: `bkg-${b.id}`,
+    const combinedBookings = [
+      ...(Array.isArray(dashboard?.upcoming_bookings) ? dashboard.upcoming_bookings : []),
+      ...(Array.isArray(dashboard?.recent_consultations) ? dashboard.recent_consultations : []),
+    ];
+    for (const b of combinedBookings) {
+      const id = `bkg-${b.id}`;
+      if (map.has(id)) continue;
+      const statusLabel = b.effective_status || b.status;
+      map.set(id, {
+        id,
         category: 'REMINDER',
-        title: `Upcoming Consultation (${b.status})`,
+        title: `Appointment (${statusLabel})`,
         message: b.doctor
           ? `Session with ${b.doctor.name} (${b.doctor.public_id})`
-          : 'You are in the Instant Consultation Lobby Queue.',
+          : 'Instant Lobby Consultation.',
         timestamp: b.slot?.start_time || b.created_at || new Date().toISOString(),
-        href: `/consultation/${encodeURIComponent(b.consultation?.id || b.id)}`,
-        ctaLabel: 'Open Room',
+        href: `/book?booking=${encodeURIComponent(b.id)}`,
+        ctaLabel: 'View Appointment',
+        bookingId: b.id,
       });
     }
 
-    return list.sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
-  }, [announcements, dashboard]);
+    return Array.from(map.values())
+      .filter((it) => {
+        const ms = new Date(it.timestamp).getTime();
+        return Number.isFinite(ms) && ms >= cutoffMs;
+      })
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  }, [announcements, dashboard, notifFeed]);
 
+  const displayedItems = useMemo(() => items.slice(0, MODAL_MAX_ITEMS), [items]);
   const unreadCount = useMemo(
     () => items.filter((item) => !readIds.includes(item.id)).length,
     [items, readIds],
   );
+
+  const markRead = (id: string) => {
+    if (readIds.includes(id)) return;
+    const nextIds = [...readIds, id];
+    setReadIds(nextIds);
+    try {
+      window.localStorage.setItem(READ_IDS_STORAGE_KEY, JSON.stringify(nextIds));
+    } catch {
+      // ignore
+    }
+  };
 
   const markAllRead = () => {
     const nextIds = Array.from(new Set([...readIds, ...items.map((i) => i.id)]));
@@ -166,7 +190,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
                 Notifications
               </strong>
               <span className="text-[10px] text-[var(--ink-body-gray)]">
-                Announcements, alerts, and your clinical reminders
+                Retained for 30 days • Latest {Math.min(MODAL_MAX_ITEMS, items.length)} of {items.length}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -192,11 +216,11 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
           </div>
 
           <div className="max-h-96 overflow-y-auto divide-y divide-[var(--border-mist)]">
-            {items.length === 0 ? (
+            {displayedItems.length === 0 ? (
               <div className="p-6 text-center space-y-1.5">
                 <Bell className="w-5 h-5 text-[var(--ink-body-gray)] mx-auto opacity-60" />
                 <p className="text-xs font-medium text-[var(--ink-deep)]">
-                  No new communications yet
+                  No communications in the last 30 days
                 </p>
                 <p className="text-[11px] text-[var(--ink-body-gray)]">
                   Platform announcements, emergency advisories, and consultation reminders will
@@ -204,7 +228,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
                 </p>
               </div>
             ) : (
-              items.map((item) => {
+              displayedItems.map((item) => {
                 const isUnread = !readIds.includes(item.id);
                 const badgeClass =
                   item.category === 'ALERT'
@@ -223,6 +247,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
                 return (
                   <div
                     key={item.id}
+                    onClick={() => markRead(item.id)}
                     className={`p-4 space-y-1.5 transition ${
                       isUnread ? 'bg-[#f8f3eb]/50' : 'bg-[var(--surface-paper)]'
                     }`}
@@ -249,7 +274,10 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
                     {item.href && (
                       <Link
                         href={item.href}
-                        onClick={() => setOpen(false)}
+                        onClick={() => {
+                          markRead(item.id);
+                          setOpen(false);
+                        }}
                         className="inline-block pt-0.5 text-[11px] font-semibold text-[#4865ff] hover:underline"
                       >
                         {item.ctaLabel || 'View Details'} &rarr;
@@ -261,14 +289,20 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
             )}
           </div>
 
-          <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between text-[11px]">
-            <span className="text-[var(--ink-body-gray)]">{items.length} item(s)</span>
+          <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between gap-2 text-[11px]">
+            <Link
+              href="/notifications"
+              onClick={() => setOpen(false)}
+              className="px-3 py-1 rounded-full bg-[#0a3922] text-white font-semibold hover:bg-[#0f3e17] transition"
+            >
+              Show All Notifications ({items.length})
+            </Link>
             <Link
               href="/settings"
               onClick={() => setOpen(false)}
               className="font-semibold text-[#0a3922] hover:underline"
             >
-              Notification Settings
+              Settings
             </Link>
           </div>
         </div>

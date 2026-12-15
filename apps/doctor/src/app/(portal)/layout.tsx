@@ -9,6 +9,7 @@ import {
   Calendar,
   PauseCircle,
   PlayCircle,
+  Stethoscope,
   Wallet,
 } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
@@ -159,6 +160,11 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
           label: 'Dashboard',
           href: '/dashboard',
           icon: <Activity className="w-4 h-4" />,
+        },
+        {
+          label: 'Consultations',
+          href: '/consultations',
+          icon: <Stethoscope className="w-4 h-4" />,
         },
         {
           label: 'Schedule & Slots',

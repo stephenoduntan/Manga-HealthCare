@@ -4,28 +4,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Calendar, Megaphone, AlertTriangle, CheckCheck, ShieldCheck, X } from 'lucide-react';
 import {
+  PortalNotificationItem,
   useDoctorProfile,
   usePlatformAnnouncements,
   useUserBookings,
+  useUserNotifications,
 } from '@manga/portal-core/hooks/use-portal-queries';
 
-interface DoctorCommItem {
-  id: string;
-  category: 'ALERT' | 'ANNOUNCEMENT' | 'NOTIFICATION' | 'REMINDER';
-  title: string;
-  message: string;
-  timestamp: string;
-  href?: string;
-  ctaLabel?: string;
-}
-
 const READ_IDS_STORAGE_KEY = 'manga_doctor_read_comms_v1';
+const MODAL_MAX_ITEMS = 7;
 
 export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const { data: notifFeed } = useUserNotifications(enabled);
   const { data: announcements = [] } = usePlatformAnnouncements(enabled);
   const { data: doctorProfile } = useDoctorProfile(enabled);
   const { data: bookings = [] } = useUserBookings(enabled);
@@ -60,21 +54,29 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
     };
   }, [open]);
 
-  const items = useMemo<DoctorCommItem[]>(() => {
-    const list: DoctorCommItem[] = [];
+  const items = useMemo<PortalNotificationItem[]>(() => {
+    const map = new Map<string, PortalNotificationItem>();
+    const cutoffMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+    if (Array.isArray(notifFeed?.items)) {
+      for (const item of notifFeed.items) {
+        map.set(item.id, item);
+      }
+    }
 
     if (Array.isArray(announcements)) {
       for (const a of announcements) {
+        const id = `ann-${a.id}`;
+        if (map.has(id)) continue;
         const rawType = String(a?.type || 'ANNOUNCEMENT').toUpperCase();
-        const category: DoctorCommItem['category'] =
-          rawType === 'ALERT'
-            ? 'ALERT'
-            : rawType === 'NOTIFICATION'
-            ? 'NOTIFICATION'
-            : 'ANNOUNCEMENT';
-        list.push({
-          id: `ann-${a.id}`,
-          category,
+        map.set(id, {
+          id,
+          category:
+            rawType === 'ALERT'
+              ? 'ALERT'
+              : rawType === 'NOTIFICATION'
+              ? 'NOTIFICATION'
+              : 'ANNOUNCEMENT',
           title: a.title || 'Operations Notice',
           message: a.message || '',
           timestamp: a.created_at || new Date().toISOString(),
@@ -83,57 +85,74 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
     }
 
     const verStatus = doctorProfile?.verification_status || 'PENDING';
-    if (verStatus === 'PENDING') {
-      list.push({
-        id: `ver-pending-${doctorProfile?.id || 'me'}`,
-        category: 'NOTIFICATION',
-        title: 'MDCN Verification Pending Admin Vetting',
-        message: doctorProfile?.doctor_profile?.profile_completed
-          ? 'Your credentials have been submitted and are under Admin clinical review.'
-          : 'Complete all onboarding sections (MDCN, Schedule, Payout & Consent) to submit for Admin vetting.',
-        timestamp: doctorProfile?.doctor_profile?.updated_at || new Date().toISOString(),
-        href: '/onboarding',
-        ctaLabel: 'Open Onboarding Setup',
-      });
-    } else if (verStatus === 'REJECTED') {
-      list.push({
-        id: `ver-rejected-${doctorProfile?.id || 'me'}`,
-        category: 'ALERT',
-        title: 'MDCN Verification Requires Action',
+    const verId = `doc-ver-${doctorProfile?.doctor_profile?.id || doctorProfile?.id || 'me'}-${verStatus}`;
+    if (!map.has(verId) && doctorProfile) {
+      map.set(verId, {
+        id: verId,
+        category: verStatus === 'REJECTED' ? 'ALERT' : 'NOTIFICATION',
+        title:
+          verStatus === 'VERIFIED'
+            ? 'Clinician Credentials Verified'
+            : verStatus === 'REJECTED'
+            ? 'MDCN Verification Requires Action'
+            : 'MDCN Verification Pending Admin Vetting',
         message:
-          doctorProfile?.doctor_profile?.rejection_reason ||
-          'Operations requested clarification on your credentials. Please update and re-submit.',
-        timestamp: new Date().toISOString(),
-        href: '/onboarding',
-        ctaLabel: 'Review Credentials',
+          verStatus === 'VERIFIED'
+            ? 'Your regulatory license and clinical profile are active.'
+            : verStatus === 'REJECTED'
+            ? doctorProfile?.doctor_profile?.rejection_reason ||
+              'Operations requested clarification on your credentials.'
+            : doctorProfile?.doctor_profile?.profile_completed
+            ? 'Your credentials have been submitted and are under Admin clinical review.'
+            : 'Complete all onboarding sections to submit for Admin vetting.',
+        timestamp: doctorProfile?.doctor_profile?.updated_at || new Date().toISOString(),
+        href: verStatus === 'VERIFIED' ? '/profile' : '/onboarding',
+        ctaLabel: verStatus === 'VERIFIED' ? 'View Profile' : 'Open Onboarding Setup',
       });
     }
 
     if (Array.isArray(bookings)) {
       for (const b of bookings) {
-        if (['CONFIRMED', 'IN_QUEUE'].includes(b.status)) {
-          list.push({
-            id: `doc-bkg-${b.id}`,
-            category: 'REMINDER',
-            title: `Scheduled / Assigned Patient (${b.status})`,
-            message: `${b.patient?.name || 'Patient'} (${b.patient?.public_id || 'PAT'}) • ${b.booking_type}`,
-            timestamp: b.slot?.start_time || b.created_at || new Date().toISOString(),
-            href: `/consultation/${encodeURIComponent(b.consultation?.id || b.id)}`,
-            ctaLabel: 'Open Encounter',
-          });
-        }
+        const id = `bkg-${b.id}`;
+        if (map.has(id)) continue;
+        const statusLabel = b.effective_status || b.status;
+        map.set(id, {
+          id,
+          category: 'REMINDER',
+          title: `Consultation (${statusLabel})`,
+          message: `${b.patient?.name || 'Patient'} (${b.patient?.public_id || 'PAT'}) • ${b.booking_type}`,
+          timestamp: b.slot?.start_time || b.created_at || new Date().toISOString(),
+          href: `/consultations?booking=${encodeURIComponent(b.id)}`,
+          ctaLabel: 'View Appointment',
+          bookingId: b.id,
+        });
       }
     }
 
-    return list.sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
-  }, [announcements, doctorProfile, bookings]);
+    return Array.from(map.values())
+      .filter((it) => {
+        const ms = new Date(it.timestamp).getTime();
+        return Number.isFinite(ms) && ms >= cutoffMs;
+      })
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  }, [announcements, bookings, doctorProfile, notifFeed]);
 
+  const displayedItems = useMemo(() => items.slice(0, MODAL_MAX_ITEMS), [items]);
   const unreadCount = useMemo(
     () => items.filter((item) => !readIds.includes(item.id)).length,
     [items, readIds],
   );
+
+  const markRead = (id: string) => {
+    if (readIds.includes(id)) return;
+    const nextIds = [...readIds, id];
+    setReadIds(nextIds);
+    try {
+      window.localStorage.setItem(READ_IDS_STORAGE_KEY, JSON.stringify(nextIds));
+    } catch {
+      // ignore
+    }
+  };
 
   const markAllRead = () => {
     const nextIds = Array.from(new Set([...readIds, ...items.map((i) => i.id)]));
@@ -175,7 +194,7 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
                 Clinician Communications
               </strong>
               <span className="text-[10px] text-[var(--ink-body-gray)]">
-                Announcements, vetting alerts, and consultation reminders
+                Retained for 30 days • Latest {Math.min(MODAL_MAX_ITEMS, items.length)} of {items.length}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -201,19 +220,18 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
           </div>
 
           <div className="max-h-96 overflow-y-auto divide-y divide-[var(--border-mist)]">
-            {items.length === 0 ? (
+            {displayedItems.length === 0 ? (
               <div className="p-6 text-center space-y-1.5">
                 <ShieldCheck className="w-5 h-5 text-[#0a3922] mx-auto opacity-70" />
                 <p className="text-xs font-medium text-[var(--ink-deep)]">
-                  All caught up
+                  No notifications in the last 30 days
                 </p>
                 <p className="text-[11px] text-[var(--ink-body-gray)]">
-                  Operations announcements, surge alerts, and assigned appointment reminders will
-                  appear here.
+                  Operations announcements, surge alerts, and consultation reminders will appear here.
                 </p>
               </div>
             ) : (
-              items.map((item) => {
+              displayedItems.map((item) => {
                 const isUnread = !readIds.includes(item.id);
                 const badgeClass =
                   item.category === 'ALERT'
@@ -232,6 +250,7 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
                 return (
                   <div
                     key={item.id}
+                    onClick={() => markRead(item.id)}
                     className={`p-4 space-y-1.5 transition ${
                       isUnread ? 'bg-[#f8f3eb]/50' : 'bg-[var(--surface-paper)]'
                     }`}
@@ -258,7 +277,10 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
                     {item.href && (
                       <Link
                         href={item.href}
-                        onClick={() => setOpen(false)}
+                        onClick={() => {
+                          markRead(item.id);
+                          setOpen(false);
+                        }}
                         className="inline-block pt-0.5 text-[11px] font-semibold text-[#4865ff] hover:underline"
                       >
                         {item.ctaLabel || 'View Details'} &rarr;
@@ -270,14 +292,20 @@ export function DoctorNotificationsBell({ enabled = true }: { enabled?: boolean 
             )}
           </div>
 
-          <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between text-[11px]">
-            <span className="text-[var(--ink-body-gray)]">{items.length} item(s)</span>
+          <div className="px-4 py-2.5 border-t border-[var(--border-mist)] bg-[var(--surface-canvas)]/40 flex items-center justify-between gap-2 text-[11px]">
+            <Link
+              href="/notifications"
+              onClick={() => setOpen(false)}
+              className="px-3 py-1 rounded-full bg-[#0a3922] text-white font-semibold hover:bg-[#0f3e17] transition"
+            >
+              Show All Notifications ({items.length})
+            </Link>
             <Link
               href="/settings"
               onClick={() => setOpen(false)}
               className="font-semibold text-[#0a3922] hover:underline"
             >
-              Notification Settings
+              Settings
             </Link>
           </div>
         </div>

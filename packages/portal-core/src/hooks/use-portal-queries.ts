@@ -615,3 +615,42 @@ export function useConsultationMessages(consultationId?: string, enabled = true)
     },
   });
 }
+
+export interface PortalNotificationItem {
+  id: string;
+  category: 'ALERT' | 'ANNOUNCEMENT' | 'NOTIFICATION' | 'REMINDER';
+  title: string;
+  message: string;
+  timestamp: string;
+  href?: string;
+  ctaLabel?: string;
+  bookingId?: string;
+}
+
+export function useUserNotifications(enabled = true) {
+  return useQuery<{
+    retention_days: number;
+    total: number;
+    items: PortalNotificationItem[];
+  }>({
+    queryKey: ['user', 'notifications'],
+    enabled,
+    staleTime: 20_000,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const res = await authorizedApiFetch<{
+        retention_days?: number;
+        total?: number;
+        items?: PortalNotificationItem[];
+      }>('/api/v1/users/me/notifications');
+      if (!res.ok || !res.data) {
+        return { retention_days: 30, total: 0, items: [] };
+      }
+      return {
+        retention_days: res.data.retention_days ?? 30,
+        total: res.data.total ?? (Array.isArray(res.data.items) ? res.data.items.length : 0),
+        items: Array.isArray(res.data.items) ? res.data.items : [],
+      };
+    },
+  });
+}

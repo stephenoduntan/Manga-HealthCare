@@ -401,18 +401,259 @@ export class UsersService {
     if (!this.prisma.isConnected) {
       return [];
     }
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     try {
       return await this.prisma.platformAnnouncement.findMany({
         where: {
           is_active: true,
           target_audience: { in: ['ALL', user.role] },
+          created_at: { gte: thirtyDaysAgo },
         },
         orderBy: { created_at: 'desc' },
-        take: 10,
+        take: 30,
       });
     } catch {
       return [];
     }
+  }
+
+  async listUserNotifications(user: AuthenticatedUser) {
+    const retentionDays = 30;
+    const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+    if (!this.prisma.isConnected) {
+      return { retention_days: retentionDays, total: 0, items: [] };
+    }
+
+    // Automatically purge persisted notification events older than 30 days from user's account
+    await this.prisma.auditLog
+      .deleteMany({
+        where: {
+          user_id: user.id,
+          action: 'USER_NOTIFICATION_EVENT',
+          timestamp: { lt: cutoff },
+        },
+      })
+      .catch(() => undefined);
+
+    const isDoctorRole =
+      user.role === Role.DOCTOR ||
+      user.role === Role.THERAPIST ||
+      user.role === Role.LOCUM;
+
+    const [announcements, notificationEvents, bookings, doctorProfile, partnerProfile] =
+      await Promise.all([
+        this.prisma.platformAnnouncement
+          .findMany({
+            where: {
+              is_active: true,
+              target_audience: { in: ['ALL', user.role] },
+              created_at: { gte: cutoff },
+            },
+            orderBy: { created_at: 'desc' },
+            take: 30,
+          })
+          .catch(() => []),
+        this.prisma.auditLog
+          .findMany({
+            where: {
+              user_id: user.id,
+              action: 'USER_NOTIFICATION_EVENT',
+              timestamp: { gte: cutoff },
+            },
+            orderBy: { timestamp: 'desc' },
+            take: 80,
+          })
+          .catch(() => []),
+        user.role === Role.PATIENT || isDoctorRole
+          ? this.prisma.booking
+              .findMany({
+                where: {
+                  ...(isDoctorRole ? { doctor_id: user.id } : { patient_id: user.id }),
+                  created_at: { gte: cutoff },
+                },
+                include: {
+                  patient: { select: { name: true, public_id: true } },
+                  doctor: { select: { name: true, public_id: true } },
+                  slot: true,
+                  consultation: { select: { id: true, notes: true } },
+                },
+                orderBy: { created_at: 'desc' },
+                take: 40,
+              })
+              .catch(() => [])
+          : Promise.resolve([]),
+        isDoctorRole
+          ? this.prisma.doctorProfile
+              .findUnique({ where: { user_id: user.id } })
+              .catch(() => null)
+          : Promise.resolve(null),
+        user.role === Role.PARTNER
+          ? this.prisma.partnerProfile
+              .findUnique({ where: { user_id: user.id } })
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+    const feed: Array<{
+      id: string;
+      category: 'ALERT' | 'ANNOUNCEMENT' | 'NOTIFICATION' | 'REMINDER';
+      title: string;
+      message: string;
+      timestamp: string;
+      href?: string;
+      ctaLabel?: string;
+      bookingId?: string;
+    }> = [];
+
+    for (const a of announcements) {
+      const rawType = String(a?.type || 'ANNOUNCEMENT').toUpperCase();
+      const category =
+        rawType === 'ALERT'
+          ? 'ALERT'
+          : rawType === 'NOTIFICATION'
+          ? 'NOTIFICATION'
+          : 'ANNOUNCEMENT';
+      feed.push({
+        id: `ann-${a.id}`,
+        category,
+        title: a.title || 'Platform Notice',
+        message: a.message || '',
+        timestamp: a.created_at.toISOString(),
+      });
+    }
+
+    for (const evt of notificationEvents) {
+      try {
+        const parsed = JSON.parse(evt.target_record);
+        const bookingId = parsed.bookingId ? String(parsed.bookingId) : undefined;
+        let href = parsed.href ? String(parsed.href) : undefined;
+        let ctaLabel = parsed.ctaLabel ? String(parsed.ctaLabel) : undefined;
+        if (bookingId) {
+          href = isDoctorRole
+            ? `/consultations?booking=${encodeURIComponent(bookingId)}`
+            : `/book?booking=${encodeURIComponent(bookingId)}`;
+          ctaLabel = 'View Appointment';
+        }
+        feed.push({
+          id: `evt-${evt.id}`,
+          category:
+            parsed.category === 'ALERT' ||
+            parsed.category === 'REMINDER' ||
+            parsed.category === 'NOTIFICATION'
+              ? parsed.category
+              : 'NOTIFICATION',
+          title: String(parsed.title || 'Notification'),
+          message: String(parsed.message || ''),
+          timestamp: (parsed.timestamp && String(parsed.timestamp)) || evt.timestamp.toISOString(),
+          ...(href ? { href } : {}),
+          ...(ctaLabel ? { ctaLabel } : {}),
+          ...(bookingId ? { bookingId } : {}),
+        });
+      } catch {
+        // skip malformed
+      }
+    }
+
+    for (const b of bookings as any[]) {
+      const notes = b?.consultation?.notes && typeof b.consultation.notes === 'object' ? b.consultation.notes : null;
+      const isNoAttendance = notes?.attendance_outcome === 'NO_ATTENDANCE';
+      const displayStatus = isNoAttendance ? 'NO ATTENDANCE' : b.status;
+      const targetHref = isDoctorRole
+        ? `/consultations?booking=${encodeURIComponent(b.id)}`
+        : `/book?booking=${encodeURIComponent(b.id)}`;
+      const schedLabel = b.slot?.start_time
+        ? new Date(b.slot.start_time).toLocaleString('en-NG', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          })
+        : new Date(b.created_at).toLocaleString('en-NG', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          });
+
+      feed.push({
+        id: `bkg-${b.id}`,
+        category: 'REMINDER',
+        title: isDoctorRole
+          ? `Consultation (${displayStatus})`
+          : `Appointment (${displayStatus})`,
+        message: isDoctorRole
+          ? `${b.patient?.name || 'Patient'} (${b.patient?.public_id || 'PAT'}) • ${b.booking_type} • ${schedLabel}`
+          : b.doctor
+          ? `Clinician: ${b.doctor.name} (${b.doctor.public_id || 'DOC'}) • ${schedLabel}`
+          : `Instant Lobby Queue • ${schedLabel}`,
+        timestamp: (b.slot?.start_time || b.created_at).toISOString(),
+        href: targetHref,
+        ctaLabel: 'View Appointment',
+        bookingId: b.id,
+      });
+    }
+
+    if (doctorProfile) {
+      const verStatus = doctorProfile.verification_status;
+      feed.push({
+        id: `doc-ver-${doctorProfile.id}-${verStatus}`,
+        category: verStatus === 'REJECTED' ? 'ALERT' : 'NOTIFICATION',
+        title:
+          verStatus === 'VERIFIED'
+            ? 'Clinician Credentials Verified'
+            : verStatus === 'REJECTED'
+            ? 'Clinician Verification Requires Action'
+            : 'Clinician Verification Pending Admin Vetting',
+        message:
+          verStatus === 'VERIFIED'
+            ? 'Your regulatory license and profile are verified for live patient care.'
+            : verStatus === 'REJECTED'
+            ? doctorProfile.rejection_reason ||
+              'Operations requested updates to your submitted credentials.'
+            : doctorProfile.profile_completed
+            ? 'Your credentials are under Admin clinical review.'
+            : 'Complete your onboarding profile to submit for Admin vetting.',
+        timestamp: new Date().toISOString(),
+        href: verStatus === 'VERIFIED' ? '/profile' : '/onboarding',
+        ctaLabel: verStatus === 'VERIFIED' ? 'View Profile' : 'Review Onboarding',
+      });
+    }
+
+    if (partnerProfile && partnerProfile.updated_at >= cutoff) {
+      const verStatus = partnerProfile.verification_status;
+      feed.push({
+        id: `partner-ver-${partnerProfile.id}-${verStatus}`,
+        category: verStatus === 'REJECTED' ? 'ALERT' : 'NOTIFICATION',
+        title:
+          verStatus === 'VERIFIED'
+            ? 'Facility Accreditation Approved'
+            : verStatus === 'REJECTED'
+            ? 'Facility Accreditation Requires Attention'
+            : 'Facility Accreditation Pending Vetting',
+        message:
+          verStatus === 'VERIFIED'
+            ? `${partnerProfile.facility_name} is verified for Patient ID lookup & fulfillment.`
+            : verStatus === 'REJECTED'
+            ? partnerProfile.rejection_reason ||
+              'Please review and re-upload your facility license.'
+            : partnerProfile.profile_completed
+            ? 'Your facility submission is under Admin Ops review.'
+            : 'Complete your facility onboarding sections to submit for verification.',
+        timestamp: partnerProfile.updated_at.toISOString(),
+        href: verStatus === 'VERIFIED' ? '/profile' : '/onboarding',
+        ctaLabel: verStatus === 'VERIFIED' ? 'View Profile' : 'Review Onboarding',
+      });
+    }
+
+    const cutoffMs = cutoff.getTime();
+    const sorted = feed
+      .filter((item) => {
+        const ts = new Date(item.timestamp).getTime();
+        return Number.isFinite(ts) && ts >= cutoffMs;
+      })
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    return {
+      retention_days: retentionDays,
+      total: sorted.length,
+      items: sorted,
+    };
   }
 
   async getDeviceSessions(userId: string, userAgent = '', deviceId = '') {
@@ -1115,6 +1356,11 @@ export class UsersController {
   @Get('me/announcements')
   async getAnnouncements(@CurrentUser() user: AuthenticatedUser) {
     return this.usersService.listActiveAnnouncementsForUser(user);
+  }
+
+  @Get('me/notifications')
+  async getNotifications(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.listUserNotifications(user);
   }
 
   @Get('me/sessions')

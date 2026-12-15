@@ -102,9 +102,11 @@ export default function DoctorWorkspacePage() {
   const queueLength =
     typeof queueData?.queue_length === 'number' ? queueData.queue_length : queueItems.length;
   const activeBookings = myBookings.filter((b: any) =>
-    ['CONFIRMED', 'IN_QUEUE', 'PENDING'].includes(b.status),
+    ['CONFIRMED', 'IN_QUEUE', 'PENDING'].includes(b.effective_status || b.status),
   );
-  const completedEncounters = myBookings.filter((b: any) => b.status === 'COMPLETED');
+  const completedEncounters = myBookings.filter(
+    (b: any) => (b.effective_status || b.status) === 'COMPLETED',
+  );
 
   const handleClaimEncounter = async (bookingId: string) => {
     const res = await authorizedApiFetch(`/api/v1/doctors/queue/${encodeURIComponent(bookingId)}/claim`, {
@@ -335,7 +337,14 @@ export default function DoctorWorkspacePage() {
           <h2 className="font-serif text-2xl text-[#080331] font-normal">
             Your Assigned Bookings &amp; Consultations
           </h2>
-          <Activity className="w-5 h-5 text-[#4865ff]" />
+          <button
+            type="button"
+            onClick={() => router.push('/consultations')}
+            className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1"
+          >
+            <span>View All Consultations</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         {bookingsLoading ? (

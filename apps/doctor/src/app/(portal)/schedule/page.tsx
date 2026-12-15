@@ -583,7 +583,7 @@ export default function DoctorSchedulePage() {
               Patients can schedule bookings on these active weekdays and slot durations automatically (excluding booked consultations and blocked dates).
             </p>
           </div>
-          <div className="inline-flex rounded-full border border-neutral-200 p-1 bg-[#f8f3eb]/40">
+          <div className="inline-flex rounded-full border border-neutral-200 p-1 bg-[#f8f3eb]/40 min-w-max">
             <button
               type="button"
               onClick={() => setScheduleMode('UNIFORM')}

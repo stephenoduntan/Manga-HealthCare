@@ -48,15 +48,17 @@ export function AppointmentDetailModal({
 
   if (!booking) return null;
 
+  const notes = consultation?.notes || {};
+  const effectiveStatus = booking.effective_status || booking.status;
+  const isNoAttendance = effectiveStatus === 'NO_ATTENDANCE';
+  const noAttResolution = booking.no_attendance_resolution || notes?.no_attendance_resolution || null;
   const isInstant = booking.booking_type === 'INSTANT_QUEUE';
-  const isUpcoming = ['PENDING', 'IN_QUEUE', 'CONFIRMED'].includes(booking.status);
-  const isCompleted = booking.status === 'COMPLETED';
-  const isCancelled = booking.status === 'CANCELLED' || booking.status === 'REDIRECTED';
+  const isUpcoming = ['PENDING', 'IN_QUEUE', 'CONFIRMED'].includes(effectiveStatus);
+  const isCompleted = effectiveStatus === 'COMPLETED';
+  const isCancelled = effectiveStatus === 'CANCELLED' || effectiveStatus === 'REDIRECTED' || isNoAttendance;
   const startIso = booking.slot?.start_time || booking.scheduled_at;
   const startMs = startIso ? new Date(startIso).getTime() : null;
   const isTimeLocked = Boolean(!isInstant && startMs && Date.now() < startMs);
-
-  const notes = consultation?.notes || {};
   const prescriptions: any[] = Array.isArray(consultation?.prescriptions)
     ? consultation.prescriptions
     : [];
@@ -115,12 +117,14 @@ export function AppointmentDetailModal({
                 className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                   isCompleted
                     ? 'bg-[#e1f4df] text-[#0f3e17]'
+                    : isNoAttendance
+                    ? 'bg-[#fff7ed] text-[#c2410c]'
                     : isCancelled
                     ? 'bg-[#ffede8] text-[#c93b18]'
                     : 'bg-[#ebf0f8] text-[#4865ff]'
                 }`}
               >
-                {booking.status}
+                {isNoAttendance ? 'NO ATTENDANCE' : effectiveStatus}
               </span>
               <span className="font-mono text-[11px] text-[#747679]">
                 Booking #{String(booking.id).slice(0, 8).toUpperCase()}
@@ -154,6 +158,39 @@ export function AppointmentDetailModal({
             <div className="p-3 rounded-xl bg-[#e1f4df] border border-[#b1dbb8] text-[#0f3e17] font-semibold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#31ce01]" />
               <span>{actionNotice}</span>
+            </div>
+          )}
+
+          {isNoAttendance && noAttResolution && (
+            <div className="p-4 rounded-xl bg-[#fff7ed] border border-[#fdba74] space-y-1.5 text-xs text-[#7c2d12]">
+              <strong className="uppercase tracking-wider text-[11px] block">
+                Past • No Attendance (+1 Hour Grace Period Expired)
+              </strong>
+              <p>
+                {noAttResolution.fault === 'DOCTOR_DEFAULT'
+                  ? 'The assigned clinician did not join within 1 hour after the scheduled consultation window.'
+                  : noAttResolution.fault === 'PATIENT_DEFAULT'
+                  ? 'Patient did not join within 1 hour after the scheduled consultation window.'
+                  : 'Neither participant joined within 1 hour after the scheduled consultation window.'}
+              </p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] pt-1">
+                {Number(noAttResolution.refund_amount_ngn || 0) > 0 && (
+                  <span>
+                    Auto Refund: ₦{Number(noAttResolution.refund_amount_ngn).toLocaleString()}
+                  </span>
+                )}
+                {Number(noAttResolution.patient_penalty_ngn || 0) > 0 && (
+                  <span>
+                    5% Penalty Deducted: ₦
+                    {Number(noAttResolution.patient_penalty_ngn).toLocaleString()}
+                  </span>
+                )}
+                {Number(noAttResolution.patient_discount_percent_awarded || 0) > 0 && (
+                  <span className="text-[#0f3e17] font-semibold">
+                    +5% Next Consultation Discount Credited
+                  </span>
+                )}
+              </div>
             </div>
           )}
 
@@ -204,7 +241,7 @@ export function AppointmentDetailModal({
                 <p>
                   <strong>Payment:</strong> {booking.payment_status}
                   {latestPayment?.amount ? ` • ₦${Number(latestPayment.amount).toLocaleString()}` : ''}
-                  {latestPayment?.provider_reference ? ` (${latestPayment.provider_reference})` : ''}
+                  {/* {latestPayment?.provider_reference ? ` (${latestPayment.provider_reference})` : ''} */}
                 </p>
               </div>
             </div>
@@ -453,7 +490,7 @@ export function AppointmentDetailModal({
                   type="button"
                   disabled={submittingRating}
                   onClick={() => void handleSubmitRating()}
-                  className="px-4 py-2 rounded-full bg-[#0a3922] text-white font-semibold"
+                  className="px-4 py-2 rounded-full bg-[#ff643b] text-white font-semibold"
                 >
                   {submittingRating ? 'Saving...' : 'Save Rating'}
                 </button>
@@ -504,7 +541,7 @@ export function AppointmentDetailModal({
                 <button
                   type="button"
                   onClick={() => onJoinRoom(consultation?.id || booking.id)}
-                  className="px-5 py-2 rounded-full bg-[#0a3922] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-full bg-[#ff643b] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <Clock className="w-3.5 h-3.5" />
                   <span>Enter Consultation Room</span>

@@ -54,14 +54,32 @@ export default function DoctorLedgerPage() {
       {isLoading ? (
         <WarmSkeleton variant="cards" count={3} />
       ) : (
-        <DoctorPayoutBento
-          doctorName={doctorName}
-          providerId={providerId || 'DOC-PENDING'}
-          totalPatientsSeen={ledgerData?.completed_consultations ?? ledgerEntries.length}
-          accruedFeesNgn={ledgerData?.total_accrued_ngn ?? 0}
-          daysUntilBiweeklyPayout={3}
-          verificationStatus={verStatus}
-        />
+        <div className="space-y-4">
+          <DoctorPayoutBento
+            doctorName={doctorName}
+            providerId={providerId || 'DOC-PENDING'}
+            totalPatientsSeen={ledgerData?.completed_consultations ?? ledgerEntries.length}
+            accruedFeesNgn={ledgerData?.total_accrued_ngn ?? 0}
+            daysUntilBiweeklyPayout={3}
+            verificationStatus={verStatus}
+          />
+          {(Number(ledgerData?.active_bonus_percent || 0) > 0 ||
+            Number(ledgerData?.penalties_deducted_ngn || 0) > 0) && (
+            <div className="flex flex-wrap gap-3 text-xs">
+              {Number(ledgerData?.active_bonus_percent || 0) > 0 && (
+                <div className="px-4 py-2.5 rounded-xl bg-[#e1f4df] border border-[#b1dbb8] text-[#0f3e17] font-semibold">
+                  Active Bonus: {ledgerData.active_bonus_percent}% Commission Reduction Applied to Next Consultation
+                </div>
+              )}
+              {Number(ledgerData?.penalties_deducted_ngn || 0) > 0 && (
+                <div className="px-4 py-2.5 rounded-xl bg-[#ffede8] border border-[#ff643b]/40 text-[#c93b18] font-semibold">
+                  No-Attendance Penalties Deducted: -₦
+                  {formatNgn(Number(ledgerData.penalties_deducted_ngn))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-6">
@@ -124,12 +142,25 @@ export default function DoctorLedgerPage() {
                       </div>
                     </td>
                     <td className="p-3.5">
-                      <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#ebf0f8] text-[#4865ff]">
+                      <span
+                        className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
+                          item.payout_cycle_status === 'PENALTY_DEDUCTED'
+                            ? 'bg-[#ffede8] text-[#c93b18]'
+                            : 'bg-[#ebf0f8] text-[#4865ff]'
+                        }`}
+                      >
                         {item.payout_cycle_status}
                       </span>
                     </td>
-                    <td className="p-3.5 text-right font-mono font-bold text-[#080331]">
-                      ₦{formatNgn(Number(item.doctor_accrued_fee || 0))}
+                    <td
+                      className={`p-3.5 text-right font-mono font-bold ${
+                        Number(item.doctor_accrued_fee || 0) < 0
+                          ? 'text-[#c93b18]'
+                          : 'text-[#080331]'
+                      }`}
+                    >
+                      {Number(item.doctor_accrued_fee || 0) < 0 ? '-' : ''}₦
+                      {formatNgn(Math.abs(Number(item.doctor_accrued_fee || 0)))}
                     </td>
                   </tr>
                 ))}

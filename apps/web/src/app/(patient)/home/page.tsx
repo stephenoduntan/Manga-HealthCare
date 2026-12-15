@@ -163,10 +163,10 @@ export default function PatientHomePage() {
                 <span className="text-[10px] font-semibold uppercase tracking-wider bg-white text-[#4865ff] px-2.5 py-0.5 rounded-full">
                   Upcoming Consultation ({nextUpcoming.status})
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
+                {/* <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full">
                   <Bell className="w-3 h-3 text-[#31ce01]" />
                   {reminders.length > 0 ? `${reminders.length} Reminder Active` : 'Notifications Ready'}
-                </span>
+                </span> */}
               </div>
               <h2 className="font-serif text-xl text-[#080331] font-normal">
                 {nextUpcoming.doctor
@@ -295,7 +295,7 @@ export default function PatientHomePage() {
               className="w-full bg-[#f8f3eb] hover:bg-[#e1f4df]/60 text-[#080331] border border-[#080331]/20 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider transition flex items-center justify-center gap-2"
             >
               <Calendar className="w-4 h-4 text-[#0f3e17]" />
-              <span>Book Session</span>
+              <span>Book a Session</span>
             </Link>
             <p className="text-[11px] text-center text-[#747679]">
               Includes mandatory 8-point emergency safety screen before checkout.

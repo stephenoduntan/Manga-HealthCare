@@ -58,7 +58,7 @@ export default function PatientConsultationsPage() {
   const qc = useQueryClient();
 
   const [viewMode, setViewMode] = useState<'HUB' | 'BOOKING'>('HUB');
-  const [activeTab, setActiveTab] = useState<AppointmentTab>('UPCOMING');
+  const [activeTab, setActiveTab] = useState<AppointmentTab>('ALL');
   const [hubSearch, setHubSearch] = useState('');
   const [hubNotice, setHubNotice] = useState<{
     type: 'success' | 'error';
@@ -233,12 +233,20 @@ export default function PatientConsultationsPage() {
   const generalFollowupFee = pricingConfig?.general_followup_fee ?? 5000;
   const mentalFee = pricingConfig?.mental_health_consultation_fee ?? 15000;
   const mentalFollowupFee = pricingConfig?.mental_health_followup_fee ?? 7500;
+  const activeDiscountPercent = Number(patientProfileData?.active_discount_percent || 0);
 
-  const getFee = () => {
+  const getBaseFee = () => {
     if (isFollowUp) {
       return selectedSpecialtyMeta.isMentalHealth ? mentalFollowupFee : generalFollowupFee;
     }
     return selectedSpecialtyMeta.isMentalHealth ? mentalFee : generalFee;
+  };
+
+  const getFee = () => {
+    const base = getBaseFee();
+    return activeDiscountPercent > 0
+      ? Math.round(base * (1 - activeDiscountPercent / 100))
+      : base;
   };
 
   const formatNgn = (val: number) => val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -421,19 +429,28 @@ export default function PatientConsultationsPage() {
     (d: any) => d?.is_online || d?.doctor_profile?.is_online,
   ).length;
 
-  // Hub Categorization
+  // Hub Categorization (No Attendance belongs in Past)
   const upcomingList = useMemo(
     () =>
-      bookings.filter((b: any) => ['PENDING', 'IN_QUEUE', 'CONFIRMED'].includes(b.status)),
+      bookings.filter((b: any) =>
+        ['PENDING', 'IN_QUEUE', 'CONFIRMED'].includes(b.effective_status || b.status),
+      ),
     [bookings],
   );
   const pastList = useMemo(
-    () => bookings.filter((b: any) => b.status === 'COMPLETED'),
+    () =>
+      bookings.filter((b: any) => {
+        const eff = b.effective_status || b.status;
+        return eff === 'COMPLETED' || eff === 'NO_ATTENDANCE';
+      }),
     [bookings],
   );
   const cancelledList = useMemo(
     () =>
-      bookings.filter((b: any) => b.status === 'CANCELLED' || b.status === 'REDIRECTED'),
+      bookings.filter((b: any) => {
+        const eff = b.effective_status || b.status;
+        return eff === 'CANCELLED' || eff === 'REDIRECTED';
+      }),
     [bookings],
   );
 
@@ -552,7 +569,7 @@ export default function PatientConsultationsPage() {
       {viewMode === 'HUB' ? (
         <>
           {/* Hub Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
             <div>
               <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal">
                 Consultations &amp; Appointments
@@ -564,7 +581,7 @@ export default function PatientConsultationsPage() {
             <button
               type="button"
               onClick={startNewBookingFlow}
-              className="px-6 py-3 rounded-full bg-[#ff643b] text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-xs inline-flex items-center gap-2 self-start sm:self-auto"
+              className="px-6 py-3 rounded-full bg-[#ff643b] text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-xs inline-flex items-center gap-2 self-start sm:self-auto min-w-max"
             >
               <Plus className="w-4 h-4" />
               <span>Book Consultation</span>
@@ -619,10 +636,10 @@ export default function PatientConsultationsPage() {
             <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-neutral-200">
               {(
                 [
+                  { id: 'ALL', label: `All (${bookings.length})` },
                   { id: 'UPCOMING', label: `Upcoming (${upcomingList.length})` },
                   { id: 'PAST', label: `Past (${pastList.length})` },
                   { id: 'CANCELLED', label: `Cancelled (${cancelledList.length})` },
-                  { id: 'ALL', label: `All (${bookings.length})` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -674,10 +691,12 @@ export default function PatientConsultationsPage() {
           ) : (
             <div className="space-y-4">
               {visibleBookings.map((b: any) => {
+                const effStatus = b.effective_status || b.status;
+                const isNoAttendance = effStatus === 'NO_ATTENDANCE';
                 const isInstant = b.booking_type === 'INSTANT_QUEUE';
-                const isUpcoming = ['PENDING', 'IN_QUEUE', 'CONFIRMED'].includes(b.status);
-                const isCompleted = b.status === 'COMPLETED';
-                const isCancelled = b.status === 'CANCELLED' || b.status === 'REDIRECTED';
+                const isUpcoming = ['PENDING', 'IN_QUEUE', 'CONFIRMED'].includes(effStatus);
+                const isCompleted = effStatus === 'COMPLETED';
+                const isCancelled = effStatus === 'CANCELLED' || effStatus === 'REDIRECTED';
                 const startIso = b.slot?.start_time || b.scheduled_at;
                 const startMs = startIso ? new Date(startIso).getTime() : null;
                 const isTimeLocked = Boolean(
@@ -685,6 +704,7 @@ export default function PatientConsultationsPage() {
                 );
                 const isUnpaid = isUpcoming && b.payment_status === 'UNPAID';
                 const notes = b.consultation?.notes;
+                const noAttRes = b.no_attendance_resolution || notes?.no_attendance_resolution || null;
                 const rxCount = Array.isArray(b.consultation?.prescriptions)
                   ? b.consultation.prescriptions.length
                   : 0;
@@ -701,12 +721,14 @@ export default function PatientConsultationsPage() {
                             className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                               isCompleted
                                 ? 'bg-[#e1f4df] text-[#0f3e17]'
+                                : isNoAttendance
+                                ? 'bg-[#fff7ed] text-[#c2410c]'
                                 : isCancelled
                                 ? 'bg-[#ffede8] text-[#c93b18]'
                                 : 'bg-[#ebf0f8] text-[#4865ff]'
                             }`}
                           >
-                            {b.status}
+                            {isNoAttendance ? 'NO ATTENDANCE' : effStatus}
                           </span>
                           <span className="font-mono text-[11px] bg-[#f8f3eb] px-2 py-0.5 rounded text-[#080331]">
                             #{String(b.id).slice(0, 8).toUpperCase()}
@@ -757,6 +779,20 @@ export default function PatientConsultationsPage() {
                         {notes?.assessment && (
                           <p className="text-xs text-[#222326] bg-[#f8f3eb]/60 px-3 py-2 rounded-lg border border-[#efeeeb] mt-2">
                             <strong>Clinical Summary:</strong> {notes.assessment}
+                          </p>
+                        )}
+                        {isNoAttendance && noAttRes && (
+                          <p className="text-xs text-[#7c2d12] bg-[#fff7ed] px-3 py-2 rounded-lg border border-[#fdba74] mt-2">
+                            <strong>No Attendance (+1h Grace Expired):</strong>{' '}
+                            {Number(noAttRes.refund_amount_ngn || 0) > 0
+                              ? `Refund ₦${Number(noAttRes.refund_amount_ngn).toLocaleString()}`
+                              : 'Closed'}
+                            {Number(noAttRes.patient_penalty_ngn || 0) > 0
+                              ? ` • 5% Penalty ₦${Number(noAttRes.patient_penalty_ngn).toLocaleString()}`
+                              : ''}
+                            {Number(noAttRes.patient_discount_percent_awarded || 0) > 0
+                              ? ' • +5% Next Consultation Discount Credited'
+                              : ''}
                           </p>
                         )}
                       </div>
@@ -838,6 +874,20 @@ export default function PatientConsultationsPage() {
                             </button>
                           )
                         )}
+                        {isNoAttendance && noAttRes && (
+                          <p className="text-xs text-[#7c2d12] bg-[#fff7ed] px-3 py-2 rounded-lg border border-[#fdba74] mt-2">
+                            <strong>No Attendance (+1h Grace Expired):</strong>{' '}
+                            {Number(noAttRes.refund_amount_ngn || 0) > 0
+                              ? `Refund ₦${Number(noAttRes.refund_amount_ngn).toLocaleString()}`
+                              : 'Closed'}
+                            {Number(noAttRes.patient_penalty_ngn || 0) > 0
+                              ? ` • 5% Penalty ₦${Number(noAttRes.patient_penalty_ngn).toLocaleString()}`
+                              : ''}
+                            {Number(noAttRes.patient_discount_percent_awarded || 0) > 0
+                              ? ' • +5% Next Consultation Discount Credited'
+                              : ''}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -879,7 +929,7 @@ export default function PatientConsultationsPage() {
                   ? 'Emergency Red-Flag Triage'
                   : step === 2
                   ? 'Choose Specialty & Consultation Mode'
-                  : 'Secure Consultation Checkout'}
+                  : 'Consultation Checkout'}
               </h1>
             </div>
 
@@ -1055,7 +1105,7 @@ export default function PatientConsultationsPage() {
               </div>
 
               {!selectedSpecialtyMeta.isMentalHealth && (
-                <div className="flex items-center gap-4 bg-white p-2 rounded-lg border border-neutral-200">
+                <div className="flex items-center gap-4 bg-white p-2 rounded-2xl border border-neutral-200">
                   <button
                     type="button"
                     onClick={() => setConsultationMode('INSTANT')}
@@ -1161,18 +1211,30 @@ export default function PatientConsultationsPage() {
             <div className="bg-white rounded-xl p-6 sm:p-10 border border-[#efeeeb] space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-neutral-100 gap-4">
                 <div>
-                  <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full">
+                  {/* <span className="eyebrow-label text-[#4865ff] bg-[#ebf0f8] px-3 py-1 rounded-full">
                     Step 3: Secure Settlement • {specialty}
-                  </span>
-                  <h2 className="font-serif text-3xl text-[#080331] font-normal mt-2">
-                    Paystack Checkout
+                  </span> */}
+                  <h2 className="font-serif text-xl text-[#080331] font-normal mt-2">
+                    Complete Your Consultation Booking
                   </h2>
                 </div>
                 <div className="text-right">
                   <span className="text-xs text-[#747679] block">Total Amount Due</span>
-                  <span className="text-3xl font-serif text-[#080331]">
-                    ₦{formatNgn(getFee())}
-                  </span>
+                  <div className="flex items-baseline justify-end gap-2">
+                    {activeDiscountPercent > 0 && (
+                      <span className="text-sm font-mono text-[#747679] line-through">
+                        ₦{formatNgn(getBaseFee())}
+                      </span>
+                    )}
+                    <span className="text-3xl font-serif text-[#080331]">
+                      ₦{formatNgn(getFee())}
+                    </span>
+                  </div>
+                  {activeDiscountPercent > 0 && (
+                    <span className="text-[11px] font-semibold text-[#0f3e17] bg-[#e1f4df] px-2.5 py-0.5 rounded-full inline-block mt-1">
+                      5% No-Attendance Credit Applied
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -1272,13 +1334,13 @@ export default function PatientConsultationsPage() {
                     type="button"
                     disabled={isProcessingPayment || !hasConsented}
                     onClick={handlePay}
-                    className="bg-[#0a3922] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                    className="bg-[#ff643b] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-2"
                   >
                     <span>
                       {!hasConsented
                         ? 'Accept Consent Above to Pay'
                         : isProcessingPayment
-                        ? 'Opening Paystack...'
+                        ? 'Please wait...'
                         : `Pay ₦${formatNgn(getFee())} Now`}
                     </span>
                     <ArrowRight className="w-4 h-4" />

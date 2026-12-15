@@ -35,9 +35,43 @@ export class PaymentsService {
     @Optional() private notifications?: NotificationsService,
   ) {}
 
+  async getActivePatientDiscountPercent(patientId?: string | null): Promise<number> {
+    if (!patientId || !this.prisma.isConnected) return 0;
+    try {
+      const [earnedCount, redeemedCount] = await Promise.all([
+        this.prisma.auditLog.count({
+          where: { user_id: patientId, action: 'PATIENT_NEXT_CONSULTATION_DISCOUNT_EARNED' },
+        }),
+        this.prisma.auditLog.count({
+          where: { user_id: patientId, action: 'PATIENT_NEXT_CONSULTATION_DISCOUNT_REDEEMED' },
+        }),
+      ]);
+      return earnedCount > redeemedCount ? 5 : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  async getActiveDoctorBonusPercent(doctorId?: string | null): Promise<number> {
+    if (!doctorId || !this.prisma.isConnected) return 0;
+    try {
+      const [earnedCount, redeemedCount] = await Promise.all([
+        this.prisma.auditLog.count({
+          where: { user_id: doctorId, action: 'DOCTOR_NEXT_CONSULTATION_BONUS_EARNED' },
+        }),
+        this.prisma.auditLog.count({
+          where: { user_id: doctorId, action: 'DOCTOR_NEXT_CONSULTATION_BONUS_REDEEMED' },
+        }),
+      ]);
+      return earnedCount > redeemedCount ? 2 : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   /**
    * Calculates consultation fee (Standard vs. 14-day Follow-up) and commission split
-   * strictly using Admin-configured platform pricing when DB is connected.
+   * strictly using Admin-configured platform pricing + active patient discount / doctor bonus credits.
    */
   async calculateFeeAndSplit(bookingId: string) {
     let booking: any = null;
@@ -133,7 +167,7 @@ export class PaymentsService {
       specialtyText.includes('therapy') ||
       specialtyText.includes('mental');
 
-    const totalAmount = isFollowup
+    const baseFee = isFollowup
       ? isMentalHealth
         ? pricingConfig.mental_health_followup_fee
         : pricingConfig.general_followup_fee
@@ -141,19 +175,41 @@ export class PaymentsService {
       ? pricingConfig.mental_health_consultation_fee
       : pricingConfig.general_consultation_fee;
 
-    const commissionRate = pricingConfig.platform_commission_percent / 100;
-    const platformCommission = Math.round(totalAmount * commissionRate * 100) / 100;
-    const doctorAccruedFee = Math.round((totalAmount - platformCommission) * 100) / 100;
+    const [patientDiscountPercent, doctorBonusPercent] = await Promise.all([
+      this.getActivePatientDiscountPercent(booking?.patient_id),
+      this.getActiveDoctorBonusPercent(booking?.doctor_id),
+    ]);
+
+    const totalAmount =
+      patientDiscountPercent > 0
+        ? Math.round(baseFee * (1 - patientDiscountPercent / 100) * 100) / 100
+        : baseFee;
+
+    const effectiveCommissionPercent = Math.max(
+      0,
+      pricingConfig.platform_commission_percent - doctorBonusPercent,
+    );
+    const commissionRate = effectiveCommissionPercent / 100;
+    const platformCommissionRaw = Math.round(baseFee * commissionRate * 100) / 100;
+    const doctorAccruedFee = Math.round((baseFee - platformCommissionRaw) * 100) / 100;
+    const platformCommission = Math.max(
+      0,
+      Math.round((totalAmount - doctorAccruedFee) * 100) / 100,
+    );
 
     return {
       booking_id: bookingId,
+      patient_id: booking?.patient_id || null,
       doctor_id: booking?.doctor_id || null,
       patient_email: booking?.patient?.email || null,
       is_followup: isFollowup,
+      base_fee: baseFee,
+      patient_discount_percent: patientDiscountPercent,
+      doctor_bonus_percent: doctorBonusPercent,
       total_amount: totalAmount,
       platform_commission: platformCommission,
       doctor_accrued_fee: doctorAccruedFee,
-      platform_commission_percent: pricingConfig.platform_commission_percent,
+      platform_commission_percent: effectiveCommissionPercent,
     };
   }
 
@@ -342,6 +398,45 @@ export class PaymentsService {
             include: { patient: true },
           });
 
+          // Redeem any active next-consultation credits applied to this payment
+          const baseSplit = await this.calculateFeeAndSplit(payment.booking_id).catch(() => null);
+          if (
+            updatedBooking.patient_id &&
+            baseSplit?.patient_discount_percent &&
+            Number(payment.amount) < Number(baseSplit.base_fee)
+          ) {
+            await this.prisma.auditLog
+              .create({
+                data: {
+                  user_id: updatedBooking.patient_id,
+                  action: 'PATIENT_NEXT_CONSULTATION_DISCOUNT_REDEEMED',
+                  target_record: JSON.stringify({
+                    booking_id: updatedBooking.id,
+                    discount_percent: 5,
+                  }),
+                },
+              })
+              .catch(() => undefined);
+          }
+          if (
+            payment.doctor_id &&
+            baseSplit?.doctor_bonus_percent &&
+            baseSplit.doctor_bonus_percent > 0
+          ) {
+            await this.prisma.auditLog
+              .create({
+                data: {
+                  user_id: payment.doctor_id,
+                  action: 'DOCTOR_NEXT_CONSULTATION_BONUS_REDEEMED',
+                  target_record: JSON.stringify({
+                    booking_id: updatedBooking.id,
+                    bonus_percent: 2,
+                  }),
+                },
+              })
+              .catch(() => undefined);
+          }
+
           await this.notifications?.notifyBookingConfirmed({
             phone: updatedBooking.patient?.phone,
             email: updatedBooking.patient?.email,
@@ -415,33 +510,91 @@ export class PaymentsService {
     }
   }
 
+  async applyDoctorBonusOnInstantClaim(bookingId: string, doctorId: string) {
+    if (!this.prisma.isConnected || !bookingId || !doctorId) return;
+    try {
+      const [bonusPercent, paidPayment] = await Promise.all([
+        this.getActiveDoctorBonusPercent(doctorId),
+        this.prisma.payment.findFirst({
+          where: { booking_id: bookingId, status: PaymentRecordStatus.SUCCESS },
+        }),
+      ]);
+      if (!paidPayment) return;
+
+      const grossAmount = Number(paidPayment.amount || 0);
+      const currentComm = Number(paidPayment.platform_commission || 0);
+      if (bonusPercent > 0 && grossAmount > 0) {
+        const currentCommRate = (currentComm / grossAmount) * 100;
+        const nextCommRate = Math.max(0, currentCommRate - bonusPercent);
+        const nextCommission = Math.round(grossAmount * (nextCommRate / 100) * 100) / 100;
+        const nextAccrued = Math.round((grossAmount - nextCommission) * 100) / 100;
+
+        await this.prisma.payment.update({
+          where: { id: paidPayment.id },
+          data: {
+            doctor_id: doctorId,
+            platform_commission: nextCommission,
+            doctor_accrued_fee: nextAccrued,
+          },
+        });
+        await this.prisma.auditLog.create({
+          data: {
+            user_id: doctorId,
+            action: 'DOCTOR_NEXT_CONSULTATION_BONUS_REDEEMED',
+            target_record: JSON.stringify({ booking_id: bookingId, bonus_percent: bonusPercent }),
+          },
+        });
+      } else if (!paidPayment.doctor_id) {
+        await this.prisma.payment.update({
+          where: { id: paidPayment.id },
+          data: { doctor_id: doctorId },
+        });
+      }
+    } catch (err: any) {
+      this.logger.warn(`Instant claim doctor bonus hook error: ${err?.message}`);
+    }
+  }
+
   /**
-   * Biweekly Doctor Ledger: Calculates accrued earnings and settlement countdown
+   * Biweekly Doctor Ledger: Calculates accrued earnings, penalties deducted, bonus credits, and settlement countdown
    */
   async getDoctorLedger(doctorId: string) {
     let payments: any[] = [];
+    let penaltyLogs: any[] = [];
+    let activeBonusPercent = 0;
 
     if (this.prisma.isConnected) {
       try {
-        payments = await this.prisma.payment.findMany({
-          where: {
-            doctor_id: doctorId,
-            status: PaymentRecordStatus.SUCCESS,
-          },
-          include: {
-            booking: {
-              include: { patient: true },
+        [payments, penaltyLogs, activeBonusPercent] = await Promise.all([
+          this.prisma.payment.findMany({
+            where: {
+              doctor_id: doctorId,
+              status: PaymentRecordStatus.SUCCESS,
             },
-          },
-          orderBy: { created_at: 'desc' },
-        });
+            include: {
+              booking: {
+                include: { patient: true },
+              },
+            },
+            orderBy: { created_at: 'desc' },
+          }),
+          this.prisma.auditLog
+            .findMany({
+              where: {
+                user_id: doctorId,
+                action: 'DOCTOR_NO_SHOW_PENALTY',
+              },
+              orderBy: { timestamp: 'desc' },
+            })
+            .catch(() => []),
+          this.getActiveDoctorBonusPercent(doctorId),
+        ]);
       } catch (err: any) {
         this.logger.warn(`Prisma doctor ledger query error: ${err?.message}`);
       }
     }
 
     if (payments.length === 0) {
-      // Check memory store
       for (const p of this.memoryPayments.values()) {
         if (p.doctor_id === doctorId && p.status === PaymentRecordStatus.SUCCESS) {
           payments.push(p);
@@ -449,7 +602,6 @@ export class PaymentsService {
       }
     }
 
-    // Compute accrued vs paid amounts
     let totalAccruedNaira = 0;
     let totalPaidNaira = 0;
 
@@ -462,7 +614,28 @@ export class PaymentsService {
       }
     }
 
-    // Calculate Biweekly Settlement Countdown (1st and 15th of each month)
+    const parsedPenalties = penaltyLogs
+      .map((log) => {
+        try {
+          const parsed = JSON.parse(log.target_record);
+          return {
+            id: log.id,
+            booking_id: parsed.booking_id || '',
+            provider_reference: 'PENALTY-NO-ATTENDANCE',
+            doctor_accrued_fee: -Math.abs(Number(parsed.penalty_ngn || 0)),
+            penalty_ngn: Math.abs(Number(parsed.penalty_ngn || 0)),
+            payout_cycle_status: 'PENALTY_DEDUCTED',
+            created_at: log.timestamp,
+          };
+        } catch {
+          return null;
+        }
+      })
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+    const totalPenaltiesNaira = parsedPenalties.reduce((sum, p) => sum + p.penalty_ngn, 0);
+    const netAccruedNaira = Math.round((totalAccruedNaira - totalPenaltiesNaira) * 100) / 100;
+
     const now = new Date();
     const currentYear = now.getFullYear();
     const currentMonth = now.getMonth();
@@ -477,14 +650,35 @@ export class PaymentsService {
 
     const diffMs = nextSettlementDate.getTime() - now.getTime();
     const daysUntilSettlement = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
-    const hoursUntilSettlement = Math.max(0, Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)));
+    const hoursUntilSettlement = Math.max(
+      0,
+      Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+    );
+
+    const paymentEntries = payments.map((p) => ({
+      id: p.id,
+      booking_id: p.booking_id,
+      provider_reference: p.provider_reference,
+      doctor_accrued_fee: Number(p.doctor_accrued_fee),
+      payout_cycle_status: p.payout_cycle_status,
+      created_at: p.created_at,
+    }));
 
     return {
       doctor_id: doctorId,
       payout_cycle: 'BIWEEKLY (1st and 15th of every month)',
+      completed_consultations: payments.length,
+      total_accrued_ngn: netAccruedNaira,
+      gross_accrued_ngn: Math.round(totalAccruedNaira * 100) / 100,
+      penalties_deducted_ngn: Math.round(totalPenaltiesNaira * 100) / 100,
+      active_bonus_percent: activeBonusPercent,
+      entries: [...paymentEntries, ...parsedPenalties].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      ),
       summary: {
-        total_accrued_naira: Math.round(totalAccruedNaira * 100) / 100,
+        total_accrued_naira: netAccruedNaira,
         total_paid_out_naira: Math.round(totalPaidNaira * 100) / 100,
+        penalties_deducted_naira: Math.round(totalPenaltiesNaira * 100) / 100,
         completed_paid_consultations: payments.length,
       },
       settlement_schedule: {

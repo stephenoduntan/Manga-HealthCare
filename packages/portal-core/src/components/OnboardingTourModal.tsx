@@ -122,7 +122,7 @@ export function OnboardingTourModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-[32px] max-w-lg w-full p-6 sm:p-8 border border-[#efeeeb] shadow-2xl space-y-6 relative">
+      <div className="bg-white rounded-xl max-w-lg w-full p-6 sm:p-8 border border-[#efeeeb] shadow-2xl space-y-6 relative">
         <button
           type="button"
           onClick={finishTour}
@@ -133,10 +133,10 @@ export function OnboardingTourModal({
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bg-[#e1f4df] text-[#0f3e17] px-3 py-1 rounded-full border border-[#b1dbb8]">
+          {/* <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bg-[#e1f4df] text-[#0f3e17] px-3 py-1 rounded-full border border-[#b1dbb8]">
             <Sparkles className="w-3.5 h-3.5 text-[#31ce01]" />
             <span>Onboarding Tour ({stepIdx + 1}/{steps.length})</span>
-          </span>
+          </span> */}
 
           {publicId && (
             <span className="font-mono text-[11px] font-bold bg-[#f8f3eb] text-[#080331] px-2.5 py-1 rounded-full border border-neutral-200">

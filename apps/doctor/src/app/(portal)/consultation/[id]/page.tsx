@@ -54,13 +54,32 @@ export default function DoctorConsultationWorkspace() {
 
   const scheduledStartIso = consultation?.booking?.slot?.start_time || null;
   const scheduledStartMs = scheduledStartIso ? new Date(scheduledStartIso).getTime() : null;
+  const scheduledEndMs = consultation?.booking?.slot?.end_time
+    ? new Date(consultation.booking.slot.end_time).getTime()
+    : scheduledStartMs
+    ? scheduledStartMs +
+      (consultation?.booking?.booking_type === 'THERAPY_MANDATORY_SLOT' ? 45 : 30) * 60_000
+    : null;
+  const graceDeadlineMs = scheduledEndMs ? scheduledEndMs + 60 * 60_000 : null;
   const isScheduledBooking =
     Boolean(consultation?.booking?.booking_type) &&
     consultation.booking.booking_type !== 'INSTANT_QUEUE';
   const isTimeLocked = Boolean(
     isScheduledBooking && scheduledStartMs && Number.isFinite(scheduledStartMs) && nowMs < scheduledStartMs,
   );
-  const isCancelledBooking = consultation?.booking?.status === 'CANCELLED';
+  const attState = consultation?.notes?._attendance || {};
+  const isGraceExpired = Boolean(
+    isScheduledBooking &&
+      graceDeadlineMs &&
+      Number.isFinite(graceDeadlineMs) &&
+      nowMs > graceDeadlineMs &&
+      consultation?.booking?.status !== 'COMPLETED' &&
+      (!attState?.patient_joined_at || !attState?.doctor_joined_at),
+  );
+  const isNoAttendanceBooking =
+    consultation?.notes?.attendance_outcome === 'NO_ATTENDANCE' || isGraceExpired;
+  const isCancelledBooking =
+    consultation?.booking?.status === 'CANCELLED' || isNoAttendanceBooking;
 
   const { messages: chatMessages, sendMessage } = useConsultationRealtime(
     !isTimeLocked && !isCancelledBooking && !roomLockMessage
@@ -93,6 +112,22 @@ export default function DoctorConsultationWorkspace() {
       }
     });
   }, [consultation?.booking_id, consultation?.booking?.id, consultation?.mode, isTimeLocked, isCancelledBooking]);
+
+  // 30-second attendance heartbeat & leave ping
+  useEffect(() => {
+    const activeId = consultation?.id || encounterId;
+    if (!activeId || loadingConsult || !consultation || isTimeLocked || isCancelledBooking || roomLockMessage) {
+      return;
+    }
+    const interval = setInterval(() => {
+      void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(activeId)}/heartbeat`, {
+        method: 'POST',
+      });
+    }, 30_000);
+    return () => {
+      clearInterval(interval);
+    };
+  }, [consultation?.id, encounterId, loadingConsult, consultation, isTimeLocked, isCancelledBooking, roomLockMessage]);
 
   const { data: patientContext, isLoading: loadingContext } = useQuery({
     queryKey: ['consultation', encounterId, 'patient-context'],
@@ -264,6 +299,12 @@ export default function DoctorConsultationWorkspace() {
   const handleConcludeCall = async () => {
     setIsSavingAction(true);
     setActionBanner(null);
+    const activeId = consultation?.id || encounterId;
+    if (activeId) {
+      await authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(activeId)}/leave`, {
+        method: 'POST',
+      });
+    }
     const res = await authorizedApiFetch(
       `/api/v1/consultations/${encodeURIComponent(encounterId)}/end`,
       { method: 'POST' },
@@ -273,7 +314,7 @@ export default function DoctorConsultationWorkspace() {
       setActionBanner({ type: 'error', message: res.errorMessage || 'Failed to finalize encounter.' });
       return;
     }
-    router.push('/dashboard');
+    router.push('/consultations');
   };
 
   if (loadingConsult || loadingContext) {

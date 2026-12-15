@@ -40,13 +40,32 @@ export default function PatientConsultationRoomPage() {
 
   const scheduledStartIso = consultation?.booking?.slot?.start_time || null;
   const scheduledStartMs = scheduledStartIso ? new Date(scheduledStartIso).getTime() : null;
+  const scheduledEndMs = consultation?.booking?.slot?.end_time
+    ? new Date(consultation.booking.slot.end_time).getTime()
+    : scheduledStartMs
+    ? scheduledStartMs +
+      (consultation?.booking?.booking_type === 'THERAPY_MANDATORY_SLOT' ? 45 : 30) * 60_000
+    : null;
+  const graceDeadlineMs = scheduledEndMs ? scheduledEndMs + 60 * 60_000 : null;
   const isScheduledBooking =
     Boolean(consultation?.booking?.booking_type) &&
     consultation.booking.booking_type !== 'INSTANT_QUEUE';
   const isTimeLocked = Boolean(
     isScheduledBooking && scheduledStartMs && Number.isFinite(scheduledStartMs) && nowMs < scheduledStartMs,
   );
-  const isCancelledBooking = consultation?.booking?.status === 'CANCELLED';
+  const attState = consultation?.notes?._attendance || {};
+  const isGraceExpired = Boolean(
+    isScheduledBooking &&
+      graceDeadlineMs &&
+      Number.isFinite(graceDeadlineMs) &&
+      nowMs > graceDeadlineMs &&
+      consultation?.booking?.status !== 'COMPLETED' &&
+      (!attState?.patient_joined_at || !attState?.doctor_joined_at),
+  );
+  const isNoAttendanceBooking =
+    consultation?.notes?.attendance_outcome === 'NO_ATTENDANCE' || isGraceExpired;
+  const isCancelledBooking =
+    consultation?.booking?.status === 'CANCELLED' || isNoAttendanceBooking;
 
   const { messages: chatMessages, sendMessage } = useConsultationRealtime(
     !isTimeLocked && !isCancelledBooking && !roomLockMessage
@@ -93,6 +112,22 @@ export default function PatientConsultationRoomPage() {
       void refetch();
     });
   }, [encounterId, isLoading, consultation?.id, consultation?.booking_id, isTimeLocked, isCancelledBooking, refetch]);
+
+  // 30-second attendance heartbeat & leave ping
+  useEffect(() => {
+    const activeId = consultation?.id || encounterId;
+    if (!activeId || isLoading || !consultation || isTimeLocked || isCancelledBooking || roomLockMessage) {
+      return;
+    }
+    const interval = setInterval(() => {
+      void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(activeId)}/heartbeat`, {
+        method: 'POST',
+      });
+    }, 30_000);
+    return () => {
+      clearInterval(interval);
+    };
+  }, [consultation?.id, encounterId, isLoading, consultation, isTimeLocked, isCancelledBooking, roomLockMessage]);
 
   useEffect(() => {
     if (!isCallActive) return;
@@ -143,8 +178,14 @@ export default function PatientConsultationRoomPage() {
   };
 
   const handleLeaveRoom = () => {
+    const activeId = consultation?.id || encounterId;
+    if (activeId) {
+      void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(activeId)}/leave`, {
+        method: 'POST',
+      });
+    }
     setIsCallActive(false);
-    router.push('/records');
+    router.push('/book');
   };
 
   if (isLoading) {
@@ -165,12 +206,16 @@ export default function PatientConsultationRoomPage() {
           </div>
           <div className="space-y-2">
             <h1 className="font-serif text-3xl text-[#080331] font-normal">
-              {isCancelledBooking
+              {isNoAttendanceBooking
+                ? 'Consultation Closed: No Attendance'
+                : isCancelledBooking
                 ? 'Consultation Cancelled'
                 : 'Consultation Room Locked Until Scheduled Time'}
             </h1>
             <p className="text-sm text-[#747679] max-w-md mx-auto">
-              {isCancelledBooking
+              {isNoAttendanceBooking
+                ? 'The 1-hour grace window after the scheduled end time has elapsed. View the Past Consultations tab for automatic refund or discount details.'
+                : isCancelledBooking
                 ? 'This booking was cancelled and the consultation room is closed.'
                 : roomLockMessage ||
                   'Scheduled appointments cannot be entered before their booked date and time. Please return when your slot opens.'}

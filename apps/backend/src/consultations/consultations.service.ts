@@ -55,9 +55,14 @@ export class ConsultationsService {
     );
   }
 
-  private assertScheduledTimeReached(booking: any, requesterRole?: string) {
+  private assertScheduledTimeReached(booking: any, requesterRole?: string, existingNotes?: any) {
     if (!booking) return;
     if (booking.status === BookingStatus.CANCELLED) {
+      if (existingNotes?.attendance_outcome === 'NO_ATTENDANCE') {
+        throw new BadRequestException(
+          'This scheduled consultation has moved to Past (No Attendance) after the 1-hour grace period.',
+        );
+      }
       throw new BadRequestException('This consultation booking has been cancelled.');
     }
     if (
@@ -71,7 +76,68 @@ export class ConsultationsService {
           `Scheduled consultation room is locked until ${new Date(startMs).toISOString()}.`,
         );
       }
+      const durationMins = booking.booking_type === BookingType.THERAPY_MANDATORY_SLOT ? 45 : 30;
+      const endMs = booking.slot.end_time
+        ? new Date(booking.slot.end_time).getTime()
+        : startMs + durationMins * 60_000;
+      const graceDeadlineMs = endMs + 60 * 60_000;
+      if (
+        Number.isFinite(graceDeadlineMs) &&
+        Date.now() > graceDeadlineMs &&
+        booking.status !== BookingStatus.COMPLETED
+      ) {
+        const att = existingNotes?._attendance || {};
+        if (!att.patient_joined_at || !att.doctor_joined_at) {
+          throw new BadRequestException(
+            'The 1-hour grace window after your allotted consultation time has elapsed. This consultation is now closed as Past (No Attendance).',
+          );
+        }
+      }
     }
+  }
+
+  private mergeAttendanceState(
+    existingNotes: any,
+    role: string | undefined,
+    isLeaving = false,
+  ) {
+    const notesObj =
+      existingNotes && typeof existingNotes === 'object' && !Array.isArray(existingNotes)
+        ? { ...existingNotes }
+        : {};
+    const prevAtt =
+      notesObj._attendance && typeof notesObj._attendance === 'object'
+        ? { ...notesObj._attendance }
+        : {};
+    const nowIso = new Date().toISOString();
+    const nowMs = Date.now();
+
+    if (role === Role.PATIENT) {
+      if (!prevAtt.patient_joined_at) prevAtt.patient_joined_at = nowIso;
+      if (prevAtt.patient_last_seen_at) {
+        const prevMs = new Date(prevAtt.patient_last_seen_at).getTime();
+        const deltaSec = Number.isFinite(prevMs)
+          ? Math.min(90, Math.max(0, Math.round((nowMs - prevMs) / 1000)))
+          : 0;
+        prevAtt.patient_active_seconds = Number(prevAtt.patient_active_seconds || 0) + deltaSec;
+      }
+      prevAtt.patient_last_seen_at = nowIso;
+      if (isLeaving) prevAtt.patient_left_at = nowIso;
+    } else if (role === Role.DOCTOR || role === Role.THERAPIST || role === Role.LOCUM) {
+      if (!prevAtt.doctor_joined_at) prevAtt.doctor_joined_at = nowIso;
+      if (prevAtt.doctor_last_seen_at) {
+        const prevMs = new Date(prevAtt.doctor_last_seen_at).getTime();
+        const deltaSec = Number.isFinite(prevMs)
+          ? Math.min(90, Math.max(0, Math.round((nowMs - prevMs) / 1000)))
+          : 0;
+        prevAtt.doctor_active_seconds = Number(prevAtt.doctor_active_seconds || 0) + deltaSec;
+      }
+      prevAtt.doctor_last_seen_at = nowIso;
+      if (isLeaving) prevAtt.doctor_left_at = nowIso;
+    }
+
+    notesObj._attendance = prevAtt;
+    return notesObj;
   }
 
   private async assertConsultationAccess(
@@ -140,10 +206,6 @@ export class ConsultationsService {
           throw new ForbiddenException('You are not a participant of this booking.');
         }
 
-        if (bookingRecord) {
-          this.assertScheduledTimeReached(bookingRecord, currentUserRole);
-        }
-
         consultation = await this.prisma.consultation.findUnique({
           where: { booking_id: bookingId },
           include: {
@@ -153,6 +215,16 @@ export class ConsultationsService {
           },
         });
 
+        if (bookingRecord) {
+          this.assertScheduledTimeReached(bookingRecord, currentUserRole, consultation?.notes);
+        }
+
+        const updatedNotesWithJoin = this.mergeAttendanceState(
+          consultation?.notes,
+          currentUserRole,
+          false,
+        );
+
         if (!consultation) {
           consultation = await this.prisma.consultation.create({
             data: {
@@ -160,6 +232,7 @@ export class ConsultationsService {
               booking_id: bookingId,
               start_time: new Date(),
               mode: mode,
+              notes: updatedNotesWithJoin,
             },
             include: {
               booking: {
@@ -167,10 +240,13 @@ export class ConsultationsService {
               },
             },
           });
-        } else if (!consultation.start_time) {
+        } else {
           consultation = await this.prisma.consultation.update({
             where: { id: consultation.id },
-            data: { start_time: new Date(), mode: mode },
+            data: {
+              ...(consultation.start_time ? {} : { start_time: new Date(), mode: mode }),
+              notes: updatedNotesWithJoin,
+            },
             include: {
               booking: {
                 include: { patient: true, doctor: true, slot: true },
@@ -194,7 +270,7 @@ export class ConsultationsService {
           start_time: new Date(),
           end_time: null,
           mode: mode,
-          notes: null,
+          notes: this.mergeAttendanceState(null, currentUserRole, false),
           uploaded_images: [],
           referral_note: null,
           lab_requests: null,
@@ -202,8 +278,19 @@ export class ConsultationsService {
         };
         this.memoryConsultations.set(bookingId, consultation);
         this.memoryConsultations.set(consultation.id, consultation);
-      } else if (consultation.booking) {
-        this.assertScheduledTimeReached(consultation.booking, currentUserRole);
+      } else {
+        if (consultation.booking) {
+          this.assertScheduledTimeReached(
+            consultation.booking,
+            currentUserRole,
+            consultation.notes,
+          );
+        }
+        consultation.notes = this.mergeAttendanceState(
+          consultation.notes,
+          currentUserRole,
+          false,
+        );
       }
     }
 
@@ -332,10 +419,18 @@ export class ConsultationsService {
 
     if (this.prisma.isConnected) {
       try {
+        const existing = await this.prisma.consultation.findUnique({
+          where: { id: consultationId },
+          select: { notes: true },
+        });
+        const mergedNotes = {
+          ...(existing?.notes && typeof existing.notes === 'object' ? (existing.notes as any) : {}),
+          ...(dto.notes as any),
+        };
         consultation = await this.prisma.consultation.update({
           where: { id: consultationId },
           data: {
-            notes: dto.notes as any,
+            notes: mergedNotes,
             referral_note: dto.referral_note,
             lab_requests: (dto.lab_requests as any) || undefined,
           },
@@ -348,7 +443,7 @@ export class ConsultationsService {
     if (!consultation) {
       const mem = this.memoryConsultations.get(consultationId);
       if (mem) {
-        mem.notes = dto.notes;
+        mem.notes = { ...(mem.notes || {}), ...dto.notes };
         mem.referral_note = dto.referral_note;
         mem.lab_requests = dto.lab_requests;
         consultation = mem;
@@ -957,6 +1052,50 @@ export class ConsultationsService {
       throw new NotFoundException('Requested document was not found');
     }
     return buf;
+  }
+
+  async recordAttendanceHeartbeat(
+    idOrBookingId: string,
+    requester: { id: string; role?: string },
+    isLeaving = false,
+  ) {
+    if (!idOrBookingId) return { ok: false };
+
+    if (this.prisma.isConnected) {
+      const c = await this.prisma.consultation
+        .findFirst({
+          where: this.isUuid(idOrBookingId)
+            ? { OR: [{ id: idOrBookingId }, { booking_id: idOrBookingId }] }
+            : { id: idOrBookingId },
+          include: { booking: { select: { patient_id: true, doctor_id: true } } },
+        })
+        .catch(() => null);
+
+      if (!c) return { ok: false };
+      if (
+        requester.role !== Role.ADMIN &&
+        c.booking &&
+        c.booking.patient_id !== requester.id &&
+        c.booking.doctor_id !== requester.id
+      ) {
+        throw new ForbiddenException('Not authorized to update consultation presence.');
+      }
+
+      const nextNotes = this.mergeAttendanceState(c.notes, requester.role, isLeaving);
+      await this.prisma.consultation
+        .update({
+          where: { id: c.id },
+          data: { notes: nextNotes },
+        })
+        .catch(() => undefined);
+
+      return { ok: true, attendance: nextNotes._attendance };
+    }
+
+    const mem = this.memoryConsultations.get(idOrBookingId);
+    if (!mem) return { ok: false };
+    mem.notes = this.mergeAttendanceState(mem.notes, requester.role, isLeaving);
+    return { ok: true, attendance: mem.notes._attendance };
   }
 
   async getPrescriptionRecord(prescriptionId: string) {
