@@ -1,5 +1,15 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata: Metadata = buildMarketingMetadata({
+  surface: 'partner',
+  path: '/features',
+  title: 'Partner Portal Features — Digital E-Rx, Lab Upload & Scoped Lookup',
+  description:
+    'Explore rapid counter Patient ID verification, prescriber MDCN verification, PDF lab & radiology report uploads, and NDPR access logs for Nigerian partner facilities.',
+});
 
 export default function PartnerFeaturesPage() {
   return (

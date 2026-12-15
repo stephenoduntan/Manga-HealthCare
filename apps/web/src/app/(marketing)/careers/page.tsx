@@ -3,6 +3,15 @@ import Link from 'next/link';
 import { Code2, Stethoscope, ArrowRight } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata = buildMarketingMetadata({
+  surface: 'marketing',
+  path: '/careers',
+  title: 'Careers — Manga Healthcare Engineering & Clinical Operations',
+  description:
+    'Build clinical telemedicine infrastructure and governance systems for modern African healthcare.',
+});
 
 export default function MarketingCareersPage() {
   return (

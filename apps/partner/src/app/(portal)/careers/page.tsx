@@ -1,5 +1,15 @@
 import React from 'react';
+import type { Metadata } from 'next';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+
+export const metadata: Metadata = buildMarketingMetadata({
+  surface: 'partner',
+  path: '/careers',
+  title: 'Partner Operations & Healthcare Network Roles',
+  description:
+    'Explore clinical pharmacy partnerships, laboratory integration, and health network operations careers at Manga Healthcare Nigeria.',
+});
 
 export default function PartnerCareersPage() {
   return (

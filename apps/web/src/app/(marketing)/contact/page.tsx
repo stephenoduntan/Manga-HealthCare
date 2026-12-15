@@ -2,6 +2,15 @@ import React from 'react';
 import { AlertTriangle, PhoneCall, Users, Stethoscope, Building2, Scale } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata = buildMarketingMetadata({
+  surface: 'marketing',
+  path: '/contact',
+  title: 'Contact & Departmental Routing — Manga Healthcare',
+  description:
+    'Reach Manga Healthcare support for patients, doctor & locum onboarding, pharmacy & lab partnerships, and NDPA/NDPR compliance inquiries.',
+});
 
 export default function MarketingContactPage() {
   return (

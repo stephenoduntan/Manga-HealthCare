@@ -1,5 +1,14 @@
 import React from 'react';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata = buildMarketingMetadata({
+  surface: 'doctor',
+  path: '/contact',
+  title: 'Clinician Desk & Verification Support — Manga Healthcare',
+  description:
+    'Contact Manga Healthcare Operations for MDCN verification, Locum ID (LOC-XXXX) issuance, and biweekly payout reconciliation.',
+});
 
 export default function DoctorContactPage() {
   return (

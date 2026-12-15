@@ -13,6 +13,8 @@ const nextConfig = {
       { source: '/patient', destination: '/home', permanent: false },
       { source: '/patient/:path*', destination: '/:path*', permanent: false },
       { source: '/appointments', destination: '/book', permanent: false },
+      { source: '/login', destination: '/auth', permanent: false },
+      { source: '/signup', destination: '/auth?flow=signup', permanent: false },
     ];
   },
   webpack(config) {

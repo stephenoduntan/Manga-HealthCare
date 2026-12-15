@@ -206,6 +206,14 @@ export function getPortalUrl(portal: PortalSurface, subPath = '/', useRuntimeHos
   return normalizedSub === '/' ? origin : `${origin}${normalizedSub}`;
 }
 
+export function getSubdomainUrl(
+  portal: PortalSurface,
+  subPath = '/',
+  useRuntimeHost = true,
+): string {
+  return getPortalUrl(portal, subPath, useRuntimeHost);
+}
+
 /**
  * Resolves an href cleanly: if navigating within `currentSurface`, returns a root-relative path
  * (so in-app navigation stays on the exact current staging/production host); otherwise returns

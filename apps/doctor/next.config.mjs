@@ -8,6 +8,12 @@ const packagesDir = path.resolve(__dirname, '../../packages');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['@manga/design-system', '@manga/api-contract', '@manga/portal-core'],
+  async redirects() {
+    return [
+      { source: '/login', destination: '/auth', permanent: false },
+      { source: '/signup', destination: '/auth?mode=apply', permanent: false },
+    ];
+  },
   webpack(config) {
     config.resolve.alias = {
       ...config.resolve.alias,

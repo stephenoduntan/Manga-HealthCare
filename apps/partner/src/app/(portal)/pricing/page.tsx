@@ -1,5 +1,15 @@
 import React from 'react';
+import type { Metadata } from 'next';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+
+export const metadata: Metadata = buildMarketingMetadata({
+  surface: 'partner',
+  path: '/pricing',
+  title: 'Partner Pricing — Zero Software Subscription During Beta',
+  description:
+    'Join the Manga Healthcare partner fulfillment network at zero software cost during Beta. Direct patient counter settlement with zero per-lookup fees.',
+});
 
 export default function PartnerPricingPage() {
   return (

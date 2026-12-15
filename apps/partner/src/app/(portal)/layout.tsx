@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
+import { PartnerPublicOnboardingContent } from '@manga/portal-core/components/marketing/PartnerPublicOnboardingContent';
 import {
   clearAuthSession,
   logoutAuthorizedSession,
@@ -35,6 +36,7 @@ const PUBLIC_PARTNER_ROUTES = new Set([
   '/how-it-works',
   '/pricing',
   '/getting-started',
+  '/compliance',
   '/about',
   '/careers',
   '/contact',
@@ -50,7 +52,7 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
   const isAuthPage = pathname.startsWith('/auth');
   const isOnboardingPage = pathname.startsWith('/onboarding');
   const isWorkspacePage = !isPublicPage && !isAuthPage && !isOnboardingPage;
-  const isProtectedRoute = !isPublicPage && !isAuthPage;
+  const isProtectedRoute = !isPublicPage && !isAuthPage && !isOnboardingPage;
 
   const { user, authChecked } = usePortalSessionGuard('PARTNER', isProtectedRoute, '/auth');
 
@@ -147,6 +149,14 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
     clearAuthSession();
     window.location.replace('/auth');
   };
+
+  if (isOnboardingPage && !user) {
+    return (
+      <MarketingPageShell activeSurface="partner">
+        <PartnerPublicOnboardingContent />
+      </MarketingPageShell>
+    );
+  }
 
   if (!authChecked || !user) {
     return (

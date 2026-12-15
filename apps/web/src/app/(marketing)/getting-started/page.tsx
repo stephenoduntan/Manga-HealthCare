@@ -2,6 +2,15 @@ import React from 'react';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata = buildMarketingMetadata({
+  surface: 'marketing',
+  path: '/getting-started',
+  title: 'Getting Started — Patient Consultation Readiness Checklist',
+  description:
+    'Prepare for your first Manga Healthcare online consultation in Nigeria: OTP login, medical bio-data, 8-point safety triage, and Paystack / USSD checkout.',
+});
 
 export default function PatientGettingStartedPage() {
   return (

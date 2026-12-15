@@ -1,5 +1,14 @@
 import React from 'react';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata = buildMarketingMetadata({
+  surface: 'doctor',
+  path: '/about',
+  title: 'About Manga Clinician Network — Governance & MDCN Alignment',
+  description:
+    'Built by Nigerian clinicians for autonomy, MDCN compliance, and structured telemedicine care.',
+});
 
 export default function DoctorAboutPage() {
   return (

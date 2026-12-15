@@ -1,6 +1,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata = buildMarketingMetadata({
+  surface: 'doctor',
+  path: '/careers',
+  title: 'Clinician & Advisory Careers — Manga Healthcare',
+  description:
+    'Join Manga Healthcare as a General Practitioner, Psychiatrist, Counsellor, Clinical Psychologist, Locum Physician, or Clinical QA Lead.',
+});
 
 export default function DoctorCareersPage() {
   return (

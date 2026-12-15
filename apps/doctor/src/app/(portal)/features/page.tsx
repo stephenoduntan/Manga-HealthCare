@@ -1,6 +1,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { HeartPulse, Video, FileText, Pill, ClipboardList, Smartphone } from 'lucide-react';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata = buildMarketingMetadata({
+  surface: 'doctor',
+  path: '/features',
+  title: 'Clinician EHR & Consultation Features — Manga Healthcare',
+  description:
+    'Split-screen SOAP EHR, pinned allergy alerts, multi-modal Video/Audio/Chat, 1-click PDF E-Prescriptions, and Lab/Referral orders.',
+});
 
 export default function DoctorFeaturesPage() {
   const items = [

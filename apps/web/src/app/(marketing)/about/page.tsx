@@ -1,49 +1,63 @@
 import React from 'react';
-import { ShieldCheck, Lock, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Lock, ShieldCheck } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
+
+export const metadata = buildMarketingMetadata({
+  surface: 'marketing',
+  path: '/about',
+  title: 'About Manga Healthcare — Safe, Dignified Nigerian Telemedicine',
+  description:
+    'Learn how Manga Healthcare unites pre-payment emergency triage, MDCN-verified clinicians, NDPA/NDPR audit logging, and accredited local pharmacies & labs across Nigeria.',
+});
 
 export default function MarketingAboutPage() {
   return (
     <MarketingPageShell activeSurface="marketing">
       <div className="max-w-5xl mx-auto px-4 md:px-6 py-12 space-y-12">
         <div className="max-w-3xl space-y-3">
-          <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
-            mangahealthcare.com/about
+          <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
+            ABOUT MANGA HEALTHCARE
           </span>
-          <h1 className="font-serif text-4xl sm:text-5xl text-[#080331] font-normal">
+          <h1 className="font-serif text-4xl sm:text-5xl text-[#080331] font-normal leading-tight">
             Making licensed, empathetic healthcare accessible without compromising clinical safety.
           </h1>
           <p className="text-sm sm:text-base text-[#747679] leading-relaxed">
-            Manga Healthcare connects patients across Nigeria to MDCN-verified physicians, clinical psychologists, and local pharmacy/diagnostic partners under strict NDPR privacy rules.
+            Manga Healthcare connects patients across Nigeria with MDCN-verified physicians, psychiatrists, counsellors, clinical psychologists, and local pharmacy, diagnostic lab, and referral hospital partners under strict NDPA/NDPR governance.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] space-y-3">
             <AlertTriangle className="w-6 h-6 text-[#ff643b]" />
-            <h2 className="font-serif text-xl text-[#080331] font-normal">Pre-Payment Safety Gate</h2>
+            <h2 className="font-serif text-xl text-[#080331] font-normal">
+              Pre-Payment Safety Gate
+            </h2>
             <p className="text-xs text-[#747679] leading-relaxed">
-              We block remote bookings whenever acute emergency symptoms appear—prioritizing patient survival over transaction volume.
+              We halt remote booking whenever acute red-flag symptoms appear—prioritizing patient survival and 112 ambulance redirection over transaction volume.
             </p>
           </div>
           <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] space-y-3">
             <ShieldCheck className="w-6 h-6 text-[#31ce01]" />
-            <h2 className="font-serif text-xl text-[#080331] font-normal">Strict MDCN Verification</h2>
+            <h2 className="font-serif text-xl text-[#080331] font-normal">
+              Strict Regulatory Vetting
+            </h2>
             <p className="text-xs text-[#747679] leading-relaxed">
-              Every doctor and therapist undergoes manual credential verification before entering the consultation pool.
+              Every clinician (MDCN / CPCN / NACP) and fulfillment facility (PCN / MLSCN / HEFAMAA) clears manual Ops verification before entering live clinical workflows.
             </p>
           </div>
           <div className="bg-white rounded-3xl p-6 border border-[#efeeeb] space-y-3">
             <Lock className="w-6 h-6 text-[#4865ff]" />
-            <h2 className="font-serif text-xl text-[#080331] font-normal">NDPR Audit Accountability</h2>
+            <h2 className="font-serif text-xl text-[#080331] font-normal">
+              NDPA / NDPR Accountability
+            </h2>
             <p className="text-xs text-[#747679] leading-relaxed">
-              All clinical records are encrypted and every lookup by clinicians or partners is permanently audited.
+              Clinical bio-data, rash photos, SOAP charts, and PAT-XXXX partner lookups are encrypted and permanently logged in immutable audit trails.
             </p>
           </div>
         </div>
 
-        {/* Founder & Clinical Leadership */}
         <div className="bg-[#e1f4df] rounded-[32px] p-8 md:p-10 border border-[#b1dbb8] flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0f3e17]">
@@ -53,15 +67,23 @@ export default function MarketingAboutPage() {
               Dr. Precious David-Okoro, Founder &amp; Clinical Lead
             </h2>
             <p className="text-xs sm:text-sm text-[#0f3e17] leading-relaxed">
-              Built in collaboration with practicing Nigerian physicians, clinical psychologists, and healthcare infrastructure engineers to create trustworthy digital care loops.
+              Built with practicing Nigerian physicians, clinical psychologists, and health-infrastructure engineers so patients get dependable answers—and clinicians get structured tools and biweekly payouts.
             </p>
           </div>
           <div className="flex flex-col gap-2 shrink-0">
-            <PortalLink portal="doctor" path={'/'} className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold text-center">
-              Join as Clinician →
+            <PortalLink
+              portal="doctor"
+              path="/"
+              className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full text-xs font-semibold text-center"
+            >
+              Clinician Ecosystem (doctor.*) →
             </PortalLink>
-            <PortalLink portal="partner" path={'/'} className="bg-white text-[#080331] px-5 py-2.5 rounded-full text-xs font-semibold text-center">
-              Partner Pharmacy / Lab →
+            <PortalLink
+              portal="partner"
+              path="/"
+              className="bg-white text-[#080331] px-5 py-2.5 rounded-full text-xs font-semibold text-center"
+            >
+              Partner Fulfillment (partner.*) →
             </PortalLink>
           </div>
         </div>

@@ -1,5 +1,15 @@
 import React from 'react';
+import type { Metadata } from 'next';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+
+export const metadata: Metadata = buildMarketingMetadata({
+  surface: 'partner',
+  path: '/about',
+  title: 'About Manga Healthcare Partner Fulfillment Network',
+  description:
+    'Learn how Manga Healthcare connects verified Nigerian pharmacies, diagnostic laboratories, radiology centers, and referral clinics with licensed telemedicine clinicians.',
+});
 
 export default function PartnerAboutPage() {
   return (

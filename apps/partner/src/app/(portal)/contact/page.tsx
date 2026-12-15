@@ -1,6 +1,16 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
+
+export const metadata: Metadata = buildMarketingMetadata({
+  surface: 'partner',
+  path: '/contact',
+  title: 'Partner Support & Facility Onboarding Desk',
+  description:
+    'Contact Manga Healthcare partner onboarding and technical support for Nigerian pharmacies, diagnostic labs, radiology centers, and referral hospitals.',
+});
 
 export default function PartnerContactPage() {
   return (
