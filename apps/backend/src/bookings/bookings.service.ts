@@ -11,6 +11,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { TriageService } from '../triage/triage.service';
 import { QueueService } from './queue.service';
 import { PaymentsService } from '../payments/payments.service';
+import { NotificationsService } from '../notifications/notifications.module';
 import {
   AppointmentLifecycleService,
   enrichBookingAttendance,
@@ -33,6 +34,7 @@ export class BookingsService {
     private queueService: QueueService,
     @Optional() private paymentsService?: PaymentsService,
     @Optional() private lifecycleService?: AppointmentLifecycleService,
+    @Optional() private notifications?: NotificationsService,
   ) {}
 
   /**
@@ -1245,6 +1247,88 @@ export class BookingsService {
         })
         .catch(() => undefined);
 
+      // Clear stale reminder logs so 45m & 5m reminders fire for the new slot
+      await this.prisma.auditLog
+        .deleteMany({
+          where: {
+            target_record: `BOOKING:${bookingId}`,
+            action: { in: ['APPOINTMENT_REMINDER_45M_SENT', 'APPOINTMENT_REMINDER_5M_SENT'] },
+          },
+        })
+        .catch(() => undefined);
+
+      const previousStartIso = booking.slot?.start_time ? booking.slot.start_time.toISOString() : null;
+      const newStartIso = updated.slot?.start_time
+        ? updated.slot.start_time.toISOString()
+        : new Date().toISOString();
+      const newSlotLabel = new Date(newStartIso).toLocaleString('en-NG', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Africa/Lagos',
+      });
+      const nowIso = new Date().toISOString();
+
+      if (updated.doctor_id) {
+        const patientName = updated.patient?.name || 'Patient';
+        const patientPublicId = updated.patient?.public_id || 'PAT';
+        await this.prisma.auditLog
+          .create({
+            data: {
+              user_id: updated.doctor_id,
+              action: 'USER_NOTIFICATION_EVENT',
+              target_record: JSON.stringify({
+                category: 'REMINDER',
+                title: 'Appointment Rescheduled by Patient',
+                message: `${patientName} (${patientPublicId}) rescheduled their appointment to ${newSlotLabel} WAT.`,
+                timestamp: nowIso,
+                bookingId,
+                href: `/consultations?booking=${encodeURIComponent(bookingId)}`,
+                ctaLabel: 'View Appointment',
+              }),
+            },
+          })
+          .catch(() => undefined);
+
+        if (updated.doctor) {
+          await this.notifications
+            ?.notifyAppointmentRescheduled({
+              bookingId,
+              doctorName: updated.doctor.name,
+              doctorEmail: updated.doctor.email,
+              doctorFcmToken: updated.doctor.fcm_token,
+              patientName,
+              patientPublicId,
+              previousStartIso,
+              newStartIso,
+            })
+            .catch((err) =>
+              this.logger.warn(`Failed to notify doctor of reschedule: ${err?.message}`),
+            );
+        }
+      }
+
+      if (updated.patient_id) {
+        await this.prisma.auditLog
+          .create({
+            data: {
+              user_id: updated.patient_id,
+              action: 'USER_NOTIFICATION_EVENT',
+              target_record: JSON.stringify({
+                category: 'REMINDER',
+                title: 'Appointment Rescheduled',
+                message: `Your appointment${
+                  updated.doctor?.name ? ` with ${updated.doctor.name}` : ''
+                } has been rescheduled to ${newSlotLabel} WAT.`,
+                timestamp: nowIso,
+                bookingId,
+                href: `/book?booking=${encodeURIComponent(bookingId)}`,
+                ctaLabel: 'View Appointment',
+              }),
+            },
+          })
+          .catch(() => undefined);
+      }
+
       return {
         success: true,
         booking: updated,
@@ -1259,6 +1343,9 @@ export class BookingsService {
     if (userRole !== Role.ADMIN && mem.patient_id !== userId) {
       throw new ForbiddenException('You are not authorized to reschedule this appointment.');
     }
+    const previousStartIso = mem.slot?.start_time
+      ? new Date(mem.slot.start_time).toISOString()
+      : null;
     const nextMemSlot = this.memorySlots.get(newSlotIdRaw);
     if (nextMemSlot && nextMemSlot.is_booked && nextMemSlot.id !== mem.slot_id) {
       throw new BadRequestException('This time slot has already been reserved.');
@@ -1276,6 +1363,23 @@ export class BookingsService {
     mem.slot_id = newSlotIdRaw;
     if (mem.booking_type === BookingType.INSTANT_QUEUE) {
       mem.booking_type = BookingType.SCHEDULED;
+    }
+    if (mem.doctor_id) {
+      const newStartIso = mem.slot?.start_time
+        ? new Date(mem.slot.start_time).toISOString()
+        : new Date().toISOString();
+      await this.notifications
+        ?.notifyAppointmentRescheduled({
+          bookingId,
+          doctorName: mem.doctor?.name,
+          doctorEmail: mem.doctor?.email,
+          doctorFcmToken: mem.doctor?.fcm_token,
+          patientName: mem.patient?.name || 'Patient',
+          patientPublicId: mem.patient?.public_id || null,
+          previousStartIso,
+          newStartIso,
+        })
+        .catch(() => undefined);
     }
     return {
       success: true,

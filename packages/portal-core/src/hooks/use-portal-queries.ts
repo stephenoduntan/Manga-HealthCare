@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authorizedApiFetch, getAuthSession } from '@manga/portal-core/lib/api-client';
 import { normalizePortalRoutePath } from '@manga/portal-core/lib/domains';
@@ -571,16 +572,21 @@ export function useRescheduleBooking() {
       slotId: string;
       doctorId?: string;
     }) => {
-      const res = await authorizedApiFetch(
-        `/api/v1/bookings/${encodeURIComponent(bookingId)}/reschedule`,
-        {
+      const url = `/api/v1/bookings/${encodeURIComponent(bookingId)}/reschedule`;
+      const payload = JSON.stringify({
+        slot_id: slotId,
+        ...(doctorId ? { doctor_id: doctorId } : {}),
+      });
+      let res = await authorizedApiFetch(url, {
+        method: 'POST',
+        body: payload,
+      });
+      if (!res.ok && (res.status === 404 || res.status === 405)) {
+        res = await authorizedApiFetch(url, {
           method: 'PATCH',
-          body: JSON.stringify({
-            slot_id: slotId,
-            ...(doctorId ? { doctor_id: doctorId } : {}),
-          }),
-        },
-      );
+          body: payload,
+        });
+      }
       if (!res.ok) throw new Error(res.errorMessage || 'Failed to reschedule appointment');
       return res.data;
     },
@@ -589,6 +595,7 @@ export function useRescheduleBooking() {
       void qc.invalidateQueries({ queryKey: ['patient', 'dashboard'] });
       void qc.invalidateQueries({ queryKey: ['patient', 'records'] });
       void qc.invalidateQueries({ queryKey: ['doctor', 'slots'] });
+      void qc.invalidateQueries({ queryKey: ['user', 'notifications'] });
     },
   });
 }
@@ -653,4 +660,201 @@ export function useUserNotifications(enabled = true) {
       };
     },
   });
+}
+
+export function useMergedPortalNotifications(
+  role: 'PATIENT' | 'DOCTOR' | 'PARTNER',
+  enabled = true,
+) {
+  const notifQuery = useUserNotifications(enabled);
+  const announcementsQuery = usePlatformAnnouncements(enabled);
+  const patientDashboardQuery = usePatientDashboard(enabled && role === 'PATIENT');
+  const bookingsQuery = useUserBookings(enabled && (role === 'PATIENT' || role === 'DOCTOR'));
+  const doctorProfileQuery = useDoctorProfile(enabled && role === 'DOCTOR');
+  const partnerProfileQuery = usePartnerProfile(enabled && role === 'PARTNER');
+
+  const notifFeed = notifQuery.data;
+  const announcements = announcementsQuery.data;
+  const dashboard = patientDashboardQuery.data;
+  const bookings = bookingsQuery.data;
+  const doctorProfile = doctorProfileQuery.data;
+  const partnerProfile = partnerProfileQuery.data;
+
+  const items = useMemo<PortalNotificationItem[]>(() => {
+    const map = new Map<string, PortalNotificationItem>();
+    const cutoffMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+    if (Array.isArray(notifFeed?.items)) {
+      for (const item of notifFeed.items) {
+        map.set(item.id, item);
+      }
+    }
+
+    if (Array.isArray(announcements)) {
+      for (const a of announcements as any[]) {
+        const id = `ann-${a.id}`;
+        if (map.has(id)) continue;
+        const rawType = String(a?.type || 'ANNOUNCEMENT').toUpperCase();
+        map.set(id, {
+          id,
+          category:
+            rawType === 'ALERT'
+              ? 'ALERT'
+              : rawType === 'NOTIFICATION'
+              ? 'NOTIFICATION'
+              : 'ANNOUNCEMENT',
+          title: a.title || (role === 'PATIENT' ? 'Platform Notice' : 'Operations Notice'),
+          message: a.message || '',
+          timestamp: a.created_at || new Date().toISOString(),
+        });
+      }
+    }
+
+    if (role === 'PATIENT') {
+      const reminders = Array.isArray(dashboard?.followup_reminders)
+        ? dashboard.followup_reminders
+        : [];
+      for (const r of reminders) {
+        const id = `rem-${r.id || r.consultation_id || r.title}`;
+        if (map.has(id)) continue;
+        map.set(id, {
+          id,
+          category: 'REMINDER',
+          title: r.title || 'Clinical Follow-Up Reminder',
+          message:
+            r.message ||
+            `You have an active follow-up eligibility window${
+              r.doctor_name ? ` with ${r.doctor_name}` : ''
+            }.`,
+          timestamp: r.due_at || r.created_at || new Date().toISOString(),
+          href: '/book?new=1&followup=1',
+          ctaLabel: 'Book Follow-Up',
+        });
+      }
+
+      const combinedBookings = [
+        ...(Array.isArray(bookings) ? bookings : []),
+        ...(Array.isArray(dashboard?.upcoming_bookings) ? dashboard.upcoming_bookings : []),
+        ...(Array.isArray(dashboard?.recent_consultations) ? dashboard.recent_consultations : []),
+      ];
+      for (const b of combinedBookings) {
+        if (!b?.id) continue;
+        const id = `bkg-${b.id}`;
+        if (map.has(id)) continue;
+        const statusLabel = b.effective_status || b.status;
+        map.set(id, {
+          id,
+          category: 'REMINDER',
+          title: `Appointment (${statusLabel})`,
+          message: b.doctor
+            ? `Session with ${b.doctor.name} (${b.doctor.public_id})`
+            : 'Instant Lobby Consultation.',
+          timestamp: b.slot?.start_time || b.created_at || new Date().toISOString(),
+          href: `/book?booking=${encodeURIComponent(b.id)}`,
+          ctaLabel: 'View Appointment',
+          bookingId: b.id,
+        });
+      }
+    } else if (role === 'DOCTOR') {
+      const verStatus = doctorProfile?.verification_status || 'PENDING';
+      const verId = `doc-ver-${doctorProfile?.doctor_profile?.id || doctorProfile?.id || 'me'}-${verStatus}`;
+      if (!map.has(verId) && doctorProfile) {
+        map.set(verId, {
+          id: verId,
+          category: verStatus === 'REJECTED' ? 'ALERT' : 'NOTIFICATION',
+          title:
+            verStatus === 'VERIFIED'
+              ? 'Clinician Credentials Verified'
+              : verStatus === 'REJECTED'
+              ? 'MDCN Verification Requires Action'
+              : 'MDCN Verification Pending Admin Vetting',
+          message:
+            verStatus === 'VERIFIED'
+              ? 'Your regulatory license and clinical profile are active.'
+              : verStatus === 'REJECTED'
+              ? doctorProfile?.doctor_profile?.rejection_reason ||
+                'Operations requested clarification on your credentials.'
+              : doctorProfile?.doctor_profile?.profile_completed
+              ? 'Your credentials have been submitted and are under Admin clinical review.'
+              : 'Complete all onboarding sections to submit for Admin vetting.',
+          timestamp: doctorProfile?.doctor_profile?.updated_at || new Date().toISOString(),
+          href: verStatus === 'VERIFIED' ? '/profile' : '/onboarding',
+          ctaLabel: verStatus === 'VERIFIED' ? 'View Profile' : 'Open Onboarding Setup',
+        });
+      }
+
+      if (Array.isArray(bookings)) {
+        for (const b of bookings as any[]) {
+          if (!b?.id) continue;
+          const id = `bkg-${b.id}`;
+          if (map.has(id)) continue;
+          const statusLabel = b.effective_status || b.status;
+          map.set(id, {
+            id,
+            category: 'REMINDER',
+            title: `Consultation (${statusLabel})`,
+            message: `${b.patient?.name || 'Patient'} (${b.patient?.public_id || 'PAT'}) • ${b.booking_type}`,
+            timestamp: b.slot?.start_time || b.created_at || new Date().toISOString(),
+            href: `/consultations?booking=${encodeURIComponent(b.id)}`,
+            ctaLabel: 'View Appointment',
+            bookingId: b.id,
+          });
+        }
+      }
+    } else if (role === 'PARTNER') {
+      const verStatus = partnerProfile?.verification_status || 'PENDING';
+      const isComplete = Boolean(partnerProfile?.partner_profile?.profile_completed);
+      const verId = `partner-ver-${partnerProfile?.partner_profile?.id || partnerProfile?.id || 'me'}-${verStatus}`;
+      if (!map.has(verId) && partnerProfile) {
+        map.set(verId, {
+          id: verId,
+          category: verStatus === 'REJECTED' ? 'ALERT' : 'NOTIFICATION',
+          title:
+            verStatus === 'VERIFIED'
+              ? 'Facility Accreditation Approved'
+              : verStatus === 'REJECTED'
+              ? 'Facility Accreditation Requires Attention'
+              : 'Facility Accreditation Pending Admin Vetting',
+          message:
+            verStatus === 'VERIFIED'
+              ? 'Your facility accreditation is verified for Patient ID lookup and fulfillment.'
+              : verStatus === 'REJECTED'
+              ? partnerProfile?.partner_profile?.rejection_reason ||
+                'Operations requested clarification on your facility license or details.'
+              : isComplete
+              ? 'Your facility details and license documents have been submitted to Admin Ops for review.'
+              : 'Complete all partner onboarding sections to submit for Admin vetting.',
+          timestamp: partnerProfile?.partner_profile?.updated_at || new Date().toISOString(),
+          href: verStatus === 'VERIFIED' ? '/profile' : '/onboarding',
+          ctaLabel:
+            verStatus === 'VERIFIED'
+              ? 'View Profile'
+              : isComplete
+              ? 'Review Submitted Profile'
+              : 'Complete Onboarding',
+        });
+      }
+    }
+
+    return Array.from(map.values())
+      .filter((it) => {
+        const ms = new Date(it.timestamp).getTime();
+        return Number.isFinite(ms) && ms >= cutoffMs;
+      })
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  }, [announcements, bookings, dashboard, doctorProfile, notifFeed, partnerProfile, role]);
+
+  const anyLoading =
+    notifQuery.isLoading ||
+    announcementsQuery.isLoading ||
+    (role === 'PATIENT' && (patientDashboardQuery.isLoading || bookingsQuery.isLoading)) ||
+    (role === 'DOCTOR' && (doctorProfileQuery.isLoading || bookingsQuery.isLoading)) ||
+    (role === 'PARTNER' && partnerProfileQuery.isLoading);
+
+  return {
+    items,
+    total: items.length,
+    retention_days: notifFeed?.retention_days ?? 30,
+    isLoading: anyLoading && items.length === 0,
+  };
 }

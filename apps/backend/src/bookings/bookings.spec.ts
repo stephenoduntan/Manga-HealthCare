@@ -290,4 +290,74 @@ describe('BookingsService & QueueService (Instant Lobby & Therapy Rules)', () =>
       { reference: 'ref-both-default', amountNaira: 9500 },
     ]);
   });
+
+  it('should notify the assigned doctor promptly when a patient reschedules an appointment', async () => {
+    const notified: any[] = [];
+    const mockNotifications: any = {
+      notifyAppointmentRescheduled: async (payload: any) => {
+        notified.push(payload);
+      },
+    };
+
+    const customBookings = new BookingsService(
+      { isConnected: false } as any,
+      triageService,
+      queueService,
+      undefined,
+      undefined,
+      mockNotifications,
+    );
+
+    const oldStart = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    const oldEnd = new Date(oldStart.getTime() + 30 * 60_000);
+    const newStart = new Date(Date.now() + 26 * 60 * 60 * 1000);
+    const newEnd = new Date(newStart.getTime() + 30 * 60_000);
+
+    (customBookings as any).memorySlots.set('slot-old', {
+      id: 'slot-old',
+      doctor_id: 'doc-1',
+      start_time: oldStart,
+      end_time: oldEnd,
+      is_booked: true,
+    });
+    (customBookings as any).memorySlots.set('slot-new', {
+      id: 'slot-new',
+      doctor_id: 'doc-1',
+      start_time: newStart,
+      end_time: newEnd,
+      is_booked: false,
+    });
+    (customBookings as any).memoryBookings.set('booking-resched-1', {
+      id: 'booking-resched-1',
+      patient_id: 'pat-1',
+      doctor_id: 'doc-1',
+      slot_id: 'slot-old',
+      slot: (customBookings as any).memorySlots.get('slot-old'),
+      booking_type: BookingType.SCHEDULED,
+      status: BookingStatus.CONFIRMED,
+      patient: { name: 'Ada Patient', public_id: 'PAT-1001' },
+      doctor: { name: 'Dr. Bello', email: 'bello@example.com', fcm_token: 'fcm-doc-1' },
+    });
+
+    const result: any = await customBookings.rescheduleBooking(
+      'booking-resched-1',
+      'pat-1',
+      'PATIENT',
+      { slot_id: 'slot-new', doctor_id: 'doc-1' },
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.booking.slot_id).toBe('slot-new');
+    expect((customBookings as any).memorySlots.get('slot-old').is_booked).toBe(false);
+    expect((customBookings as any).memorySlots.get('slot-new').is_booked).toBe(true);
+    expect(notified).toHaveLength(1);
+    expect(notified[0]).toMatchObject({
+      bookingId: 'booking-resched-1',
+      doctorEmail: 'bello@example.com',
+      doctorFcmToken: 'fcm-doc-1',
+      patientName: 'Ada Patient',
+      previousStartIso: oldStart.toISOString(),
+      newStartIso: newStart.toISOString(),
+    });
+  });
 });

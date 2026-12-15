@@ -2,12 +2,10 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bell, Calendar, Megaphone, AlertTriangle, CheckCheck, X } from 'lucide-react';
+import { Bell, Calendar, Megaphone, AlertTriangle, CheckCheck, X, Settings } from 'lucide-react';
 import {
   PortalNotificationItem,
-  usePatientDashboard,
-  usePlatformAnnouncements,
-  useUserNotifications,
+  useMergedPortalNotifications,
 } from '@manga/portal-core/hooks/use-portal-queries';
 
 const READ_IDS_STORAGE_KEY = 'manga_patient_read_comms_v1';
@@ -18,9 +16,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
   const [readIds, setReadIds] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { data: notifFeed } = useUserNotifications(enabled);
-  const { data: announcements = [] } = usePlatformAnnouncements(enabled);
-  const { data: dashboard } = usePatientDashboard(enabled);
+  const { items } = useMergedPortalNotifications('PATIENT', enabled);
 
   useEffect(() => {
     try {
@@ -52,88 +48,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
     };
   }, [open]);
 
-  const items = useMemo<PortalNotificationItem[]>(() => {
-    const map = new Map<string, PortalNotificationItem>();
-    const cutoffMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
-
-    if (Array.isArray(notifFeed?.items)) {
-      for (const item of notifFeed.items) {
-        map.set(item.id, item);
-      }
-    }
-
-    if (Array.isArray(announcements)) {
-      for (const a of announcements) {
-        const id = `ann-${a.id}`;
-        if (map.has(id)) continue;
-        const rawType = String(a?.type || 'ANNOUNCEMENT').toUpperCase();
-        map.set(id, {
-          id,
-          category:
-            rawType === 'ALERT'
-              ? 'ALERT'
-              : rawType === 'NOTIFICATION'
-              ? 'NOTIFICATION'
-              : 'ANNOUNCEMENT',
-          title: a.title || 'Platform Notice',
-          message: a.message || '',
-          timestamp: a.created_at || new Date().toISOString(),
-        });
-      }
-    }
-
-    const reminders = Array.isArray(dashboard?.followup_reminders)
-      ? dashboard.followup_reminders
-      : [];
-    for (const r of reminders) {
-      const id = `rem-${r.id || r.consultation_id || r.title}`;
-      if (map.has(id)) continue;
-      map.set(id, {
-        id,
-        category: 'REMINDER',
-        title: r.title || 'Clinical Follow-Up Reminder',
-        message:
-          r.message ||
-          `You have an active follow-up eligibility window${
-            r.doctor_name ? ` with ${r.doctor_name}` : ''
-          }.`,
-        timestamp: r.due_at || r.created_at || new Date().toISOString(),
-        href: '/book?new=1',
-        ctaLabel: 'Book Follow-Up',
-      });
-    }
-
-    const combinedBookings = [
-      ...(Array.isArray(dashboard?.upcoming_bookings) ? dashboard.upcoming_bookings : []),
-      ...(Array.isArray(dashboard?.recent_consultations) ? dashboard.recent_consultations : []),
-    ];
-    for (const b of combinedBookings) {
-      const id = `bkg-${b.id}`;
-      if (map.has(id)) continue;
-      const statusLabel = b.effective_status || b.status;
-      map.set(id, {
-        id,
-        category: 'REMINDER',
-        title: `Appointment (${statusLabel})`,
-        message: b.doctor
-          ? `Session with ${b.doctor.name} (${b.doctor.public_id})`
-          : 'Instant Lobby Consultation.',
-        timestamp: b.slot?.start_time || b.created_at || new Date().toISOString(),
-        href: `/book?booking=${encodeURIComponent(b.id)}`,
-        ctaLabel: 'View Appointment',
-        bookingId: b.id,
-      });
-    }
-
-    return Array.from(map.values())
-      .filter((it) => {
-        const ms = new Date(it.timestamp).getTime();
-        return Number.isFinite(ms) && ms >= cutoffMs;
-      })
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  }, [announcements, dashboard, notifFeed]);
-
-  const displayedItems = useMemo(() => items.slice(0, MODAL_MAX_ITEMS), [items]);
+  const displayedItems = useMemo<PortalNotificationItem[]>(() => items.slice(0, MODAL_MAX_ITEMS), [items]);
   const unreadCount = useMemo(
     () => items.filter((item) => !readIds.includes(item.id)).length,
     [items, readIds],
@@ -189,9 +104,9 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
               <strong className="text-xs font-semibold text-[var(--ink-deep)] block">
                 Notifications
               </strong>
-              <span className="text-[10px] text-[var(--ink-body-gray)]">
+              {/* <span className="text-[10px] text-[var(--ink-body-gray)]">
                 Retained for 30 days • Latest {Math.min(MODAL_MAX_ITEMS, items.length)} of {items.length}
-              </span>
+              </span> */}
             </div>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
@@ -220,7 +135,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
               <div className="p-6 text-center space-y-1.5">
                 <Bell className="w-5 h-5 text-[var(--ink-body-gray)] mx-auto opacity-60" />
                 <p className="text-xs font-medium text-[var(--ink-deep)]">
-                  No communications in the last 30 days
+                  No recent notifications or reminders
                 </p>
                 <p className="text-[11px] text-[var(--ink-body-gray)]">
                   Platform announcements, emergency advisories, and consultation reminders will
@@ -256,7 +171,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
                       <span
                         className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${badgeClass}`}
                       >
-                        <Icon className="w-3 h-3" />
+                        {/* <Icon className="w-3 h-3" /> */}
                         <span>{item.category}</span>
                       </span>
                       <span className="text-[10px] text-[var(--ink-body-gray)]">
@@ -293,7 +208,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
             <Link
               href="/notifications"
               onClick={() => setOpen(false)}
-              className="px-3 py-1 rounded-full bg-[#0a3922] text-white font-semibold hover:bg-[#0f3e17] transition"
+              className="text-[#ff643b] font-semibold hover:brightness-110 transition"
             >
               Show All Notifications ({items.length})
             </Link>
@@ -302,7 +217,7 @@ export function PatientNotificationsBell({ enabled = true }: { enabled?: boolean
               onClick={() => setOpen(false)}
               className="font-semibold text-[#0a3922] hover:underline"
             >
-              Settings
+              <Settings className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>

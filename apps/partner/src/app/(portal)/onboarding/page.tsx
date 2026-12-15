@@ -751,7 +751,7 @@ export default function PartnerOnboardingPage() {
                 </div>
 
                 <div className="space-y-3 text-xs">
-                  <label className="flex items-start gap-3 p-3.5 rounded-xl border border-neutral-200 cursor-pointer hover:bg-[#f8f3eb]/40">
+                  <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={ndprConsent}
@@ -763,7 +763,7 @@ export default function PartnerOnboardingPage() {
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-3 p-3.5 rounded-xl border border-neutral-200 cursor-pointer hover:bg-[#f8f3eb]/40">
+                  <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={partnerConfidentialityConsent}

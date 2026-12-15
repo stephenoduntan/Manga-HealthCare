@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -33,6 +33,7 @@ import {
 import { authorizedApiFetch, getAuthSession } from '@manga/portal-core/lib/api-client';
 import { useConsultationDetail, useDoctorProfile } from '@manga/portal-core/hooks/use-portal-queries';
 import { useConsultationRealtime } from '@manga/portal-core/hooks/use-consultation-realtime';
+import { ConsultationClosingAlert } from '@manga/portal-core/components/ConsultationClosingAlert';
 
 export default function DoctorConsultationWorkspace() {
   const params = useParams();
@@ -88,6 +89,12 @@ export default function DoctorConsultationWorkspace() {
   );
   const [authenticatedRoomUrl, setAuthenticatedRoomUrl] = useState<string | null>(null);
   const [liveVideo, setLiveVideo] = useState(false);
+  const [sessionTimeExpired, setSessionTimeExpired] = useState(false);
+
+  const handleDoctorTimeExpired = useCallback(() => {
+    setSessionTimeExpired(true);
+    setLiveVideo(false);
+  }, []);
 
   useEffect(() => {
     const bookingId = consultation?.booking_id || consultation?.booking?.id;
@@ -434,7 +441,13 @@ export default function DoctorConsultationWorkspace() {
           <span>Back to Doctor Queue</span>
         </Link>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <ConsultationClosingAlert
+            consultation={consultation}
+            isActive={!consultation?.end_time && !sessionTimeExpired}
+            role="DOCTOR"
+            onTimeExpired={handleDoctorTimeExpired}
+          />
           <span className="font-mono bg-white px-3 py-1 rounded-full border border-[#efeeeb] text-[#080331]">
             Encounter #{encounterId.slice(0, 8).toUpperCase()}
           </span>
@@ -443,6 +456,27 @@ export default function DoctorConsultationWorkspace() {
           </span>
         </div>
       </div>
+
+      {sessionTimeExpired && !consultation?.end_time && (
+        <div className="p-4 rounded-xl bg-[#ffede8] border border-[#ff643b]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5 text-[#080331]">
+            <strong className="block text-sm font-semibold text-[#c93b18]">
+              Allotted Consultation Time Ended
+            </strong>
+            <span>
+              The video call timer has reached 00:00. Save any remaining SOAP or prescription notes, then conclude the session.
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={isSavingAction}
+            onClick={handleConcludeCall}
+            className="px-5 py-2.5 rounded-full bg-[#ff643b] text-white font-semibold uppercase tracking-wider shrink-0 hover:brightness-110 transition disabled:opacity-60"
+          >
+            Conclude Call Now
+          </button>
+        </div>
+      )}
 
       {/* Patient Medical Bio-Data & Severe Allergy Alert Banner */}
       <div className="bg-white rounded-xl p-5 sm:p-6 border border-[#efeeeb] space-y-4">

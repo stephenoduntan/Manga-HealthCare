@@ -469,7 +469,10 @@ export class UsersService {
               .findMany({
                 where: {
                   ...(isDoctorRole ? { doctor_id: user.id } : { patient_id: user.id }),
-                  created_at: { gte: cutoff },
+                  OR: [
+                    { created_at: { gte: cutoff } },
+                    { slot: { start_time: { gte: cutoff } } },
+                  ],
                 },
                 include: {
                   patient: { select: { name: true, public_id: true } },

@@ -120,4 +120,15 @@ export class BookingsController {
   ) {
     return this.bookingsService.rescheduleBooking(id, user.id, user.role, body);
   }
+
+  @Post(':id/reschedule')
+  @Roles('PATIENT', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async rescheduleBookingPost(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { slot_id: string; doctor_id?: string },
+  ) {
+    return this.bookingsService.rescheduleBooking(id, user.id, user.role, body);
+  }
 }

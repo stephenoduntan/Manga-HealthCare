@@ -591,6 +591,64 @@ export class NotificationsService {
       },
     });
   }
+
+  async notifyAppointmentRescheduled(params: {
+    bookingId: string;
+    doctorName?: string | null;
+    doctorEmail?: string | null;
+    doctorFcmToken?: string | null;
+    patientName?: string | null;
+    patientPublicId?: string | null;
+    previousStartIso?: string | null;
+    newStartIso: string;
+  }) {
+    const newFormatted = new Date(params.newStartIso).toLocaleString('en-NG', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Africa/Lagos',
+    });
+    const prevFormatted = params.previousStartIso
+      ? new Date(params.previousStartIso).toLocaleString('en-NG', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+          timeZone: 'Africa/Lagos',
+        })
+      : null;
+
+    const patientLabel = `${params.patientName || 'A patient'}${
+      params.patientPublicId ? ` (${params.patientPublicId})` : ''
+    }`;
+    const summaryText = prevFormatted
+      ? `${patientLabel} rescheduled your appointment from ${prevFormatted} WAT to ${newFormatted} WAT.`
+      : `${patientLabel} rescheduled your appointment to ${newFormatted} WAT.`;
+
+    if (params.doctorEmail) {
+      await this.resend.sendEmail({
+        to: params.doctorEmail,
+        subject: 'Manga Healthcare: Appointment Rescheduled by Patient',
+        html: `<div style="font-family:sans-serif;max-width:540px;margin:auto;color:#222326">
+          <h2 style="color:#0a3922">Appointment Rescheduled</h2>
+          <p>Hello <strong>${params.doctorName || 'Clinician'}</strong>,</p>
+          <p>${summaryText}</p>
+          <p style="font-size:12px;color:#747679">Open Consultations in your Clinician Portal to view full appointment details. Your automated 45-minute and 5-minute reminders have been updated to the new time.</p>
+        </div>`,
+        idempotencyKey: `booking-rescheduled/${params.bookingId}/${params.newStartIso}`,
+        tags: [{ name: 'category', value: 'booking_rescheduled' }],
+        purpose: 'app',
+      });
+    }
+
+    await this.fcm.sendPush({
+      token: params.doctorFcmToken,
+      title: 'Appointment Rescheduled',
+      body: summaryText,
+      data: {
+        booking_id: params.bookingId,
+        new_start_iso: params.newStartIso,
+        event: 'BOOKING_RESCHEDULED',
+      },
+    });
+  }
 }
 
 @Global()

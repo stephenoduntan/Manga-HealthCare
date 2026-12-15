@@ -146,6 +146,19 @@ export default function PatientConsultationsPage() {
       viewMode === 'BOOKING' &&
       consultationMode === 'SCHEDULED' &&
       matchingDoctors.length > 0 &&
+      !selectedDoctorId
+    ) {
+      const firstId =
+        matchingDoctors[0]?.user_id || matchingDoctors[0]?.user?.id || matchingDoctors[0]?.id;
+      if (firstId) {
+        setSelectedDoctorId(firstId);
+        setSelectedSlotId(undefined);
+      }
+    } else if (
+      viewMode === 'BOOKING' &&
+      consultationMode === 'SCHEDULED' &&
+      matchingDoctors.length > 0 &&
+      selectedDoctorId &&
       !matchingDoctors.some((d: any) => (d.user_id || d.user?.id || d.id) === selectedDoctorId)
     ) {
       const firstId =
@@ -169,6 +182,27 @@ export default function PatientConsultationsPage() {
     const storedToken = window.sessionStorage.getItem('manga_triage_clearance_token');
     if (storedToken) {
       setTriageClearanceToken(storedToken);
+    }
+
+    if (params.get('followup') === '1') {
+      setIsFollowUp(true);
+      setConsultationMode('SCHEDULED');
+    }
+    const specParam = params.get('specialty');
+    if (specParam) {
+      const matchedSpec = CLINICIAN_SPECIALTY_OPTIONS.find(
+        (opt) =>
+          opt.value.toLowerCase() === specParam.trim().toLowerCase() ||
+          matchesClinicianSpecialty(specParam, opt.value),
+      );
+      if (matchedSpec) {
+        setSpecialty(matchedSpec.value);
+      }
+    }
+    const docParam = params.get('doctorId');
+    if (docParam) {
+      setSelectedDoctorId(docParam);
+      setConsultationMode('SCHEDULED');
     }
 
     if (params.get('new') === '1') {
@@ -326,8 +360,6 @@ export default function PatientConsultationsPage() {
         provider: 'PAYSTACK',
         channel: 'CARD',
         is_followup: Boolean(booking.is_followup),
-        callback_url:
-          typeof window !== 'undefined' ? `${window.location.origin}/book` : undefined,
       }),
     });
     setIsProcessingPayment(false);
@@ -404,8 +436,6 @@ export default function PatientConsultationsPage() {
         provider: 'PAYSTACK',
         channel: paymentMethod === 'TRANSFER' ? 'BANK_TRANSFER' : paymentMethod,
         is_followup: isFollowUp,
-        callback_url:
-          typeof window !== 'undefined' ? `${window.location.origin}/book` : undefined,
       }),
     });
 
@@ -1053,6 +1083,32 @@ export default function PatientConsultationsPage() {
                   Edit Triage
                 </button>
               </div>
+
+              {isFollowUp && (
+                <div className="bg-[#ebf0f8] p-4 rounded-lg border border-[#4865ff]/30 flex flex-wrap items-center justify-between gap-3 text-xs text-[#080331]">
+                  <div>
+                    <strong className="block text-[#4865ff]">
+                      Follow-Up Consultation Rate Pre-Selected
+                    </strong>
+                    <span className="text-[#5a5c63]">
+                      Scheduled follow-up pricing (₦
+                      {formatNgn(
+                        selectedSpecialtyMeta.isMentalHealth
+                          ? mentalFollowupFee
+                          : generalFollowupFee,
+                      )}
+                      ) will apply at checkout.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsFollowUp(false)}
+                    className="text-xs font-semibold text-[#4865ff] underline"
+                  >
+                    Switch to Standard Visit
+                  </button>
+                </div>
+              )}
 
               {/* All 4 Platform Clinical Specialties */}
               <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">

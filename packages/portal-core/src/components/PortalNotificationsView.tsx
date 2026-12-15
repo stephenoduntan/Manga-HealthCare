@@ -10,9 +10,10 @@ import {
   Clock,
   Megaphone,
   Search,
+  Settings,
 } from 'lucide-react';
 import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
-import { useUserNotifications } from '@manga/portal-core/hooks/use-portal-queries';
+import { useMergedPortalNotifications } from '@manga/portal-core/hooks/use-portal-queries';
 
 const STORAGE_KEYS: Record<'PATIENT' | 'DOCTOR' | 'PARTNER', string> = {
   PATIENT: 'manga_patient_read_comms_v1',
@@ -30,7 +31,8 @@ export function PortalNotificationsView({
   backLabel?: string;
 }) {
   const storageKey = STORAGE_KEYS[role];
-  const { data, isLoading } = useUserNotifications(true);
+  const { items: mergedItems, retention_days: retentionDays, isLoading } =
+    useMergedPortalNotifications(role, true);
   const [readIds, setReadIds] = useState<string[]>([]);
   const [filterTab, setFilterTab] = useState<'ALL' | 'UNREAD' | 'REMINDERS' | 'ANNOUNCEMENTS'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,7 +50,7 @@ export function PortalNotificationsView({
   }, [storageKey]);
 
   const items = useMemo(() => {
-    const raw = Array.isArray(data?.items) ? data.items : [];
+    const raw = Array.isArray(mergedItems) ? mergedItems : [];
     const q = searchQuery.trim().toLowerCase();
     return raw.filter((item) => {
       if (filterTab === 'UNREAD' && readIds.includes(item.id)) return false;
@@ -63,12 +65,12 @@ export function PortalNotificationsView({
       if (!q) return true;
       return `${item.title} ${item.message} ${item.category}`.toLowerCase().includes(q);
     });
-  }, [data?.items, filterTab, readIds, searchQuery]);
+  }, [mergedItems, filterTab, readIds, searchQuery]);
 
   const unreadCount = useMemo(() => {
-    const raw = Array.isArray(data?.items) ? data.items : [];
+    const raw = Array.isArray(mergedItems) ? mergedItems : [];
     return raw.filter((it) => !readIds.includes(it.id)).length;
-  }, [data?.items, readIds]);
+  }, [mergedItems, readIds]);
 
   const markRead = (id: string) => {
     if (readIds.includes(id)) return;
@@ -82,7 +84,7 @@ export function PortalNotificationsView({
   };
 
   const markAllRead = () => {
-    const allIds = (Array.isArray(data?.items) ? data.items : []).map((i) => i.id);
+    const allIds = (Array.isArray(mergedItems) ? mergedItems : []).map((i) => i.id);
     const next = Array.from(new Set([...readIds, ...allIds]));
     setReadIds(next);
     try {
@@ -94,16 +96,16 @@ export function PortalNotificationsView({
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6 pb-10">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8">
         <div>
           <h1 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal">
             Notification Center
           </h1>
           <p className="text-xs sm:text-sm text-[#747679] mt-1 inline-flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-[#0a3922]" />
+            {/* <Clock className="w-3.5 h-3.5 text-[#0a3922]" /> */}
             <span>
               All appointment reminders, announcements, and platform notices from the last{' '}
-              {data?.retention_days ?? 30} days. Items older than 30 days are removed automatically.
+              {retentionDays} days.
             </span>
           </p>
         </div>
@@ -123,7 +125,8 @@ export function PortalNotificationsView({
             href="/settings"
             className="px-4 py-2 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-[#080331] hover:bg-[#f8f3eb]"
           >
-            Preferences
+            <Settings className="w-3.5 h-3.5" />
+            {/* Preferences */}
           </Link>
         </div>
       </div>
@@ -133,10 +136,10 @@ export function PortalNotificationsView({
         <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-neutral-200">
           {(
             [
-              { id: 'ALL', label: 'All (30d)' },
+              { id: 'ALL', label: 'All' },
               { id: 'UNREAD', label: `Unread (${unreadCount})` },
-              { id: 'REMINDERS', label: 'Appointments & Reminders' },
-              { id: 'ANNOUNCEMENTS', label: 'Alerts & Announcements' },
+              // { id: 'REMINDERS', label: 'Appointments & Reminders' },
+              // { id: 'ANNOUNCEMENTS', label: 'Alerts & Announcements' },
             ] as const
           ).map((t) => (
             <button
@@ -207,7 +210,7 @@ export function PortalNotificationsView({
                     <span
                       className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${badgeClass}`}
                     >
-                      <Icon className="w-3 h-3" />
+                      {/* <Icon className="w-3 h-3" /> */}
                       <span>{item.category}</span>
                     </span>
                     {isUnread && (

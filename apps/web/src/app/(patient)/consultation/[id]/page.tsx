@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   Mic,
@@ -18,11 +18,13 @@ import {
   Lock,
   ArrowLeft,
   Calendar,
+  CalendarPlus,
 } from 'lucide-react';
 import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
 import { authorizedApiFetch } from '@manga/portal-core/lib/api-client';
 import { useConsultationDetail } from '@manga/portal-core/hooks/use-portal-queries';
 import { useConsultationRealtime } from '@manga/portal-core/hooks/use-consultation-realtime';
+import { ConsultationClosingAlert } from '@manga/portal-core/components/ConsultationClosingAlert';
 
 export default function PatientConsultationRoomPage() {
   const params = useParams();
@@ -77,6 +79,8 @@ export default function PatientConsultationRoomPage() {
   const [isVideoOn, setIsVideoOn] = useState(true);
   const [callDuration, setCallDuration] = useState(0);
   const [isCallActive, setIsCallActive] = useState(true);
+  const [showFollowUpPrompt, setShowFollowUpPrompt] = useState(false);
+  const [endReason, setEndReason] = useState<'LEFT' | 'TIME_UP' | 'CONCLUDED'>('LEFT');
   const [roomUrl, setRoomUrl] = useState<string | null>(null);
   const [authenticatedRoomUrl, setAuthenticatedRoomUrl] = useState<string | null>(null);
   const [liveVideo, setLiveVideo] = useState(false);
@@ -135,6 +139,46 @@ export default function PatientConsultationRoomPage() {
     return () => clearInterval(interval);
   }, [isCallActive]);
 
+  // Poll consultation status so if the clinician concludes the call remotely, patient sees the follow-up prompt
+  useEffect(() => {
+    const activeId = consultation?.id || encounterId;
+    if (!activeId || !isCallActive || isTimeLocked || isCancelledBooking || roomLockMessage) {
+      return;
+    }
+    const poll = setInterval(() => {
+      void refetch();
+    }, 15_000);
+    return () => clearInterval(poll);
+  }, [
+    consultation?.id,
+    encounterId,
+    isCallActive,
+    isTimeLocked,
+    isCancelledBooking,
+    roomLockMessage,
+    refetch,
+  ]);
+
+  useEffect(() => {
+    if (!consultation || showFollowUpPrompt || isTimeLocked || isCancelledBooking || roomLockMessage) {
+      return;
+    }
+    const isEnded =
+      Boolean(consultation.end_time) || consultation.booking?.status === 'COMPLETED';
+    if (isEnded && isCallActive) {
+      setIsCallActive(false);
+      setEndReason('CONCLUDED');
+      setShowFollowUpPrompt(true);
+    }
+  }, [
+    consultation,
+    isCallActive,
+    showFollowUpPrompt,
+    isTimeLocked,
+    isCancelledBooking,
+    roomLockMessage,
+  ]);
+
   const formatTimer = (secs: number) => {
     const mins = Math.floor(secs / 60);
     const remainingSecs = secs % 60;
@@ -177,15 +221,36 @@ export default function PatientConsultationRoomPage() {
     void refetch();
   };
 
+  const triggerLeaveAndFollowUp = useCallback(
+    (reason: 'LEFT' | 'TIME_UP' | 'CONCLUDED') => {
+      const activeId = consultation?.id || encounterId;
+      if (activeId) {
+        void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(activeId)}/leave`, {
+          method: 'POST',
+        });
+      }
+      setIsCallActive(false);
+      setEndReason(reason);
+      setShowFollowUpPrompt(true);
+    },
+    [consultation?.id, encounterId],
+  );
+
   const handleLeaveRoom = () => {
-    const activeId = consultation?.id || encounterId;
-    if (activeId) {
-      void authorizedApiFetch(`/api/v1/consultations/${encodeURIComponent(activeId)}/leave`, {
-        method: 'POST',
-      });
-    }
-    setIsCallActive(false);
-    router.push('/book');
+    triggerLeaveAndFollowUp('LEFT');
+  };
+
+  const handleSessionTimeExpired = useCallback(() => {
+    triggerLeaveAndFollowUp('TIME_UP');
+  }, [triggerLeaveAndFollowUp]);
+
+  const navigateToFollowUpBooking = () => {
+    const docId = consultation?.booking?.doctor?.id || consultation?.booking?.doctor_id;
+    const docSpecialty = consultation?.booking?.doctor?.doctor_profile?.specialty;
+    const qs = new URLSearchParams({ new: '1', followup: '1' });
+    if (docId) qs.set('doctorId', String(docId));
+    if (docSpecialty) qs.set('specialty', String(docSpecialty));
+    router.push(`/book?${qs.toString()}`);
   };
 
   if (isLoading) {
@@ -287,7 +352,13 @@ export default function PatientConsultationRoomPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <ConsultationClosingAlert
+            consultation={consultation}
+            isActive={isCallActive}
+            role="PATIENT"
+            onTimeExpired={handleSessionTimeExpired}
+          />
           <div className="font-mono text-xs bg-[#e1f4df] text-[#0f3e17] px-3 py-1.5 rounded-full font-bold inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
             <span>{formatTimer(callDuration)}</span>
@@ -480,6 +551,67 @@ export default function PatientConsultationRoomPage() {
           </form>
         </div>
       </div>
+
+      {/* Post-Consultation Follow-Up Session Prompt Modal */}
+      {showFollowUpPrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Book a Follow-Up Session"
+          className="fixed inset-0 z-50 bg-[#080331]/55 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#efeeeb] shadow-2xl p-6 sm:p-7 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-[#e1f4df] text-[#0f3e17] flex items-center justify-center shrink-0">
+                <CalendarPlus className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0f3e17] block">
+                  {endReason === 'TIME_UP'
+                    ? 'Allotted Consultation Time Ended'
+                    : endReason === 'CONCLUDED'
+                    ? 'Session Concluded by Clinician'
+                    : 'Consultation Session Ended'}
+                </span>
+                <h2 className="font-serif text-2xl text-[#080331] font-normal">
+                  Book a Follow-Up Session?
+                </h2>
+              </div>
+            </div>
+
+            <p className="text-xs sm:text-sm text-[#5a5c63] leading-relaxed">
+              {endReason === 'TIME_UP'
+                ? 'Your allotted consultation window has run out.'
+                : endReason === 'CONCLUDED'
+                ? 'Your clinician has ended this consultation session.'
+                : 'You have left the consultation room.'}{' '}
+              Would you like to schedule a follow-up visit with{' '}
+              <strong className="text-[#080331]">
+                {attendingDoctor?.name || 'your attending clinician'}
+              </strong>{' '}
+              (eligible for Manga Healthcare&apos;s discounted 14-day follow-up rate)?
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={navigateToFollowUpBooking}
+                className="flex-1 px-5 py-3 rounded-full bg-[#ff643b] text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition inline-flex items-center justify-center gap-1.5"
+              >
+                <CalendarPlus className="w-4 h-4" />
+                <span>Book Follow-Up Session</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push('/book')}
+                className="px-5 py-3 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-[#080331] hover:bg-[#f8f3eb] transition"
+              >
+                Not Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

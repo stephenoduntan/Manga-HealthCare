@@ -153,7 +153,7 @@ export default function DoctorConsultationsPage() {
             No Attendance
           </span>
           <div className="font-serif text-3xl text-[#080331]">{counts.noAttendance}</div>
-          <p className="text-[11px] text-[#747679]">Closed past +1h grace window</p>
+          <p className="text-[11px] text-[#747679]">Absent from appointment room</p>
         </div>
         <div className="bg-white rounded-xl p-5 border border-[#efeeeb] space-y-1">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#747679]">
