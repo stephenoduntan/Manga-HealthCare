@@ -19,7 +19,7 @@ import { VerifyPaymentDto } from './dto/verify-payment.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { PaystackAdapter } from '../integrations/paystack.adapter';
 import { FlutterwaveAdapter } from '../integrations/flutterwave.adapter';
@@ -42,14 +42,21 @@ export class PaymentsController {
 
   @Get('verify/:reference')
   @Roles('PATIENT', 'ADMIN')
-  async verifyPaymentByParam(@Param('reference') reference: string) {
-    return this.paymentsService.verifyPayment({ reference });
+  async verifyPaymentByParam(
+    @Param('reference') reference: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.paymentsService.verifyPayment({ reference }, user);
   }
 
   @Post('verify')
+  @Roles('PATIENT', 'ADMIN')
   @HttpCode(HttpStatus.OK)
-  async verifyPayment(@Body() dto: VerifyPaymentDto) {
-    return this.paymentsService.verifyPayment(dto);
+  async verifyPayment(
+    @Body() dto: VerifyPaymentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.paymentsService.verifyPayment(dto, user);
   }
 
   @Public()
@@ -71,8 +78,12 @@ export class PaymentsController {
         throw new UnauthorizedException('Invalid Flutterwave webhook signature');
       }
     } else if (
+      process.env.NODE_ENV === 'production' ||
       this.paystack?.isConfigured() ||
-      Boolean(process.env.FLUTTERWAVE_WEBHOOK_HASH?.trim())
+      Boolean(
+        process.env.FLUTTERWAVE_SECRET_HASH?.trim() ||
+          process.env.FLUTTERWAVE_WEBHOOK_HASH?.trim(),
+      )
     ) {
       throw new UnauthorizedException('Missing payment webhook signature');
     }

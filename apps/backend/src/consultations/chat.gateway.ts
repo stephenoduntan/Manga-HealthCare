@@ -27,10 +27,11 @@ export class ConsultationChatGateway {
     @Optional() private readonly configService?: ConfigService,
     @Optional() private readonly prisma?: PrismaService,
   ) {
-    const secret =
-      this.configService?.get<string>('JWT_SECRET')?.trim() ||
-      'manga-healthcare-jwt-secret-key-2026';
-    this.jwtVerifier = new JwtService({ secret });
+    const secret = this.configService?.get<string>('JWT_SECRET')?.trim();
+    if (process.env.NODE_ENV === 'production' && !secret) {
+      throw new Error('JWT_SECRET environment variable must be configured in production.');
+    }
+    this.jwtVerifier = new JwtService({ secret: secret || 'manga-healthcare-jwt-secret-key-2026' });
   }
 
   private async isAuthorizedForRoom(roomId: string, userId: string, role: string): Promise<boolean> {
@@ -88,6 +89,16 @@ export class ConsultationChatGateway {
       if (!userId) {
         socket.close(4401, 'Unauthorized');
         return;
+      }
+
+      if (this.prisma?.isConnected) {
+        const dbUser = await this.prisma.user
+          .findUnique({ where: { id: userId }, select: { is_suspended: true } })
+          .catch(() => null);
+        if (!dbUser || dbUser.is_suspended) {
+          socket.close(4401, 'Account unavailable or suspended');
+          return;
+        }
       }
 
       const permitted = await this.isAuthorizedForRoom(roomId, userId, role);

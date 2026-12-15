@@ -583,4 +583,21 @@ describe('Backend Architecture Guards, Integrations, Auth Refresh & Partner Fulf
       return new RedisService({ get: () => undefined } as unknown as ConfigService);
     }
   });
+
+  it('Webhook signature verifiers must fail closed in production when secrets are missing', () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const emptyCfg = { get: () => undefined } as unknown as ConfigService;
+      const ps = new PaystackAdapter(emptyCfg);
+      const flw = new FlutterwaveAdapter(emptyCfg);
+      const resend = new ResendAdapter(emptyCfg);
+
+      expect(ps.verifyWebhookSignature('{"event":"charge.success"}', undefined)).toBe(false);
+      expect(flw.verifyWebhookSignature(undefined)).toBe(false);
+      expect(resend.verifyWebhook({ rawPayload: '{"type":"email.bounced"}' }).valid).toBe(false);
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
 });

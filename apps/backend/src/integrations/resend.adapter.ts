@@ -364,6 +364,9 @@ export class ResendAdapter implements OnModuleInit {
   }): { valid: boolean; event?: any } {
     const webhookSecret = this.configService.get<string>('RESEND_WEBHOOK_SECRET')?.trim();
     if (!webhookSecret) {
+      if (process.env.NODE_ENV === 'production') {
+        return { valid: false };
+      }
       try {
         return { valid: true, event: JSON.parse(params.rawPayload || '{}') };
       } catch {

@@ -1046,8 +1046,67 @@ export class ConsultationsService {
   async getLocalDocumentBuffer(
     folder: 'prescriptions' | 'consultations' | 'credentials',
     fileName: string,
+    requester?: { id: string; role?: string },
   ): Promise<Buffer> {
-    const buf = await this.storageService.getFile(folder, fileName);
+    const safeName = path.basename(fileName);
+    if (requester && requester.role !== Role.ADMIN) {
+      if (folder === 'credentials') {
+        const userPrefix = requester.id.slice(0, 8);
+        const isOwnCredential =
+          safeName.startsWith(`doc-${userPrefix}-`) ||
+          safeName.startsWith(`partner-${userPrefix}-`);
+        if (!isOwnCredential) {
+          throw new ForbiddenException('Not authorized to access this credential document');
+        }
+      } else if (this.prisma.isConnected) {
+        if (folder === 'consultations') {
+          const consult = await this.prisma.consultation
+            .findFirst({
+              where: {
+                OR: [
+                  { uploaded_images: { has: `/api/v1/consultations/documents/local/consultations/${safeName}` } },
+                  { uploaded_images: { has: safeName } },
+                ],
+              },
+              include: { booking: { select: { patient_id: true, doctor_id: true } } },
+            })
+            .catch(() => null);
+          if (
+            consult?.booking &&
+            requester.role !== Role.PARTNER &&
+            consult.booking.patient_id !== requester.id &&
+            consult.booking.doctor_id !== requester.id
+          ) {
+            throw new ForbiddenException('Not authorized to access this consultation document');
+          }
+          if (!consult && requester.role === Role.PATIENT) {
+            throw new ForbiddenException('Not authorized to access this consultation document');
+          }
+        } else if (folder === 'prescriptions' && requester.role !== Role.PARTNER) {
+          const rx = await this.prisma.prescription
+            .findFirst({
+              where: {
+                generated_pdf_url: { contains: safeName },
+              },
+              include: {
+                consultation: {
+                  include: { booking: { select: { patient_id: true, doctor_id: true } } },
+                },
+              },
+            })
+            .catch(() => null);
+          const booking = rx?.consultation?.booking;
+          if (
+            !booking ||
+            (booking.patient_id !== requester.id && booking.doctor_id !== requester.id)
+          ) {
+            throw new ForbiddenException('Not authorized to access this prescription PDF');
+          }
+        }
+      }
+    }
+
+    const buf = await this.storageService.getFile(folder, safeName);
     if (!buf) {
       throw new NotFoundException('Requested document was not found');
     }

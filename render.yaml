@@ -15,6 +15,10 @@ services:
         value: 4000
       - key: CORS_ORIGINS
         sync: false
+      - key: ALLOW_VERCEL_PREVIEW_ORIGINS
+        value: "true"
+      - key: ALLOWED_VERCEL_PREFIXES
+        value: "manga-healthcare"
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL

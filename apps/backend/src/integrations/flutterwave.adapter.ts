@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import * as crypto from 'crypto';
 
 /**
  * Flutterwave v3 payment failover adapter + verif-hash webhook verification.
@@ -64,10 +65,21 @@ export class FlutterwaveAdapter {
   }
 
   verifyWebhookSignature(verifHash?: string): boolean {
-    const expectedHash = this.configService.get<string>('FLUTTERWAVE_SECRET_HASH');
+    const expectedHash = (
+      this.configService.get<string>('FLUTTERWAVE_SECRET_HASH') ||
+      this.configService.get<string>('FLUTTERWAVE_WEBHOOK_HASH')
+    )?.trim();
     if (!expectedHash) {
-      return true;
+      return process.env.NODE_ENV !== 'production';
     }
-    return Boolean(verifHash && verifHash === expectedHash);
+    if (!verifHash) {
+      return false;
+    }
+    const a = Buffer.from(verifHash);
+    const b = Buffer.from(expectedHash);
+    if (a.length !== b.length) {
+      return false;
+    }
+    return crypto.timingSafeEqual(a, b);
   }
 }

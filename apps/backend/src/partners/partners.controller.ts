@@ -18,6 +18,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuditTarget } from '../common/decorators/audit-target.decorator';
+import { CLINICAL_UPLOAD_MULTER_OPTIONS } from '../common/utils/upload-validation.util';
 
 @Controller('api/v1/partners')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -64,7 +65,7 @@ export class PartnersController {
 
   @Post('onboarding/document')
   @Roles('PARTNER', 'ADMIN')
-  @UseInterceptors(FileInterceptor('document'))
+  @UseInterceptors(FileInterceptor('document', CLINICAL_UPLOAD_MULTER_OPTIONS))
   @HttpCode(HttpStatus.OK)
   async uploadDocument(
     @CurrentUser('id') userId: string,

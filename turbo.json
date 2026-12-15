@@ -1,5 +1,23 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalEnv": [
+    "NODE_ENV",
+    "CI",
+    "NEXT_PUBLIC_API_URL",
+    "NEXT_PUBLIC_ROOT_DOMAIN",
+    "NEXT_PUBLIC_USE_SUBDOMAINS",
+    "NEXT_PUBLIC_MARKETING_ORIGIN",
+    "NEXT_PUBLIC_PATIENT_ORIGIN",
+    "NEXT_PUBLIC_DOCTOR_ORIGIN",
+    "NEXT_PUBLIC_PARTNER_ORIGIN",
+    "NEXT_PUBLIC_ADMIN_ORIGIN",
+    "NEXT_PUBLIC_HELP_ORIGIN",
+    "NEXT_PUBLIC_BLOG_ORIGIN",
+    "NEXT_PUBLIC_LEGAL_ORIGIN",
+    "NEXT_PUBLIC_SENTRY_DSN",
+    "SENTRY_DSN",
+    "SENTRY_AUTH_TOKEN"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

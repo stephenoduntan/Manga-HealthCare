@@ -14,13 +14,22 @@ function isAllowedOrigin(origin: string | undefined, configuredOrigins: string[]
     .map((d) => d.trim().toLowerCase().replace(/^\.+/, ''))
     .filter(Boolean);
   const rootDomains = ['mangahealthcare.com', ...extraRootDomains];
+  const allowVercelPreviews = process.env.ALLOW_VERCEL_PREVIEW_ORIGINS !== 'false';
+  const vercelPrefixes = (process.env.ALLOWED_VERCEL_PREFIXES || 'manga-healthcare')
+    .split(',')
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean);
 
   try {
     const { hostname } = new URL(origin);
     const lowerHost = hostname.toLowerCase();
+    const isAllowedVercelPreview =
+      allowVercelPreviews &&
+      lowerHost.endsWith('.vercel.app') &&
+      vercelPrefixes.some((prefix) => lowerHost.startsWith(prefix));
     return (
       rootDomains.some((root) => lowerHost === root || lowerHost.endsWith(`.${root}`)) ||
-      lowerHost.endsWith('.vercel.app') ||
+      isAllowedVercelPreview ||
       lowerHost === 'localhost' ||
       lowerHost === '127.0.0.1' ||
       lowerHost.endsWith('.localhost')
@@ -71,26 +80,28 @@ async function bootstrap() {
     }),
   );
 
-  // Swagger OpenAPI documentation
-  const config = new DocumentBuilder()
-    .setTitle('MANGA HEALTHCARE — Telemedicine Backend API')
-    .setDescription(
-      'Core clinical backend engine for Manga Healthcare Beta. Supports Auth & OTP, Emergency-Symptom Triage, Instant Lobby Queue, Paystack/Flutterwave Payments, Consultations, Clinical Docs & E-Prescriptions, Partners, Admin Ops, and NDPR Auditing.',
-    )
-    .setVersion('1.0.0-beta')
-    .addBearerAuth()
-    .build();
-
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
-
   const port = Number(process.env.PORT) || 4000;
+  // Swagger OpenAPI documentation (disabled in production unless explicitly opted in)
+  if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER_DOCS === 'true') {
+    const config = new DocumentBuilder()
+      .setTitle('MANGA HEALTHCARE — Telemedicine Backend API')
+      .setDescription(
+        'Core clinical backend engine for Manga Healthcare Beta. Supports Auth & OTP, Emergency-Symptom Triage, Instant Lobby Queue, Paystack/Flutterwave Payments, Consultations, Clinical Docs & E-Prescriptions, Partners, Admin Ops, and NDPR Auditing.',
+      )
+      .setVersion('1.0.0-beta')
+      .addBearerAuth()
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+    logger.log(`API Documentation available at http://0.0.0.0:${port}/api/docs`);
+  }
+
   const httpServer = app.getHttpServer();
   app.get(ConsultationChatGateway).attach(httpServer);
 
   await app.listen(port, '0.0.0.0');
   logger.log(`MANGA HEALTHCARE Backend running on http://0.0.0.0:${port}`);
-  logger.log(`API Documentation available at http://0.0.0.0:${port}/api/docs`);
 }
 
 bootstrap();

@@ -21,6 +21,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
+import { CLINICAL_UPLOAD_MULTER_OPTIONS } from '../common/utils/upload-validation.util';
 import { AuditTarget } from '../common/decorators/audit-target.decorator';
 
 @Controller('api/v1/consultations')
@@ -44,6 +45,7 @@ export class ConsultationsController {
   }
 
   @Post('start')
+  @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
   @HttpCode(HttpStatus.OK)
   async startSession(
     @Body() dto: StartConsultationDto,
@@ -64,7 +66,7 @@ export class ConsultationsController {
 
   @Post(':id/attachments')
   @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', CLINICAL_UPLOAD_MULTER_OPTIONS))
   @AuditTarget('consultations')
   @HttpCode(HttpStatus.OK)
   async handleAttachment(
@@ -85,7 +87,8 @@ export class ConsultationsController {
   }
 
   @Post(':id/upload-image')
-  @UseInterceptors(FileInterceptor('image'))
+  @Roles('PATIENT', 'DOCTOR', 'LOCUM', 'THERAPIST', 'ADMIN')
+  @UseInterceptors(FileInterceptor('image', CLINICAL_UPLOAD_MULTER_OPTIONS))
   @HttpCode(HttpStatus.OK)
   async uploadImage(
     @Param('id') consultationId: string,
@@ -172,6 +175,7 @@ export class ConsultationsController {
   async downloadLocalDocument(
     @Param('folder') folder: 'prescriptions' | 'consultations' | 'credentials',
     @Param('fileName') fileName: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Res() res: Response,
   ) {
     const allowedFolders = new Set(['prescriptions', 'consultations', 'credentials']);
@@ -179,10 +183,13 @@ export class ConsultationsController {
       res.status(404).end();
       return;
     }
-    const buf = await this.consultationsService.getLocalDocumentBuffer(folder, fileName);
+    const buf = await this.consultationsService.getLocalDocumentBuffer(folder, fileName, user);
     const isPdf = fileName.toLowerCase().endsWith('.pdf');
+    const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
     res.set({
       'Content-Type': isPdf ? 'application/pdf' : 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${safeFileName}"`,
+      'X-Content-Type-Options': 'nosniff',
       'Content-Length': buf.length,
     });
     res.end(buf);

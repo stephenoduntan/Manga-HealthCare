@@ -35,6 +35,7 @@ import { MdcnVerifiedGuard } from '../common/guards/mdcn-verified.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RequireMdcnVerified } from '../common/decorators/mdcn-verified.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { CLINICAL_UPLOAD_MULTER_OPTIONS } from '../common/utils/upload-validation.util';
 
 @Injectable()
 export class DoctorsService {
@@ -129,7 +130,7 @@ export class DoctorsService {
     const keyName = `doc-${userId.slice(0, 8)}-${Date.now()}-${safeName}`;
     if (file && this.s3Adapter) {
       const storedUrl = await this.s3Adapter.uploadEncryptedFile(
-        'consultations',
+        'credentials',
         keyName,
         file.buffer,
         file.mimetype || 'application/pdf',
@@ -143,7 +144,7 @@ export class DoctorsService {
 
     if (this.s3Adapter) {
       const presigned = await this.s3Adapter.createPresignedUploadUrl(
-        'consultations',
+        'credentials',
         keyName,
         'application/pdf',
       );
@@ -158,7 +159,7 @@ export class DoctorsService {
     return {
       success: true,
       file_name: safeName,
-      document_url: `/uploads/consultations/${keyName}`,
+      document_url: `/api/v1/consultations/documents/local/credentials/${keyName}`,
     };
   }
 
@@ -610,7 +611,7 @@ export class DoctorsController {
 
   @Post('onboarding/document')
   @Roles('DOCTOR', 'THERAPIST', 'LOCUM', 'ADMIN')
-  @UseInterceptors(FileInterceptor('document'))
+  @UseInterceptors(FileInterceptor('document', CLINICAL_UPLOAD_MULTER_OPTIONS))
   @HttpCode(HttpStatus.OK)
   async uploadDocument(
     @CurrentUser('id') userId: string,

@@ -1,9 +1,10 @@
 import * as Sentry from '@sentry/nextjs';
 
+const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+
 Sentry.init({
-  dsn:
-    process.env.NEXT_PUBLIC_SENTRY_DSN ||
-    'https://ae7bb4dbb3719be4043aef4236fa6c40@o4512494638661632.ingest.de.sentry.io/4512538674004048',
+  dsn: dsn || undefined,
+  enabled: Boolean(dsn),
   tracesSampleRate: 0.2,
   dataCollection: {
     userInfo: false,

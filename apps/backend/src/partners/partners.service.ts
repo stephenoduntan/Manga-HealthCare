@@ -73,7 +73,7 @@ export class PartnersService {
     const keyName = `partner-${userId.slice(0, 8)}-${Date.now()}-${safeName}`;
     if (file && this.s3Adapter) {
       const storedUrl = await this.s3Adapter.uploadEncryptedFile(
-        'consultations',
+        'credentials',
         keyName,
         file.buffer,
         file.mimetype || 'application/pdf',
@@ -82,7 +82,7 @@ export class PartnersService {
     }
     if (this.s3Adapter) {
       const presigned = await this.s3Adapter.createPresignedUploadUrl(
-        'consultations',
+        'credentials',
         keyName,
         'application/pdf',
       );
@@ -96,7 +96,7 @@ export class PartnersService {
     return {
       success: true,
       file_name: safeName,
-      document_url: `/uploads/consultations/${keyName}`,
+      document_url: `/api/v1/consultations/documents/local/credentials/${keyName}`,
     };
   }
 

@@ -224,12 +224,13 @@ export class PaystackAdapter {
   }
 
   verifyWebhookSignature(rawBody: unknown, signatureHeader?: string): boolean {
-    const secret =
+    const secret = (
       this.configService.get<string>('PAYSTACK_WEBHOOK_SECRET') ||
-      this.configService.get<string>('PAYSTACK_SECRET_KEY');
+      this.configService.get<string>('PAYSTACK_SECRET_KEY')
+    )?.trim();
 
-    if (!secret || secret.includes('...')) {
-      return true;
+    if (!secret || secret.includes('...') || secret.includes('_mock_')) {
+      return process.env.NODE_ENV !== 'production';
     }
     if (!signatureHeader) {
       return false;

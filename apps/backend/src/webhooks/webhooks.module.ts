@@ -73,7 +73,11 @@ export class WebhooksController {
     @Headers('x-webhook-signature') dailySig?: string,
   ) {
     const dailySecret = process.env.DAILY_WEBHOOK_SECRET?.trim();
-    if (dailySecret) {
+    if (!dailySecret) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new UnauthorizedException('Daily webhook secret is not configured');
+      }
+    } else {
       if (!dailySig) {
         throw new UnauthorizedException('Missing Daily webhook signature');
       }

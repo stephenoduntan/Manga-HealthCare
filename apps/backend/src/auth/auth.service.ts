@@ -265,10 +265,29 @@ export class AuthService implements OnModuleInit {
   getProviderStatus() {
     const readiness = this.notifications?.getOtpProviderReadiness() || {
       sms_otp: { provider: 'termii', configured: false, required_env: ['TERMII_API_KEY'] },
-      email_otp: { provider: 'resend', configured: false, required_env: ['RESEND_API_KEY'] },
+      email_otp: {
+        provider: 'resend',
+        configured: false,
+        domain_verified: false,
+        verified_domains: [] as string[],
+        active_from: '',
+        required_env: ['RESEND_API_KEY'],
+      },
     };
+    const isProduction = process.env.NODE_ENV === 'production';
     return {
-      ...readiness,
+      sms_otp: isProduction
+        ? { provider: readiness.sms_otp.provider, configured: readiness.sms_otp.configured }
+        : readiness.sms_otp,
+      email_otp: isProduction
+        ? {
+            provider: readiness.email_otp.provider,
+            configured: readiness.email_otp.configured,
+            domain_verified: Boolean(
+              'domain_verified' in readiness.email_otp && readiness.email_otp.domain_verified,
+            ),
+          }
+        : readiness.email_otp,
       database_connected: this.prisma.isConnected,
       mode:
         readiness.sms_otp.configured || readiness.email_otp.configured
@@ -286,6 +305,16 @@ export class AuthService implements OnModuleInit {
     if (!rawIdentifier) {
       throw new BadRequestException('Email or Public ID is required.');
     }
+
+    const normalizedCheckKey = `check_acct_rate:${this.normalizeIdentifier(rawIdentifier)}`;
+    const checkCount = Number((await this.redis.get(normalizedCheckKey)) || '0');
+    if (checkCount >= 30) {
+      throw new HttpException(
+        'Too many account lookup requests. Please wait a few minutes and try again.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    await this.redis.set(normalizedCheckKey, String(checkCount + 1), 600);
 
     if (dto.flow === 'SIGNUP' && dto.role === Role.ADMIN) {
       return {
@@ -796,15 +825,21 @@ export class AuthService implements OnModuleInit {
         publicId: user.public_id,
       });
     }
+    const devMeta = parseDeviceSessionMetadata(clientMeta?.userAgent, clientMeta?.deviceId);
     const refreshToken = `rt_${crypto.randomBytes(32).toString('hex')}`;
+    const issuedAtMs = Date.now();
     await this.redis.set(
       `refresh:${refreshToken}`,
-      JSON.stringify({ user_id: user.id, payload }),
+      JSON.stringify({
+        user_id: user.id,
+        device_id: devMeta.id,
+        initial_iat_ms: issuedAtMs,
+        payload,
+      }),
       30 * 24 * 60 * 60,
     );
 
     if (this.prisma.isConnected) {
-      const devMeta = parseDeviceSessionMetadata(clientMeta?.userAgent, clientMeta?.deviceId);
       await this.prisma.auditLog
         .create({
           data: {
@@ -828,7 +863,7 @@ export class AuthService implements OnModuleInit {
       access_token: token,
       refresh_token: refreshToken,
       token_type: 'Bearer',
-      expires_in: '15m',
+      expires_in: '1h',
       is_new_user: isNewlyRegistered,
       next_route: nextRoute,
       user: {
@@ -861,7 +896,74 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 
-    const session = JSON.parse(rawSession) as { user_id: string; payload: Record<string, unknown> };
+    const session = JSON.parse(rawSession) as {
+      user_id: string;
+      device_id?: string;
+      initial_iat_ms?: number;
+      payload: Record<string, unknown>;
+    };
+
+    if (this.prisma.isConnected) {
+      const user = await this.prisma.user
+        .findUnique({
+          where: { id: session.user_id },
+          include: { admin_profile: true },
+        })
+        .catch(() => null);
+      if (
+        !user ||
+        user.is_suspended ||
+        (user.role === Role.ADMIN && user.admin_profile && !user.admin_profile.is_active)
+      ) {
+        await this.redis.del(`refresh:${refreshToken}`);
+        throw new UnauthorizedException('Account is suspended or inactive. Please sign in again.');
+      }
+
+      if (session.initial_iat_ms && session.device_id) {
+        const revocations = await this.prisma.auditLog
+          .findMany({
+            where: {
+              user_id: user.id,
+              action: { in: ['USER_DEVICE_SESSION_REVOKED', 'USER_SESSIONS_REVOKED'] },
+              timestamp: { gt: new Date(session.initial_iat_ms) },
+            },
+            orderBy: { timestamp: 'desc' },
+            take: 10,
+          })
+          .catch(() => []);
+
+        for (const rev of revocations) {
+          if (
+            rev.action === 'USER_DEVICE_SESSION_REVOKED' &&
+            rev.target_record === `SESSION_REVOKED:${session.device_id}`
+          ) {
+            await this.redis.del(`refresh:${refreshToken}`);
+            throw new UnauthorizedException(
+              'This device session has been signed out. Please log in again.',
+            );
+          }
+          if (rev.action === 'USER_SESSIONS_REVOKED') {
+            const activeAfterRevoke = await this.prisma.auditLog
+              .findFirst({
+                where: {
+                  user_id: user.id,
+                  action: 'USER_DEVICE_SESSION_ACTIVE',
+                  target_record: { contains: `"id":"${session.device_id}"` },
+                  timestamp: { gt: rev.timestamp },
+                },
+              })
+              .catch(() => null);
+            if (!activeAfterRevoke) {
+              await this.redis.del(`refresh:${refreshToken}`);
+              throw new UnauthorizedException(
+                'All other device sessions were signed out. Please log in again.',
+              );
+            }
+          }
+        }
+      }
+    }
+
     await this.redis.del(`refresh:${refreshToken}`);
 
     const newRefreshToken = `rt_${crypto.randomBytes(32).toString('hex')}`;
@@ -875,7 +977,7 @@ export class AuthService implements OnModuleInit {
       access_token: this.jwtService.sign(session.payload),
       refresh_token: newRefreshToken,
       token_type: 'Bearer',
-      expires_in: '15m',
+      expires_in: '1h',
     };
   }
 

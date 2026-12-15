@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
   Logger,
   Optional,
 } from '@nestjs/common';
@@ -336,7 +337,10 @@ export class PaymentsService {
   /**
    * Verifies and marks payment as SUCCESS
    */
-  async verifyPayment(dto: VerifyPaymentDto) {
+  async verifyPayment(
+    dto: VerifyPaymentDto,
+    requester?: { id: string; role?: string },
+  ) {
     let payment: any = null;
 
     if (this.prisma.isConnected) {
@@ -347,6 +351,14 @@ export class PaymentsService {
         });
 
         if (payment) {
+          if (
+            requester &&
+            requester.role !== 'ADMIN' &&
+            payment.booking?.patient_id &&
+            payment.booking.patient_id !== requester.id
+          ) {
+            throw new ForbiddenException('Not authorized to verify this payment.');
+          }
           if (payment.status === PaymentRecordStatus.SUCCESS) {
             return {
               success: true,
@@ -358,21 +370,26 @@ export class PaymentsService {
             };
           }
 
-          if (
-            payment.provider === PaymentProvider.PAYSTACK &&
-            this.paystackAdapter?.isConfigured()
-          ) {
-            const psCheck = await this.paystackAdapter.verifyTransaction(dto.reference);
-            if (!psCheck.verified) {
-              throw new BadRequestException(
-                `Paystack transaction not completed (status: ${psCheck.status}).`,
-              );
-            }
-            const expectedKobo = Math.round(Number(payment.amount) * 100);
-            if (typeof psCheck.amount_kobo === 'number' && psCheck.amount_kobo < expectedKobo) {
-              throw new BadRequestException(
-                'Verified Paystack amount does not cover the consultation fee.',
-              );
+          if (payment.provider === PaymentProvider.PAYSTACK) {
+            if (!this.paystackAdapter?.isConfigured()) {
+              if (process.env.NODE_ENV === 'production') {
+                throw new BadRequestException(
+                  'Paystack gateway secret is not configured for live verification.',
+                );
+              }
+            } else {
+              const psCheck = await this.paystackAdapter.verifyTransaction(dto.reference);
+              if (!psCheck.verified) {
+                throw new BadRequestException(
+                  `Paystack transaction not completed (status: ${psCheck.status}).`,
+                );
+              }
+              const expectedKobo = Math.round(Number(payment.amount) * 100);
+              if (typeof psCheck.amount_kobo === 'number' && psCheck.amount_kobo < expectedKobo) {
+                throw new BadRequestException(
+                  'Verified Paystack amount does not cover the consultation fee.',
+                );
+              }
             }
           }
 
