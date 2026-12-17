@@ -5,7 +5,7 @@
 
 export const typography = {
   fonts: {
-    serif: "'DM Serif Display', 'Cormorant Garamond', Georgia, serif",
+    serif: "var(--font-geist-serif), 'Geist Serif', Georgia, serif",
     sans: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     mono: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
   },

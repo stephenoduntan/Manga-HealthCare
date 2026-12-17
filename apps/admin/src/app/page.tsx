@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { adminApiFetch } from '@/lib/api-client';
 import { useAdminLiveOps } from '@/hooks/use-admin-queries';
+import { PortalCapabilitiesSummary } from '@manga/portal-core/components/marketing/PortalCapabilitiesSummary';
 
 interface LiveQueueItem {
   booking_id: string;
@@ -227,6 +228,9 @@ export default function AdminOpsPage() {
           </button> */}
         </div>
       </div>
+
+      {/* Admin Portal Core Operations Summary */}
+      <PortalCapabilitiesSummary portal="admin" compact />
 
       {errorMessage && (
         <div className="p-4 rounded-lg bg-[#ffede8] border border-[#ff643b]/40 text-xs text-[#080331] flex items-center gap-2">

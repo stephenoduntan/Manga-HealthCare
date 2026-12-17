@@ -21,6 +21,7 @@ import {
 import { JsonLdSchema } from '@manga/portal-core/components/marketing/JsonLdSchema';
 import { TrackedLink } from '@manga/portal-core/components/marketing/TrackedLink';
 import { TrustAnchorBar } from '@manga/portal-core/components/marketing/TrustAnchorBar';
+import { PortalCapabilitiesSummary } from '@manga/portal-core/components/marketing/PortalCapabilitiesSummary';
 import { PartnerLookupMockup } from '@manga/portal-core/components/marketing/ProductScreenMockup';
 import { InteractiveFAQAccordion } from '@manga/portal-core/components/marketing/InteractiveFAQAccordion';
 
@@ -154,8 +155,10 @@ export default function PartnerPortalHomePage() {
         </div>
       </section>
 
-      {/* 2. Pre-transaction Trust Bar */}
+      {/* 2. Pre-transaction Trust Bar & Partner Core Feature Summary */}
       <TrustAnchorBar role="partner" />
+
+      <PortalCapabilitiesSummary portal="partner" />
 
       {/* 3. Four Partner Categories */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">

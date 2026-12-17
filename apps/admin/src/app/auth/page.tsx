@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { adminApiFetch, getAdminSession, saveAdminSession } from '@/lib/api-client';
 import { ADMIN_ROLE_METADATA, normalizeAdminRole } from '@manga/api-contract';
+import { PortalCapabilitiesSummary } from '@manga/portal-core/components/marketing/PortalCapabilitiesSummary';
 
 function resolveDashboardForRbacRole(rbacRole?: string): string {
   const role = normalizeAdminRole(rbacRole);
@@ -189,8 +190,13 @@ export default function AdminAuthPage() {
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto py-6 space-y-6">
-      {/* <div className="bg-[#ffede8] rounded-2xl p-4 border border-[#ff643b]/35 flex items-start gap-3 text-xs text-[#080331]">
+    <div className="w-full max-w-6xl mx-auto py-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="lg:col-span-6 order-2 lg:order-1">
+        <PortalCapabilitiesSummary portal="admin" compact />
+      </div>
+
+      <div className="lg:col-span-6 order-1 lg:order-2 w-full max-w-lg mx-auto lg:mx-0 space-y-6">
+        {/* <div className="bg-[#ffede8] rounded-2xl p-4 border border-[#ff643b]/35 flex items-start gap-3 text-xs text-[#080331]">
         <AlertTriangle className="w-4 h-4 text-[#ff643b] shrink-0 mt-0.5" />
         <div>
           <strong>Invite-Only Internal Portal:</strong> Only the bootstrapped Super Admin or staff invited by a Super Admin can sign in. All sessions are recorded in the NDPR{' '}
@@ -354,6 +360,7 @@ export default function AdminAuthPage() {
         <span>•</span>
         <a href={`${webBase}/partner`} className="text-[#4865ff] hover:underline">Partners</a>
       </div> */}
+      </div>
     </div>
   );
 }

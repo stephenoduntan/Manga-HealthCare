@@ -9,6 +9,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { TrustAnchorBar } from '@manga/portal-core/components/marketing/TrustAnchorBar';
+import { PortalCapabilitiesSummary } from '@manga/portal-core/components/marketing/PortalCapabilitiesSummary';
 import { DoctorEhrLedgerMockup } from '@manga/portal-core/components/marketing/ProductScreenMockup';
 import {
   InteractiveFAQAccordion,
@@ -135,8 +136,10 @@ export default function DoctorHomePage() {
         </div>
       </section>
 
-      {/* 2. Pre-Registration Clinician Trust Strip */}
+      {/* 2. Pre-Registration Clinician Trust Strip & Core Feature Summary */}
       <TrustAnchorBar role="doctor" />
+
+      <PortalCapabilitiesSummary portal="doctor" />
 
       {/* 3. Two Core Ways to Practice (+ Rapid Locum Dispatch) */}
       <section className="space-y-6">

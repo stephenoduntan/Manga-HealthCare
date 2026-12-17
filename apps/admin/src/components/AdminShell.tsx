@@ -18,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { PersistentEmergencyBar, PortalAppShell } from '@manga/design-system';
+import { PortalCapabilitiesSummary } from '@manga/portal-core/components/marketing/PortalCapabilitiesSummary';
 import {
   AdminAuthSession,
   clearAdminSession,
@@ -200,22 +201,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           {isAuthRoute ? (
             children
           ) : (
-            <div className="max-w-md mx-auto my-12 bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] shadow-md text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-[var(--surface-keylime)] text-[#0a3922] flex items-center justify-center mx-auto">
-                <ShieldCheck className="w-6 h-6" />
+            <div className="max-w-3xl mx-auto my-8 space-y-8">
+              <div className="max-w-md mx-auto bg-[var(--surface-paper)] rounded-3xl p-8 border border-[var(--border-mist)] shadow-md text-center space-y-4">
+                <div className="w-12 h-12 rounded-full bg-[var(--surface-keylime)] text-[#0a3922] flex items-center justify-center mx-auto">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
+                  Authentication Required
+                </h2>
+                <p className="text-xs text-[var(--ink-body-gray)]">
+                  Sign in with an invited staff email to access the Admin Portal.
+                </p>
+                <Link
+                  href="/auth"
+                  className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition"
+                >
+                  Proceed to Admin Sign In
+                </Link>
               </div>
-              <h2 className="font-serif text-2xl text-[var(--ink-deep)] font-normal">
-                Authentication Required
-              </h2>
-              <p className="text-xs text-[var(--ink-body-gray)]">
-                Sign in with an invited staff email to access the Admin Portal.
-              </p>
-              <Link
-                href="/auth"
-                className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition"
-              >
-                Proceed to Admin Sign In
-              </Link>
+              <PortalCapabilitiesSummary portal="admin" compact />
             </div>
           )}
         </main>

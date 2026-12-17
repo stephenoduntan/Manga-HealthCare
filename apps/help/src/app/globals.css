@@ -38,8 +38,9 @@ body {
 
 /* Enforce regular weight on editorial serif headings across the application */
 h1, h2, h3, .font-serif {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-serif), 'Geist Serif', Georgia, serif;
   font-weight: 400 !important;
+  font-variation-settings: "ELSH" 0;
   letter-spacing: -0.025em;
 }
 

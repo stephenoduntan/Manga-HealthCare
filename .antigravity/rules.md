@@ -34,7 +34,7 @@ Synthesize August Health EHR, Ease Health, Bevel, and Chat for Impact:
   - `--surface-canopy`: `#0a3922` (Chat for Impact Canopy Green — high-contrast hero & sticky queue banners)
   - `--surface-peach-alert`: `#ffede8` (Soft calm surface for the Emergency Triage Redirect screen)
 - **Typography:**
-  - `--font-serif`: `'DM Serif Display'` or `'Cormorant Garamond'` — **Strictly weight 400 (Regular) or 300 (Light), NEVER bold**. Tight tracking (`-0.03em` at `48px–74px`).
+  - `--font-serif`: `'Geist Serif'` (`var(--font-geist-serif)`) — **Strictly weight 400 (Regular) or 300 (Light), NEVER bold**. Tight tracking (`-0.03em` at `48px–74px`).
   - `--font-sans`: `'DM Sans'` (`font-feature-settings: "ss03"`) — weights `400`, `500`, `600`. Uppercase eyebrows at `11px`, weight `600`, `+0.08em` tracking.
 - **Action & Semantic Accents:**
   - `--ink-deep`: `#080331` | `--ink-forest`: `#0f3e17` | `--ink-charcoal`: `#222326` | `--ink-muted`: `#747679`
