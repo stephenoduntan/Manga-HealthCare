@@ -1834,6 +1834,7 @@ export const RESOURCE_LINKS = [
     desc: 'Clinical governance, pre-payment safety philosophy, and Nigerian access mission.',
     kind: 'local' as const,
     subPath: '/about',
+    icon: 'Info',
   },
   {
     key: 'blog',
@@ -1842,6 +1843,7 @@ export const RESOURCE_LINKS = [
     kind: 'surface' as const,
     surface: 'blog' as PortalSurface,
     subPath: '/',
+    icon: 'Newspaper',
   },
   {
     key: 'help',
@@ -1850,6 +1852,7 @@ export const RESOURCE_LINKS = [
     kind: 'surface' as const,
     surface: 'help' as PortalSurface,
     subPath: '/',
+    icon: 'MessageCircle',
   },
   {
     key: 'faq',
@@ -1857,6 +1860,7 @@ export const RESOURCE_LINKS = [
     desc: 'Clear answers tailored to patients, doctors, locums, and partner facilities.',
     kind: 'local' as const,
     subPath: '/faq',
+    icon: 'HelpCircle',
   },
   {
     key: 'contact',
@@ -1864,6 +1868,7 @@ export const RESOURCE_LINKS = [
     desc: 'Reach Manga Operations, clinician onboarding, or partner compliance desks.',
     kind: 'local' as const,
     subPath: '/contact',
+    icon: 'Headset',
   },
 ];
 

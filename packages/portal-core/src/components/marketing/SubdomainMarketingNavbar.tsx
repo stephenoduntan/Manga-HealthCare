@@ -13,6 +13,11 @@ import {
   Menu,
   Stethoscope,
   X,
+  MessageCircle,
+  Headset,
+  Info,
+  Phone,
+  Newspaper,
 } from 'lucide-react';
 import { PortalSurface, resolvePortalHref } from '@manga/portal-core/lib/domains';
 import { trackMarketingEvent } from '@manga/portal-core/lib/analytics';
@@ -76,14 +81,14 @@ function getAlternateProducts(activeSurface: MarketingSurface) {
     {
       surface: 'doctor',
       title: 'Doctors & Locums',
-      desc: 'MDCN/CPCN/NACP care workspace, SOAP EHR & biweekly NGN payouts.',
+      desc: 'MDCN/CPCN/NACP care workspace',
       badge: 'doctor.mangahealthcare.com',
       icon: Stethoscope,
     },
     {
       surface: 'partner',
       title: 'Partners',
-      desc: 'Pharmacies, labs, radiology & hospitals fulfilling PAT-XXXX orders.',
+      desc: 'Pharmacies, labs, radiology & referral hospitals',
       badge: 'partner.mangahealthcare.com',
       icon: Building2,
     },
@@ -258,7 +263,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
     <header className="sticky top-3 sm:top-4 z-50 px-4 sm:px-6 lg:px-8">
       <div ref={navContainerRef} className="max-w-7xl mx-auto">
         {/* OhMD-Aligned 3-Zone Floating Bar: Logo || Nav Items || Login + Get started */}
-        <div className="bg-white/90 backdrop-blur-md border border-[#e6e3dc] rounded-2xl shadow-[0_10px_30px_rgba(75,68,57,0.08)] px-4 sm:px-6 h-16 sm:h-[68px] flex items-center justify-between gap-4">
+        <div className="h-16 sm:h-[68px] flex items-center justify-between gap-4">
           {/* Zone 1: Logo */}
           <Link href={homeHref} className="flex items-center gap-2.5 shrink-0 group">
             <div className="w-9 h-9 rounded-xl bg-[#0a3922] flex items-center justify-center text-[#e1f4df] font-serif text-lg group-hover:scale-105 transition-transform">
@@ -268,16 +273,16 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
               <span className="font-serif text-lg sm:text-xl tracking-tight text-[#080331] block font-normal">
                 Manga Healthcare
               </span>
-              <span className="text-[10px] font-medium text-[#0f3e17] tracking-wide block mt-0.5">
+              {/* <span className="text-[10px] font-medium text-[#0f3e17] tracking-wide block mt-0.5">
                 {SUBTITLE_MAP[activeSurface]}
-              </span>
+              </span> */}
             </div>
           </Link>
 
           {/* Zone 2: Centered Navigation Items */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center justify-center gap-1 xl:gap-2"
+            className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 bg-white/25 backdrop-blur-md border border-[#e6e3dc] rounded-xl shadow-[0_10px_30px_rgba(75,68,57,0.08)] px-4 sm:px-6"
           >
             {isCorePortal ? (
               <>
@@ -293,8 +298,8 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     onClick={() => setOpenMenu((cur) => (cur === 'features' ? null : 'features'))}
                     className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
                       openMenu === 'features' || pathname.startsWith('/features')
-                        ? 'text-[#0a3922] bg-[#f8f3eb]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                        ? 'text-[#0a3922]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
                     }`}
                   >
                     <span>Features</span>
@@ -308,24 +313,6 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   {openMenu === 'features' && (
                     <div className="absolute left-0 top-full pt-3 w-[580px] xl:w-[640px] z-50">
                       <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-5 space-y-4">
-                        <div className="flex items-center justify-between border-b border-[#efeeeb] pb-3">
-                          <div>
-                            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
-                              {SUBTITLE_MAP[activeSurface]} Features
-                            </span>
-                            <p className="text-xs text-[#747679]">
-                              Inspect dedicated workflows available on this domain.
-                            </p>
-                          </div>
-                          <Link
-                            href={resolvePortalHref(activeSurface, '/features', activeSurface, mounted)}
-                            onClick={() => setOpenMenu(null)}
-                            className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1 shrink-0"
-                          >
-                            All features <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
-                        </div>
-
                         <div className="grid grid-cols-2 gap-2.5">
                           {activeFeatures.map((feat) => (
                             <Link
@@ -353,11 +340,29 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                               <strong className="text-xs font-semibold text-[#080331] block">
                                 {feat.shortTitle}
                               </strong>
-                              <span className="text-[11px] text-[#747679] line-clamp-2 mt-0.5 block leading-snug">
+                              {/* <span className="text-[11px] text-[#747679] line-clamp-2 mt-0.5 block leading-snug">
                                 {feat.tagline}
-                              </span>
+                              </span> */}
                             </Link>
                           ))}
+                        </div>
+
+                        <div className="flex items-center justify-start border-t border-[#efeeeb] pt-3">
+                          {/* <div>
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
+                              {SUBTITLE_MAP[activeSurface]} Features
+                            </span>
+                            <p className="text-xs text-[#747679]">
+                              Inspect dedicated workflows available on this domain.
+                            </p>
+                          </div> */}
+                          <Link
+                            href={resolvePortalHref(activeSurface, '/features', activeSurface, mounted)}
+                            onClick={() => setOpenMenu(null)}
+                            className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1 shrink-0"
+                          >
+                            All features <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
                         </div>
                       </div>
                     </div>
@@ -377,8 +382,8 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       onClick={() => setOpenMenu((cur) => (cur === 'solution' ? null : 'solution'))}
                       className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
                         openMenu === 'solution' || pathname.startsWith('/specialties')
-                          ? 'text-[#0a3922] bg-[#f8f3eb]'
-                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                          ? 'text-[#0a3922]'
+                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
                       }`}
                     >
                       <span>Solution</span>
@@ -398,9 +403,9 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                               <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#4865ff] block">
                                 Products
                               </span>
-                              <p className="text-[11px] text-[#747679]">
+                              {/* <p className="text-[11px] text-[#747679]">
                                 Switch to dedicated provider &amp; facility portals.
-                              </p>
+                              </p> */}
                             </div>
                             <div className="space-y-2.5">
                               {alternateProducts.map((prod) => {
@@ -417,7 +422,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                         placement: 'solution_mega_menu',
                                       });
                                     }}
-                                    className="block p-3.5 rounded-xl bg-[#f8f3eb]/75 hover:bg-[#e1f4df]/70 border border-[#efeeeb] transition group"
+                                    className="block p-3.5 rounded-lg bg-[#f8f3eb]/75 hover:bg-[#e1f4df]/70 border border-[#efeeeb] transition group"
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#080331]">
@@ -440,11 +445,11 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                             <div className="flex items-center justify-between">
                               <div>
                                 <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
-                                  Specialty
+                                  Specialties
                                 </span>
-                                <p className="text-[11px] text-[#747679]">
+                                {/* <p className="text-[11px] text-[#747679]">
                                   Verified clinician &amp; partner specialties on Manga.
-                                </p>
+                                </p> */}
                               </div>
                               <Link
                                 href="/specialties"
@@ -457,9 +462,9 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
 
                             <div className="grid grid-cols-2 gap-4">
                               <div className="space-y-1.5">
-                                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2">
-                                  Clinician Portal
-                                </span>
+                                {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2">
+                                  Clinician
+                                </span> */}
                                 {CLINICIAN_SPECIALTIES.map((spec) => (
                                   <Link
                                     key={spec.slug}
@@ -470,15 +475,15 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                     <strong className="text-xs font-semibold text-[#080331] block">
                                       {spec.shortTitle}
                                     </strong>
-                                    <span className="text-[10px] text-[#0f3e17]">{spec.badge}</span>
+                                    {/* <span className="text-[10px] text-[#0f3e17]">{spec.badge}</span> */}
                                   </Link>
                                 ))}
                               </div>
 
                               <div className="space-y-1.5">
-                                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2">
-                                  Partner Portal
-                                </span>
+                                {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2">
+                                  Partners
+                                </span> */}
                                 {PARTNER_SPECIALTIES.map((spec) => (
                                   <Link
                                     key={spec.slug}
@@ -489,7 +494,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                     <strong className="text-xs font-semibold text-[#080331] block">
                                       {spec.shortTitle}
                                     </strong>
-                                    <span className="text-[10px] text-[#4865ff]">{spec.badge}</span>
+                                    {/* <span className="text-[10px] text-[#4865ff]">{spec.badge}</span> */}
                                   </Link>
                                 ))}
                               </div>
@@ -520,8 +525,8 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                         pathname.startsWith('/specialties') ||
                         pathname === '/requirements' ||
                         pathname === '/earnings'
-                          ? 'text-[#0a3922] bg-[#f8f3eb]'
-                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                          ? 'text-[#0a3922]'
+                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
                       }`}
                     >
                       <span>How it works</span>
@@ -573,8 +578,8 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       pathname === '/about' ||
                       pathname === '/faq' ||
                       pathname === '/contact'
-                        ? 'text-[#0a3922] bg-[#f8f3eb]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                        ? 'text-[#0a3922]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
                     }`}
                   >
                     <span>Resources</span>
@@ -600,14 +605,17 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                 resource: item.key,
                               });
                             }}
-                            className="block p-3 rounded-xl hover:bg-[#f8f3eb] transition"
+                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-[#f8f3eb] transition"
                           >
+                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#f8f3eb] text-[#0f3e17]">
+                              {item.icon}
+                            </span>
                             <strong className="text-xs font-semibold text-[#080331] block">
                               {item.label}
                             </strong>
-                            <span className="text-[11px] text-[#747679] block mt-0.5 leading-snug">
+                            {/* <span className="text-[11px] text-[#747679] block mt-0.5 leading-snug">
                               {item.desc}
-                            </span>
+                            </span> */}
                           </Link>
                         ))}
                       </div>
@@ -621,8 +629,8 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     href="/pricing"
                     className={`px-3.5 py-2 rounded-xl text-sm font-medium transition ${
                       pathname === '/pricing'
-                        ? 'text-[#0a3922] bg-[#f8f3eb]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                        ? 'text-[#0a3922]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
                     }`}
                   >
                     Pricing
@@ -655,7 +663,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           </nav>
 
           {/* Zone 3: Buttons (Login, Get started) */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0 bg-white/25 backdrop-blur-md border border-[#e6e3dc] rounded-xl px-4 sm:px-6">
             <Link
               href={loginHref}
               onClick={() =>
@@ -677,7 +685,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   placement: 'navbar',
                 })
               }
-              className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition ${getStartedBtnClass}`}
+              className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition ${getStartedBtnClass}`}
             >
               <span>Get started</span>
               <ArrowRight className="w-3.5 h-3.5" />
