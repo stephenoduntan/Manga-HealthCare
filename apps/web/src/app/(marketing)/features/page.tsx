@@ -1,10 +1,11 @@
 import React from 'react';
+import Link from 'next/link';
 import {
   ArrowRight,
   Bell,
   Clock,
+  CreditCard,
   FileText,
-  FlaskConical,
   HeartPulse,
   QrCode,
   ShieldAlert,
@@ -20,30 +21,33 @@ import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
 export const metadata = buildMarketingMetadata({
   surface: 'marketing',
   path: '/features',
-  title: 'Platform Features — Bio-Data Vault, Video/Chat & PDF E-Prescriptions',
+  title: 'Patient Platform Features — Bio-Data Vault, Video/Chat & PDF E-Prescriptions',
   description:
-    'Explore Manga Healthcare patient capabilities: 8-point emergency triage, structured blood group & allergy vault, clinical photo upload, PDF e-prescriptions, lab referrals, and PAT-XXXX pharmacy lookup.',
+    'Explore Manga Healthcare patient capabilities: 8-point emergency triage, instant lobby vs. calendar booking, structured allergy vault, video/chat rooms, PDF e-prescriptions, and Paystack/USSD checkout.',
 });
 
 export default function PatientFeaturesPage() {
   const features = [
     {
+      slug: 'emergency-triage',
       icon: ShieldAlert,
       badge: 'Safety Gate',
       cardTone: 'bg-[#ffede8] border-[#ff643b]/30 md:col-span-7',
       iconTone: 'bg-[#ff643b] text-white',
-      title: 'Mandatory 8-Symptom Emergency Triage',
-      desc: 'Screens 8 acute red flags and clarifying free-text before payment, immediately halting unsafe remote bookings at ₦0 and presenting 112 / 767 ambulance dialers plus nearest emergency lines by Nigerian State.',
+      title: 'Mandatory 8-Symptom Emergency Triage Gate',
+      desc: 'Screens 8 acute red flags and clarifying free-text before payment, immediately halting unsafe remote bookings at ₦0 and presenting 112 / 767 ambulance dialers plus nearest State emergency lines.',
     },
     {
+      slug: 'medical-biodata-vault',
       icon: HeartPulse,
       badge: 'Bio-Data Vault',
       cardTone: 'bg-white border-[#efeeeb] md:col-span-5',
       iconTone: 'bg-[#e1f4df] text-[#0f3e17]',
-      title: 'Blood Group, Genotype & Categorized Allergies',
-      desc: 'Store biological sex, blood group (A+ to O-), genotype (AA, AS, SS, AC), chronic conditions, current medications, surgical history, and Drug/Food/Environmental allergies with severity levels.',
+      title: 'Portable Medical Bio-Data Vault',
+      desc: 'Store blood group, genotype (AA, AS, SS, AC), chronic conditions, current medications, surgical history, and categorized Drug/Food/Environmental allergies with severity levels.',
     },
     {
+      slug: 'multi-modal-consultations',
       icon: Video,
       badge: 'Low-Data Resilient',
       cardTone: 'bg-[#ebf0f8] border-[#4865ff]/20 md:col-span-5',
@@ -52,28 +56,31 @@ export default function PatientFeaturesPage() {
       desc: 'Consult in any mobile or desktop browser over encrypted WebRTC video, switch smoothly to audio or chat on slower connections, and attach clear rash photos or lab slips inside the room.',
     },
     {
+      slug: 'digital-prescriptions',
       icon: FileText,
       badge: 'Verifiable PDF',
       cardTone: 'bg-[#e1f4df] border-[#b1dbb8] md:col-span-7',
       iconTone: 'bg-[#0a3922] text-white',
-      title: 'Structured SOAP Summaries & PDF E-Prescriptions',
-      desc: 'Access Chief Complaint, Body of Hx, Assessment, and Plan clinical summaries alongside a downloadable, MDCN-stamped PDF E-Prescription linked permanently to your visit timeline.',
+      title: 'Printable PDF E-Prescriptions & SOAP Summaries',
+      desc: 'Access Chief Complaint, Body of Hx, Assessment, and Plan clinical summaries alongside a downloadable, MDCN-stamped PDF E-Prescription verifiable at partner pharmacies and labs via PAT-XXXX.',
     },
     {
-      icon: FlaskConical,
-      badge: 'Last-Mile Care',
+      slug: 'instant-and-scheduled-care',
+      icon: Clock,
+      badge: 'Queue or Calendar',
       cardTone: 'bg-[#b1dbb8]/75 border-[#0f3e17]/15 md:col-span-6',
       iconTone: 'bg-white text-[#0a3922]',
-      title: 'Lab Orders, Referrals & PAT-XXXX Fulfillment',
-      desc: 'Present your Patient ID (PAT-XXXX) at any accredited Manga pharmacy, diagnostic lab, radiology centre, or referral hospital for consent-verified retrieval without illegible handwriting errors.',
+      title: 'Instant Lobby & Scheduled Calendar Slots',
+      desc: 'Enter the live "Talk to Doctor Now" GP waiting room or reserve protected calendar slots (mandatory for Psychiatrists, Counsellors & Clinical Psychologists) with 45m & 5m reminders.',
     },
     {
-      icon: Clock,
-      badge: 'Session & Follow-Up',
+      slug: 'local-ngn-payments',
+      icon: CreditCard,
+      badge: 'Paystack & Flutterwave',
       cardTone: 'bg-white border-[#efeeeb] md:col-span-6',
       iconTone: 'bg-[#ebf0f8] text-[#4865ff]',
-      title: '45m/5m Reminders, Closing Timers & Follow-Up Prompts',
-      desc: 'Stay on track with 45-minute and 5-minute pre-session alerts, live 10m/5m/30s in-session closing countdowns, and one-tap discounted 14-day follow-up rebooking.',
+      title: 'Paystack, Bank Transfer & USSD + Follow-Up Savings',
+      desc: 'Pay transparently in Naira via Card, Transfer, or USSD (*737#, *919#, *894#) with zero Beta subscriptions, automatic 50% 14-day follow-up discounts, and grace protections.',
     },
   ];
 
@@ -88,7 +95,7 @@ export default function PatientFeaturesPage() {
             Clinical capabilities built for safety, clarity, and low-bandwidth access.
           </h1>
           <p className="text-base sm:text-lg text-[#222326]/80 leading-relaxed">
-            Every capability below runs actively across our browser portal and NestJS clinical backend—designed so patients and clinicians connect cleanly without hardware barriers.
+            Click any feature card below to read how it operates step by step and how it protects your care experience on mangahealthcare.com.
           </p>
         </div>
 
@@ -99,23 +106,31 @@ export default function PatientFeaturesPage() {
           {features.map((f) => {
             const Icon = f.icon;
             return (
-              <div
-                key={f.title}
-                className={`rounded-[24px] p-7 sm:p-8 border shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-4 ${f.cardTone}`}
+              <Link
+                key={f.slug}
+                href={`/features/${f.slug}`}
+                className={`rounded-[24px] p-7 sm:p-8 border shadow-[0_8px_20px_rgba(75,68,57,0.06)] flex flex-col justify-between space-y-5 hover:border-[#0a3922]/40 transition group ${f.cardTone}`}
               >
-                <div className="flex items-center justify-between">
-                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${f.iconTone}`}>
-                    <Icon className="w-5 h-5" />
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${f.iconTone}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider bg-white text-[#080331] px-3 py-1 rounded-full border border-[#efeeeb]">
+                      {f.badge}
+                    </span>
                   </div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider bg-white text-[#080331] px-3 py-1 rounded-full border border-[#efeeeb]">
-                    {f.badge}
-                  </span>
+                  <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal leading-snug group-hover:text-[#0f3e17] transition">
+                    {f.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#222326]/85 leading-relaxed">{f.desc}</p>
                 </div>
-                <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal leading-snug">
-                  {f.title}
-                </h2>
-                <p className="text-xs sm:text-sm text-[#222326]/85 leading-relaxed">{f.desc}</p>
-              </div>
+
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4865ff]">
+                  <span>Explore feature details</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </Link>
             );
           })}
         </div>

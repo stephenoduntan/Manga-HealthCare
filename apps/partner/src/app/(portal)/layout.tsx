@@ -36,6 +36,10 @@ const PUBLIC_PARTNER_ROUTES = new Set([
   '/how-it-works',
   '/pricing',
   '/getting-started',
+  '/specialties',
+  '/requirements',
+  '/earnings',
+  '/faq',
   '/compliance',
   '/about',
   '/careers',
@@ -48,7 +52,10 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
   const qc = useQueryClient();
   const { theme, toggleTheme } = usePortalPreferences();
 
-  const isPublicPage = PUBLIC_PARTNER_ROUTES.has(pathname);
+  const isPublicPage =
+    PUBLIC_PARTNER_ROUTES.has(pathname) ||
+    pathname.startsWith('/features/') ||
+    pathname.startsWith('/specialties/');
   const isAuthPage = pathname.startsWith('/auth');
   const isOnboardingPage = pathname.startsWith('/onboarding');
   const isWorkspacePage = !isPublicPage && !isAuthPage && !isOnboardingPage;

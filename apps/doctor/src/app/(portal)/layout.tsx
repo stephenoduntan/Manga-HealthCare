@@ -3,7 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { PortalAppShell, PersistentEmergencyBar } from '@manga/design-system';
+import { 
+  PortalAppShell, 
+  //PersistentEmergencyBar 
+} from '@manga/design-system';
 import {
   Activity,
   Calendar,
@@ -33,6 +36,7 @@ const PUBLIC_DOCTOR_ROUTES = new Set([
   '/features',
   '/how-it-works',
   '/requirements',
+  '/specialties',
   '/earnings',
   '/faq',
   '/pricing',
@@ -50,7 +54,10 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const isPublicPage = PUBLIC_DOCTOR_ROUTES.has(pathname);
+  const isPublicPage =
+    PUBLIC_DOCTOR_ROUTES.has(pathname) ||
+    pathname.startsWith('/features/') ||
+    pathname.startsWith('/specialties/');
   const isAuthPage = pathname.startsWith('/auth');
   const isOnboardingPage = pathname.startsWith('/onboarding');
   const isPortalWorkspace = !isPublicPage && !isAuthPage && !isOnboardingPage;
@@ -71,10 +78,10 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
           {children}
         </main>
-        <PersistentEmergencyBar
+        {/* <PersistentEmergencyBar
           position="bottom"
           message="Doctor Workspace Notice: In case of acute decompensation during a call, trigger emergency 112 dispatch immediately:"
-        />
+        /> */}
       </div>
     );
   }
@@ -116,10 +123,10 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
           {children}
         </main>
-        <PersistentEmergencyBar
+        {/* <PersistentEmergencyBar
           position="bottom"
           message="Doctor Workspace Notice: In case of acute decompensation during a call, trigger emergency 112 dispatch immediately:"
-        />
+        /> */}
       </div>
     );
   }

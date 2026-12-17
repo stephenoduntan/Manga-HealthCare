@@ -7,63 +7,42 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
+  Building2,
   ChevronDown,
-  Globe,
   HelpCircle,
   Menu,
+  Stethoscope,
   X,
 } from 'lucide-react';
 import { PortalSurface, resolvePortalHref } from '@manga/portal-core/lib/domains';
 import { trackMarketingEvent } from '@manga/portal-core/lib/analytics';
+import {
+  CLINICIAN_SPECIALTIES,
+  PARTNER_SPECIALTIES,
+  RESOURCE_LINKS,
+  getFeaturesForSurface,
+  type MarketingFeatureSurface,
+} from '@manga/portal-core/data/marketingCatalog';
 
 export type MarketingSurface = 'marketing' | 'doctor' | 'partner' | 'help' | 'blog' | 'legal';
 
-interface NavItem {
-  label: string;
-  subPath: string;
-}
+type DropdownKey = 'features' | 'solution' | 'how-it-works' | 'resources';
 
-const PORTAL_SWITCHER_ITEMS: Array<{
-  surface: PortalSurface;
-  label: string;
-  desc: string;
-}> = [
-  { surface: 'marketing', label: 'Patients & Public', desc: 'Instant lobby & scheduled visits' },
-  { surface: 'doctor', label: 'Doctors, Therapists & Locums', desc: 'MDCN practice & SOAP EHR' },
-  { surface: 'partner', label: 'Pharmacies, Labs & Referrals', desc: 'PAT-XXXX order verification' },
-  { surface: 'help', label: 'Help Centre', desc: 'Guides & billing assistance' },
-  { surface: 'blog', label: 'Clinical Journal & Blog', desc: 'Physician-authored articles' },
-  { surface: 'legal', label: 'NDPR & Legal Hub', desc: 'NDPA, Consent & Safety policies' },
-];
+const SUBTITLE_MAP: Record<MarketingSurface, string> = {
+  marketing: 'Patient Care',
+  doctor: 'Doctors & Locums',
+  partner: 'Partner Network',
+  help: 'Help Centre',
+  blog: 'Clinical Journal',
+  legal: 'NDPR & Legal Hub',
+};
 
-const NAV_CONFIG: Record<MarketingSurface, NavItem[]> = {
-  marketing: [
-    { label: 'How It Works', subPath: '/how-it-works' },
-    { label: 'Features', subPath: '/features' },
-    { label: 'Pricing', subPath: '/pricing' },
-    { label: 'About', subPath: '/about' },
-    { label: 'Contact', subPath: '/contact' },
-  ],
-  doctor: [
-    { label: 'How It Works', subPath: '/how-it-works' },
-    { label: 'Requirements', subPath: '/requirements' },
-    { label: 'Earnings', subPath: '/earnings' },
-    { label: 'Features', subPath: '/features' },
-    { label: 'FAQ', subPath: '/faq' },
-  ],
-  partner: [
-    { label: 'How It Works', subPath: '/how-it-works' },
-    { label: 'Onboarding', subPath: '/onboarding' },
-    { label: 'Compliance', subPath: '/compliance' },
-    { label: 'Features', subPath: '/features' },
-    { label: 'Pricing', subPath: '/pricing' },
-  ],
+const SUPPORTING_NAV: Record<'help' | 'blog' | 'legal', Array<{ label: string; subPath: string }>> = {
   help: [
-    { label: 'Search Hub', subPath: '/' },
+    { label: 'Help Hub', subPath: '/' },
     { label: 'Patients', subPath: '/patients' },
     { label: 'Doctors & Locums', subPath: '/doctors' },
     { label: 'Partners', subPath: '/partners' },
-    { label: 'Contact Support', subPath: '/contact' },
   ],
   blog: [
     { label: 'All Articles', subPath: '/' },
@@ -72,22 +51,79 @@ const NAV_CONFIG: Record<MarketingSurface, NavItem[]> = {
     { label: 'Clinician Journal', subPath: '/?cat=clinical' },
   ],
   legal: [
-    { label: 'Overview', subPath: '/' },
+    { label: 'Privacy', subPath: '/ndpr-privacy' },
     { label: 'Terms', subPath: '/terms' },
-    { label: 'NDPR Privacy', subPath: '/ndpr-privacy' },
     { label: 'Consent', subPath: '/telemedicine-consent' },
     { label: 'Emergency', subPath: '/emergency-disclaimer' },
   ],
 };
 
-const SUBTITLE_MAP: Record<MarketingSurface, string> = {
-  marketing: 'Clinical Telemedicine',
-  doctor: 'For Clinicians & Locums',
-  partner: 'Partner Fulfillment Network',
-  help: 'Help Centre',
-  blog: 'Clinical Journal',
-  legal: 'NDPR & Legal Hub',
-};
+function getAlternateProducts(activeSurface: MarketingSurface) {
+  const catalog: Array<{
+    surface: PortalSurface;
+    title: string;
+    desc: string;
+    badge: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    {
+      surface: 'marketing',
+      title: 'Patients & Families',
+      desc: 'Browser triage, instant GP lobby & scheduled specialist visits.',
+      badge: 'mangahealthcare.com',
+      icon: Stethoscope,
+    },
+    {
+      surface: 'doctor',
+      title: 'Doctors & Locums',
+      desc: 'MDCN/CPCN/NACP care workspace, SOAP EHR & biweekly NGN payouts.',
+      badge: 'doctor.mangahealthcare.com',
+      icon: Stethoscope,
+    },
+    {
+      surface: 'partner',
+      title: 'Partners',
+      desc: 'Pharmacies, labs, radiology & hospitals fulfilling PAT-XXXX orders.',
+      badge: 'partner.mangahealthcare.com',
+      icon: Building2,
+    },
+  ];
+  return catalog.filter((item) => item.surface !== activeSurface);
+}
+
+function getHowItWorksItems(activeSurface: MarketingSurface) {
+  const isPartner = activeSurface === 'partner';
+  return [
+    {
+      label: 'Getting Started',
+      subPath: '/getting-started',
+      desc: isPartner
+        ? 'From signup & accreditation to counter PAT-XXXX fulfillment.'
+        : 'Step-by-step from signup & onboarding to getting paid biweekly.',
+    },
+    {
+      label: 'Specialty you can offer',
+      subPath: '/specialties',
+      desc: isPartner
+        ? 'Pharmacy, Diagnostic Lab, Radiology & Referral Hospital tiers.'
+        : 'GP (MDCN), Psychiatrist (MDCN), Counsellor & Clinical Psychologist.',
+    },
+    {
+      label: 'Requirement',
+      subPath: '/requirements',
+      desc: isPartner
+        ? 'CAC, PCN, MLSCN, RRBN & State MoH / HEFAMAA verification docs.'
+        : 'MDCN / CPCN / NACP licenses, degrees & Locum ID checklist.',
+    },
+    {
+      label: 'Earnings & Payment',
+      subPath: '/earnings',
+      desc: isPartner
+        ? 'Zero Beta subscription fees & direct patient counter settlement.'
+        : 'Platform NGN rates, NUBAN lookup & 14-day ACCRUED payout cycle.',
+    },
+  ];
+}
 
 export function SubdomainMarketingTopBar({ activeSurface }: { activeSurface: MarketingSurface }) {
   const [mounted, setMounted] = useState(false);
@@ -101,7 +137,7 @@ export function SubdomainMarketingTopBar({ activeSurface }: { activeSurface: Mar
 
   return (
     <div className="bg-[#0a3922] text-[#fffefc] px-4 py-2 text-[11px] border-b border-[#ff643b]/25">
-      <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-4">
           {roleLinks.map((item) => {
             const isCurrent = activeSurface === item.surface;
@@ -109,14 +145,6 @@ export function SubdomainMarketingTopBar({ activeSurface }: { activeSurface: Mar
               <Link
                 key={item.surface}
                 href={resolvePortalHref(item.surface, '/', activeSurface, mounted)}
-                onClick={() =>
-                  !isCurrent &&
-                  trackMarketingEvent('cross_portal_nav', {
-                    from_surface: activeSurface,
-                    to_surface: item.surface,
-                    placement: 'top_bar',
-                  })
-                }
                 className={`transition inline-flex items-center gap-1.5 ${
                   isCurrent ? 'text-[#31ce01] font-semibold' : 'text-[#cfe7d3] hover:text-white'
                 }`}
@@ -126,36 +154,17 @@ export function SubdomainMarketingTopBar({ activeSurface }: { activeSurface: Mar
             );
           })}
         </div>
-
         <div className="flex flex-wrap items-center gap-4 text-[#cfe7d3]">
           <Link
             href={resolvePortalHref('help', '/', activeSurface, mounted)}
-            onClick={() =>
-              trackMarketingEvent('cross_portal_nav', {
-                from_surface: activeSurface,
-                to_surface: 'help',
-                placement: 'top_bar',
-              })
-            }
-            className={`hover:text-white inline-flex items-center gap-1 ${
-              activeSurface === 'help' ? 'text-[#31ce01] font-semibold' : ''
-            }`}
+            className="hover:text-white inline-flex items-center gap-1"
           >
             <HelpCircle className="w-3 h-3" />
             <span>Help Centre</span>
           </Link>
           <Link
             href={resolvePortalHref('blog', '/', activeSurface, mounted)}
-            onClick={() =>
-              trackMarketingEvent('cross_portal_nav', {
-                from_surface: activeSurface,
-                to_surface: 'blog',
-                placement: 'top_bar',
-              })
-            }
-            className={`hover:text-white inline-flex items-center gap-1 ${
-              activeSurface === 'blog' ? 'text-[#31ce01] font-semibold' : ''
-            }`}
+            className="hover:text-white inline-flex items-center gap-1"
           >
             <BookOpen className="w-3 h-3" />
             <span>Blog</span>
@@ -176,25 +185,26 @@ export function SubdomainMarketingTopBar({ activeSurface }: { activeSurface: Mar
 export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: MarketingSurface }) {
   const pathname = usePathname() || '/';
   const [mounted, setMounted] = useState(false);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<DropdownKey | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const switcherRef = useRef<HTMLDivElement>(null);
+  const [mobileExpanded, setMobileExpanded] = useState<DropdownKey | null>(null);
+  const navContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
+    setOpenMenu(null);
     setMobileMenuOpen(false);
-    setSwitcherOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!switcherOpen) return;
+    if (!openMenu) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSwitcherOpen(false);
+      if (e.key === 'Escape') setOpenMenu(null);
     };
     const onMouseDown = (e: MouseEvent) => {
-      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
-        setSwitcherOpen(false);
+      if (navContainerRef.current && !navContainerRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -203,251 +213,696 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onMouseDown);
     };
-  }, [switcherOpen]);
+  }, [openMenu]);
+
+  const isCorePortal =
+    activeSurface === 'marketing' || activeSurface === 'doctor' || activeSurface === 'partner';
+  const featureSurface: MarketingFeatureSurface =
+    activeSurface === 'doctor' || activeSurface === 'partner' ? activeSurface : 'marketing';
+  const activeFeatures = getFeaturesForSurface(featureSurface);
+  const alternateProducts = getAlternateProducts(activeSurface);
+  const howItWorksItems = getHowItWorksItems(activeSurface);
+
+  const authSurface: PortalSurface =
+    activeSurface === 'doctor' ? 'doctor' : activeSurface === 'partner' ? 'partner' : 'patient';
 
   const homeHref = resolvePortalHref(activeSurface, '/', activeSurface, mounted);
-  const navItems = NAV_CONFIG[activeSurface];
+  const loginHref = resolvePortalHref(authSurface, '/auth', activeSurface, mounted);
+  const getStartedHref = resolvePortalHref(
+    authSurface,
+    activeSurface === 'doctor'
+      ? '/auth?mode=apply'
+      : activeSurface === 'partner'
+      ? '/auth?flow=signup'
+      : '/auth?flow=signup&intent=instant',
+    activeSurface,
+    mounted,
+  );
+
+  const getStartedBtnClass =
+    activeSurface === 'doctor'
+      ? 'bg-[#4865ff] hover:bg-[#3552eb] text-white shadow-[0_6px_18px_rgba(72,101,255,0.28)]'
+      : activeSurface === 'partner'
+      ? 'bg-[#0a3922] hover:bg-[#0f3e17] text-white shadow-[0_6px_18px_rgba(10,57,34,0.22)]'
+      : 'bg-[#ff643b] hover:brightness-105 text-white shadow-[0_6px_18px_rgba(255,100,59,0.28)]';
+
+  const resolveResourceHref = (item: (typeof RESOURCE_LINKS)[number]) => {
+    if (item.kind === 'surface') {
+      return resolvePortalHref(item.surface, item.subPath, activeSurface, mounted);
+    }
+    const targetSurface: PortalSurface = isCorePortal ? activeSurface : 'marketing';
+    return resolvePortalHref(targetSurface, item.subPath, activeSurface, mounted);
+  };
 
   return (
-    <header className="sticky top-3 z-40 px-4 md:px-8 py-2">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white/95 backdrop-blur-md border border-[#efeeeb] rounded-full px-4 sm:px-5 py-2.5 sm:py-3 shadow-[0_8px_24px_rgba(75,68,57,0.08)] flex items-center justify-between gap-3">
-          <Link href={homeHref} className="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
-            <div className="w-9 h-9 rounded-full bg-[#0a3922] flex items-center justify-center text-[#e1f4df] font-serif text-lg group-hover:scale-105 transition-transform">
+    <header className="sticky top-3 sm:top-4 z-50 px-4 sm:px-6 lg:px-8">
+      <div ref={navContainerRef} className="max-w-7xl mx-auto">
+        {/* OhMD-Aligned 3-Zone Floating Bar: Logo || Nav Items || Login + Get started */}
+        <div className="bg-white/90 backdrop-blur-md border border-[#e6e3dc] rounded-2xl shadow-[0_10px_30px_rgba(75,68,57,0.08)] px-4 sm:px-6 h-16 sm:h-[68px] flex items-center justify-between gap-4">
+          {/* Zone 1: Logo */}
+          <Link href={homeHref} className="flex items-center gap-2.5 shrink-0 group">
+            <div className="w-9 h-9 rounded-xl bg-[#0a3922] flex items-center justify-center text-[#e1f4df] font-serif text-lg group-hover:scale-105 transition-transform">
               M
             </div>
-            <div>
-              <span className="font-serif text-base sm:text-xl tracking-tight text-[#080331] leading-none block font-normal">
-                MANGA HEALTHCARE
+            <div className="leading-none">
+              <span className="font-serif text-lg sm:text-xl tracking-tight text-[#080331] block font-normal">
+                Manga Healthcare
               </span>
-              <span className="text-[10px] uppercase tracking-[0.12em] text-[#0f3e17] font-semibold block mt-0.5">
+              <span className="text-[10px] font-medium text-[#0f3e17] tracking-wide block mt-0.5">
                 {SUBTITLE_MAP[activeSurface]}
               </span>
             </div>
           </Link>
 
+          {/* Zone 2: Centered Navigation Items */}
           <nav
-            aria-label="Primary Subdomain Navigation"
-            className="hidden lg:flex items-center gap-4 text-[11px] font-semibold uppercase tracking-wider text-[#747679]"
+            aria-label="Primary Navigation"
+            className="hidden lg:flex items-center justify-center gap-1 xl:gap-2"
           >
-            {navItems.map((item) => {
-              const resolved = resolvePortalHref(activeSurface, item.subPath, activeSurface, mounted);
-              const isActive =
-                pathname === item.subPath ||
-                (item.subPath !== '/' && pathname.startsWith(item.subPath.split('?')[0] || item.subPath));
-              return (
-                <Link
-                  key={item.label}
-                  href={resolved}
-                  className={`transition-colors py-1 whitespace-nowrap ${
-                    isActive
-                      ? 'text-[#0a3922] border-b-2 border-[#0a3922]'
-                      : 'hover:text-[#0a3922]'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Cross-Portal Switcher */}
-            <div ref={switcherRef} className="relative hidden md:block">
-              <button
-                type="button"
-                aria-expanded={switcherOpen}
-                aria-label="Switch Portal"
-                onClick={() => setSwitcherOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#080331] bg-[#f8f3eb] hover:bg-[#e1f4df] border border-[#efeeeb] px-3.5 py-2 rounded-full transition cursor-pointer"
-              >
-                <Globe className="w-3.5 h-3.5 text-[#0f3e17]" />
-                <span>Switch Portal</span>
-                <ChevronDown
-                  className={`w-3 h-3 transition-transform ${switcherOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-
-              {switcherOpen && (
+            {isCorePortal ? (
+              <>
+                {/* 1. Features Dropdown (Domain-Scoped Only) */}
                 <div
-                  role="menu"
-                  aria-label="Manga Healthcare Portal Switcher"
-                  className="absolute right-0 top-11 z-50 w-72 rounded-2xl bg-white border border-[#efeeeb] shadow-[0_16px_36px_rgba(75,68,57,0.14)] p-2 space-y-1"
+                  className="relative"
+                  onMouseEnter={() => setOpenMenu('features')}
+                  onMouseLeave={() => setOpenMenu((cur) => (cur === 'features' ? null : cur))}
                 >
-                  {PORTAL_SWITCHER_ITEMS.map((entry) => {
-                    const isCurrent = entry.surface === activeSurface;
-                    return (
-                      <Link
-                        key={entry.surface}
-                        href={resolvePortalHref(entry.surface, '/', activeSurface, mounted)}
-                        onClick={() => {
-                          setSwitcherOpen(false);
-                          trackMarketingEvent('cross_portal_nav', {
-                            from_surface: activeSurface,
-                            to_surface: entry.surface,
-                            placement: 'portal_switcher',
-                          });
-                        }}
-                        className={`block px-3.5 py-2.5 rounded-xl transition ${
-                          isCurrent
-                            ? 'bg-[#e1f4df] text-[#0f3e17]'
-                            : 'hover:bg-[#f8f3eb] text-[#080331]'
-                        }`}
-                      >
-                        <strong className="text-xs font-semibold block">{entry.label}</strong>
-                        <span className="text-[11px] text-[#747679] block">{entry.desc}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                  <button
+                    type="button"
+                    aria-expanded={openMenu === 'features'}
+                    onClick={() => setOpenMenu((cur) => (cur === 'features' ? null : 'features'))}
+                    className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
+                      openMenu === 'features' || pathname.startsWith('/features')
+                        ? 'text-[#0a3922] bg-[#f8f3eb]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                    }`}
+                  >
+                    <span>Features</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        openMenu === 'features' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
 
-            {activeSurface === 'doctor' ? (
-              <>
-                <Link
-                  href={resolvePortalHref('doctor', '/auth', activeSurface, mounted)}
-                  onClick={() =>
-                    trackMarketingEvent('cta_click', { surface: 'doctor', action: 'login', placement: 'navbar' })
-                  }
-                  className="hidden sm:inline-flex text-xs font-semibold text-[#080331] border border-[#080331]/20 px-4 py-2 rounded-full hover:bg-neutral-50 transition"
+                  {openMenu === 'features' && (
+                    <div className="absolute left-0 top-full pt-3 w-[580px] xl:w-[640px] z-50">
+                      <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-5 space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#efeeeb] pb-3">
+                          <div>
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
+                              {SUBTITLE_MAP[activeSurface]} Features
+                            </span>
+                            <p className="text-xs text-[#747679]">
+                              Inspect dedicated workflows available on this domain.
+                            </p>
+                          </div>
+                          <Link
+                            href={resolvePortalHref(activeSurface, '/features', activeSurface, mounted)}
+                            onClick={() => setOpenMenu(null)}
+                            className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1 shrink-0"
+                          >
+                            All features <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {activeFeatures.map((feat) => (
+                            <Link
+                              key={feat.slug}
+                              href={resolvePortalHref(
+                                activeSurface,
+                                `/features/${feat.slug}`,
+                                activeSurface,
+                                mounted,
+                              )}
+                              onClick={() => {
+                                setOpenMenu(null);
+                                trackMarketingEvent('cta_click', {
+                                  surface: activeSurface,
+                                  nav_item: 'features',
+                                  feature: feat.slug,
+                                });
+                              }}
+                              className={`p-3 rounded-xl border transition block ${
+                                pathname === `/features/${feat.slug}`
+                                  ? 'bg-[#e1f4df]/60 border-[#0f3e17]/30'
+                                  : 'border-transparent hover:bg-[#f8f3eb] hover:border-[#efeeeb]'
+                              }`}
+                            >
+                              <strong className="text-xs font-semibold text-[#080331] block">
+                                {feat.shortTitle}
+                              </strong>
+                              <span className="text-[11px] text-[#747679] line-clamp-2 mt-0.5 block leading-snug">
+                                {feat.tagline}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* 2A. Solution Mega-Menu (Patient Only) */}
+                {activeSurface === 'marketing' && (
+                  <div
+                    className="relative"
+                    onMouseEnter={() => setOpenMenu('solution')}
+                    onMouseLeave={() => setOpenMenu((cur) => (cur === 'solution' ? null : cur))}
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={openMenu === 'solution'}
+                      onClick={() => setOpenMenu((cur) => (cur === 'solution' ? null : 'solution'))}
+                      className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
+                        openMenu === 'solution' || pathname.startsWith('/specialties')
+                          ? 'text-[#0a3922] bg-[#f8f3eb]'
+                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                      }`}
+                    >
+                      <span>Solution</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          openMenu === 'solution' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {openMenu === 'solution' && (
+                      <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[720px] xl:w-[800px] z-50">
+                        <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-6 grid grid-cols-12 gap-6">
+                          {/* Section 1 (Left): Products */}
+                          <div className="col-span-5 border-r border-[#efeeeb] pr-5 space-y-3">
+                            <div className="space-y-0.5">
+                              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#4865ff] block">
+                                Products
+                              </span>
+                              <p className="text-[11px] text-[#747679]">
+                                Switch to dedicated provider &amp; facility portals.
+                              </p>
+                            </div>
+                            <div className="space-y-2.5">
+                              {alternateProducts.map((prod) => {
+                                const Icon = prod.icon;
+                                return (
+                                  <Link
+                                    key={prod.surface}
+                                    href={resolvePortalHref(prod.surface, '/', activeSurface, mounted)}
+                                    onClick={() => {
+                                      setOpenMenu(null);
+                                      trackMarketingEvent('cross_portal_nav', {
+                                        from_surface: activeSurface,
+                                        to_surface: prod.surface,
+                                        placement: 'solution_mega_menu',
+                                      });
+                                    }}
+                                    className="block p-3.5 rounded-xl bg-[#f8f3eb]/75 hover:bg-[#e1f4df]/70 border border-[#efeeeb] transition group"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#080331]">
+                                        <Icon className="w-3.5 h-3.5 text-[#0f3e17]" />
+                                        {prod.title}
+                                      </span>
+                                      <ArrowRight className="w-3.5 h-3.5 text-[#747679] group-hover:translate-x-0.5 transition-transform" />
+                                    </div>
+                                    <p className="text-[11px] text-[#747679] mt-1 leading-snug">
+                                      {prod.desc}
+                                    </p>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Section 2 (Right): Specialty */}
+                          <div className="col-span-7 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
+                                  Specialty
+                                </span>
+                                <p className="text-[11px] text-[#747679]">
+                                  Verified clinician &amp; partner specialties on Manga.
+                                </p>
+                              </div>
+                              <Link
+                                href="/specialties"
+                                onClick={() => setOpenMenu(null)}
+                                className="text-[11px] font-semibold text-[#4865ff] hover:underline"
+                              >
+                                View all →
+                              </Link>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="space-y-1.5">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2">
+                                  Clinician Portal
+                                </span>
+                                {CLINICIAN_SPECIALTIES.map((spec) => (
+                                  <Link
+                                    key={spec.slug}
+                                    href={`/specialties/${spec.slug}`}
+                                    onClick={() => setOpenMenu(null)}
+                                    className="block px-2.5 py-2 rounded-lg hover:bg-[#f8f3eb] transition"
+                                  >
+                                    <strong className="text-xs font-semibold text-[#080331] block">
+                                      {spec.shortTitle}
+                                    </strong>
+                                    <span className="text-[10px] text-[#0f3e17]">{spec.badge}</span>
+                                  </Link>
+                                ))}
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2">
+                                  Partner Portal
+                                </span>
+                                {PARTNER_SPECIALTIES.map((spec) => (
+                                  <Link
+                                    key={spec.slug}
+                                    href={`/specialties/${spec.slug}`}
+                                    onClick={() => setOpenMenu(null)}
+                                    className="block px-2.5 py-2 rounded-lg hover:bg-[#f8f3eb] transition"
+                                  >
+                                    <strong className="text-xs font-semibold text-[#080331] block">
+                                      {spec.shortTitle}
+                                    </strong>
+                                    <span className="text-[10px] text-[#4865ff]">{spec.badge}</span>
+                                  </Link>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 2B. How it works Dropdown (Doctor & Partner Only) */}
+                {(activeSurface === 'doctor' || activeSurface === 'partner') && (
+                  <div
+                    className="relative"
+                    onMouseEnter={() => setOpenMenu('how-it-works')}
+                    onMouseLeave={() => setOpenMenu((cur) => (cur === 'how-it-works' ? null : cur))}
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={openMenu === 'how-it-works'}
+                      onClick={() =>
+                        setOpenMenu((cur) => (cur === 'how-it-works' ? null : 'how-it-works'))
+                      }
+                      className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
+                        openMenu === 'how-it-works' ||
+                        pathname === '/getting-started' ||
+                        pathname.startsWith('/specialties') ||
+                        pathname === '/requirements' ||
+                        pathname === '/earnings'
+                          ? 'text-[#0a3922] bg-[#f8f3eb]'
+                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                      }`}
+                    >
+                      <span>How it works</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          openMenu === 'how-it-works' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {openMenu === 'how-it-works' && (
+                      <div className="absolute left-0 top-full pt-3 w-[430px] z-50">
+                        <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-4 space-y-1.5">
+                          {howItWorksItems.map((item) => (
+                            <Link
+                              key={item.subPath}
+                              href={resolvePortalHref(activeSurface, item.subPath, activeSurface, mounted)}
+                              onClick={() => setOpenMenu(null)}
+                              className={`block p-3 rounded-xl transition ${
+                                pathname === item.subPath
+                                  ? 'bg-[#e1f4df]/65 text-[#0f3e17]'
+                                  : 'hover:bg-[#f8f3eb] text-[#080331]'
+                              }`}
+                            >
+                              <strong className="text-xs font-semibold block">{item.label}</strong>
+                              <span className="text-[11px] text-[#747679] block mt-0.5 leading-snug">
+                                {item.desc}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 3. Resources Dropdown (All Portals) */}
+                <div
+                  className="relative"
+                  onMouseEnter={() => setOpenMenu('resources')}
+                  onMouseLeave={() => setOpenMenu((cur) => (cur === 'resources' ? null : cur))}
                 >
-                  Practitioner Login
-                </Link>
-                <Link
-                  href={resolvePortalHref('doctor', '/auth?mode=apply', activeSurface, mounted)}
-                  onClick={() =>
-                    trackMarketingEvent('begin_onboarding', { surface: 'doctor', placement: 'navbar' })
-                  }
-                  className="hidden sm:inline-flex bg-[#4865ff] text-white px-4 sm:px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-[0_8px_20px_rgba(72,101,255,0.22)] items-center gap-1.5"
-                >
-                  <span>Apply as a Clinician</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </>
-            ) : activeSurface === 'partner' ? (
-              <>
-                <Link
-                  href={resolvePortalHref('partner', '/auth', activeSurface, mounted)}
-                  onClick={() =>
-                    trackMarketingEvent('cta_click', { surface: 'partner', action: 'login', placement: 'navbar' })
-                  }
-                  className="hidden sm:inline-flex text-xs font-semibold text-[#080331] border border-[#080331]/20 px-4 py-2 rounded-full hover:bg-neutral-50 transition"
-                >
-                  Partner Login
-                </Link>
-                <Link
-                  href={resolvePortalHref('partner', '/onboarding', activeSurface, mounted)}
-                  onClick={() =>
-                    trackMarketingEvent('begin_onboarding', { surface: 'partner', placement: 'navbar' })
-                  }
-                  className="hidden sm:inline-flex bg-[#0f3e17] text-[#fffefc] px-4 sm:px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider hover:bg-[#0a3922] transition items-center gap-1.5"
-                >
-                  <span>Partner With Us</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                  <button
+                    type="button"
+                    aria-expanded={openMenu === 'resources'}
+                    onClick={() => setOpenMenu((cur) => (cur === 'resources' ? null : 'resources'))}
+                    className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
+                      openMenu === 'resources' ||
+                      pathname === '/about' ||
+                      pathname === '/faq' ||
+                      pathname === '/contact'
+                        ? 'text-[#0a3922] bg-[#f8f3eb]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                    }`}
+                  >
+                    <span>Resources</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        openMenu === 'resources' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {openMenu === 'resources' && (
+                    <div className="absolute right-0 top-full pt-3 w-[340px] z-50">
+                      <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-4 space-y-1">
+                        {RESOURCE_LINKS.map((item) => (
+                          <Link
+                            key={item.key}
+                            href={resolveResourceHref(item)}
+                            onClick={() => {
+                              setOpenMenu(null);
+                              trackMarketingEvent('cta_click', {
+                                surface: activeSurface,
+                                nav_item: 'resources',
+                                resource: item.key,
+                              });
+                            }}
+                            className="block p-3 rounded-xl hover:bg-[#f8f3eb] transition"
+                          >
+                            <strong className="text-xs font-semibold text-[#080331] block">
+                              {item.label}
+                            </strong>
+                            <span className="text-[11px] text-[#747679] block mt-0.5 leading-snug">
+                              {item.desc}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* 4. Pricing (Patient Only) */}
+                {activeSurface === 'marketing' && (
+                  <Link
+                    href="/pricing"
+                    className={`px-3.5 py-2 rounded-xl text-sm font-medium transition ${
+                      pathname === '/pricing'
+                        ? 'text-[#0a3922] bg-[#f8f3eb]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                    }`}
+                  >
+                    Pricing
+                  </Link>
+                )}
               </>
             ) : (
               <>
+                {SUPPORTING_NAV[activeSurface as 'help' | 'blog' | 'legal'].map((item) => (
+                  <Link
+                    key={item.label}
+                    href={resolvePortalHref(activeSurface, item.subPath, activeSurface, mounted)}
+                    className={`px-3 py-2 rounded-xl text-sm font-medium transition ${
+                      pathname === item.subPath
+                        ? 'text-[#0a3922] bg-[#f8f3eb]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
                 <Link
-                  href={resolvePortalHref('patient', '/auth', activeSurface, mounted)}
-                  onClick={() =>
-                    trackMarketingEvent('cta_click', { surface: 'marketing', action: 'login', placement: 'navbar' })
-                  }
-                  className="hidden sm:inline-flex text-xs font-semibold text-[#080331] border border-[#080331]/20 px-4 py-2 rounded-full hover:bg-neutral-50 transition"
+                  href={resolvePortalHref('marketing', '/', activeSurface, mounted)}
+                  className="px-3 py-2 rounded-xl text-sm font-medium text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70 transition"
                 >
-                  Sign In
-                </Link>
-                <Link
-                  href={resolvePortalHref('patient', '/auth?intent=instant', activeSurface, mounted)}
-                  onClick={() =>
-                    trackMarketingEvent('begin_onboarding', { surface: 'marketing', intent: 'instant', placement: 'navbar' })
-                  }
-                  className="bg-[#ff643b] text-white px-4 sm:px-5 py-2.5 rounded-full text-[11px] sm:text-xs font-semibold uppercase tracking-wider hover:brightness-105 transition shadow-[0_8px_20px_rgba(255,100,59,0.28)] inline-flex items-center gap-1.5"
-                >
-                  <span>Talk to a Doctor Now</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  Patient Care
                 </Link>
               </>
             )}
+          </nav>
 
-            {/* Mobile Drawer Trigger */}
+          {/* Zone 3: Buttons (Login, Get started) */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href={loginHref}
+              onClick={() =>
+                trackMarketingEvent('cta_click', {
+                  surface: activeSurface,
+                  action: 'login',
+                  placement: 'navbar',
+                })
+              }
+              className="hidden sm:inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold text-[#080331] hover:bg-[#f8f3eb] transition"
+            >
+              Login
+            </Link>
+            <Link
+              href={getStartedHref}
+              onClick={() =>
+                trackMarketingEvent('begin_onboarding', {
+                  surface: activeSurface,
+                  placement: 'navbar',
+                })
+              }
+              className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition ${getStartedBtnClass}`}
+            >
+              <span>Get started</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+
             <button
               type="button"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden w-9 h-9 rounded-full border border-[#efeeeb] bg-[#f8f3eb] flex items-center justify-center text-[#080331]"
+              className="lg:hidden w-9 h-9 rounded-xl border border-[#e6e3dc] bg-[#f8f3eb] flex items-center justify-center text-[#080331]"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile Menu Panel */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-2 bg-white rounded-3xl border border-[#efeeeb] shadow-[0_18px_40px_rgba(75,68,57,0.14)] p-5 space-y-5">
-            <div className="space-y-2">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#747679] block">
-                {SUBTITLE_MAP[activeSurface]} Pages
-              </span>
+          <div className="lg:hidden mt-2 bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_18px_40px_rgba(75,68,57,0.14)] p-4 sm:p-5 space-y-3 max-h-[80vh] overflow-y-auto">
+            {isCorePortal ? (
+              <>
+                {/* Features accordion */}
+                <div className="border-b border-[#efeeeb] pb-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMobileExpanded((cur) => (cur === 'features' ? null : 'features'))
+                    }
+                    className="w-full flex items-center justify-between py-2 text-sm font-semibold text-[#080331]"
+                  >
+                    <span>Features</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform ${
+                        mobileExpanded === 'features' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {mobileExpanded === 'features' && (
+                    <div className="grid grid-cols-1 gap-1.5 pt-2 pb-2">
+                      {activeFeatures.map((feat) => (
+                        <Link
+                          key={feat.slug}
+                          href={resolvePortalHref(
+                            activeSurface,
+                            `/features/${feat.slug}`,
+                            activeSurface,
+                            mounted,
+                          )}
+                          className="px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-medium text-[#080331]"
+                        >
+                          {feat.shortTitle}
+                        </Link>
+                      ))}
+                      <Link
+                        href={resolvePortalHref(activeSurface, '/features', activeSurface, mounted)}
+                        className="px-3 py-1.5 text-xs font-semibold text-[#4865ff]"
+                      >
+                        View all features →
+                      </Link>
+                    </div>
+                  )}
+                </div>
+
+                {/* Solution accordion (Patient Only) */}
+                {activeSurface === 'marketing' && (
+                  <div className="border-b border-[#efeeeb] pb-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMobileExpanded((cur) => (cur === 'solution' ? null : 'solution'))
+                      }
+                      className="w-full flex items-center justify-between py-2 text-sm font-semibold text-[#080331]"
+                    >
+                      <span>Solution</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${
+                          mobileExpanded === 'solution' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {mobileExpanded === 'solution' && (
+                      <div className="space-y-3 pt-2 pb-2">
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4865ff] block">
+                            Products
+                          </span>
+                          {alternateProducts.map((prod) => (
+                            <Link
+                              key={prod.surface}
+                              href={resolvePortalHref(prod.surface, '/', activeSurface, mounted)}
+                              className="block px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-semibold text-[#080331]"
+                            >
+                              {prod.title}
+                            </Link>
+                          ))}
+                        </div>
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block">
+                            Specialty
+                          </span>
+                          <div className="grid grid-cols-1 gap-1">
+                            {[...CLINICIAN_SPECIALTIES, ...PARTNER_SPECIALTIES].map((spec) => (
+                              <Link
+                                key={spec.slug}
+                                href={`/specialties/${spec.slug}`}
+                                className="px-3 py-1.5 rounded-lg bg-[#f8f3eb]/70 text-xs font-medium text-[#080331]"
+                              >
+                                {spec.title}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* How it works accordion (Doctor & Partner Only) */}
+                {(activeSurface === 'doctor' || activeSurface === 'partner') && (
+                  <div className="border-b border-[#efeeeb] pb-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMobileExpanded((cur) =>
+                          cur === 'how-it-works' ? null : 'how-it-works',
+                        )
+                      }
+                      className="w-full flex items-center justify-between py-2 text-sm font-semibold text-[#080331]"
+                    >
+                      <span>How it works</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${
+                          mobileExpanded === 'how-it-works' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {mobileExpanded === 'how-it-works' && (
+                      <div className="grid grid-cols-1 gap-1.5 pt-2 pb-2">
+                        {howItWorksItems.map((item) => (
+                          <Link
+                            key={item.subPath}
+                            href={resolvePortalHref(
+                              activeSurface,
+                              item.subPath,
+                              activeSurface,
+                              mounted,
+                            )}
+                            className="px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-medium text-[#080331]"
+                          >
+                            {item.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Resources accordion */}
+                <div className="border-b border-[#efeeeb] pb-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMobileExpanded((cur) => (cur === 'resources' ? null : 'resources'))
+                    }
+                    className="w-full flex items-center justify-between py-2 text-sm font-semibold text-[#080331]"
+                  >
+                    <span>Resources</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform ${
+                        mobileExpanded === 'resources' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {mobileExpanded === 'resources' && (
+                    <div className="grid grid-cols-1 gap-1.5 pt-2 pb-2">
+                      {RESOURCE_LINKS.map((item) => (
+                        <Link
+                          key={item.key}
+                          href={resolveResourceHref(item)}
+                          className="px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-medium text-[#080331]"
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Pricing link (Patient Only) */}
+                {activeSurface === 'marketing' && (
+                  <Link
+                    href="/pricing"
+                    className="block py-2 text-sm font-semibold text-[#080331] border-b border-[#efeeeb]"
+                  >
+                    Pricing
+                  </Link>
+                )}
+              </>
+            ) : (
               <div className="grid grid-cols-2 gap-2">
-                {navItems.map((item) => (
+                {SUPPORTING_NAV[activeSurface as 'help' | 'blog' | 'legal'].map((item) => (
                   <Link
                     key={item.label}
                     href={resolvePortalHref(activeSurface, item.subPath, activeSurface, mounted)}
-                    className="px-3.5 py-2.5 rounded-xl bg-[#f8f3eb] text-xs font-semibold text-[#080331] hover:bg-[#e1f4df]"
+                    className="px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-semibold text-[#080331]"
                   >
                     {item.label}
                   </Link>
                 ))}
               </div>
-            </div>
+            )}
 
-            <div className="space-y-2 pt-2 border-t border-[#efeeeb]">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#747679] block">
-                Switch Manga Portal
-              </span>
-              <div className="grid grid-cols-1 gap-1.5">
-                {PORTAL_SWITCHER_ITEMS.map((entry) => (
-                  <Link
-                    key={entry.surface}
-                    href={resolvePortalHref(entry.surface, '/', activeSurface, mounted)}
-                    onClick={() =>
-                      trackMarketingEvent('cross_portal_nav', {
-                        from_surface: activeSurface,
-                        to_surface: entry.surface,
-                        placement: 'mobile_drawer',
-                      })
-                    }
-                    className={`px-3.5 py-2 rounded-xl text-xs font-medium flex items-center justify-between ${
-                      entry.surface === activeSurface
-                        ? 'bg-[#e1f4df] text-[#0f3e17] font-semibold'
-                        : 'hover:bg-[#f8f3eb] text-[#080331]'
-                    }`}
-                  >
-                    <span>{entry.label}</span>
-                    <ArrowRight className="w-3.5 h-3.5 opacity-60" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-[#efeeeb] flex flex-col gap-2">
+            <div className="pt-2 grid grid-cols-2 gap-2">
               <Link
-                href={resolvePortalHref(
-                  activeSurface === 'doctor'
-                    ? 'doctor'
-                    : activeSurface === 'partner'
-                    ? 'partner'
-                    : 'patient',
-                  '/auth',
-                  activeSurface,
-                  mounted,
-                )}
-                className="w-full text-center py-2.5 rounded-full border border-[#080331]/20 text-xs font-semibold text-[#080331]"
+                href={loginHref}
+                className="text-center py-2.5 rounded-xl border border-[#080331]/20 text-xs font-semibold text-[#080331]"
               >
-                Sign In to Portal
+                Login
+              </Link>
+              <Link
+                href={getStartedHref}
+                className={`text-center py-2.5 rounded-xl text-xs font-semibold ${getStartedBtnClass}`}
+              >
+                Get started
               </Link>
             </div>
           </div>

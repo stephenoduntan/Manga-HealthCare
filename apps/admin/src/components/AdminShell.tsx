@@ -17,7 +17,10 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { PersistentEmergencyBar, PortalAppShell } from '@manga/design-system';
+import { 
+  //PersistentEmergencyBar, 
+  PortalAppShell 
+} from '@manga/design-system';
 import { PortalCapabilitiesSummary } from '@manga/portal-core/components/marketing/PortalCapabilitiesSummary';
 import {
   AdminAuthSession,
@@ -224,12 +227,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           )}
         </main>
 
-        <PersistentEmergencyBar
+        {/* <PersistentEmergencyBar
           position="bottom"
           message="Telehealth is for non-emergencies. Red-flag patients are automatically diverted to 112:"
           ambulanceNumber="112"
           lagosEmergencyNumber="767"
-        />
+        /> */}
       </div>
     );
   }
