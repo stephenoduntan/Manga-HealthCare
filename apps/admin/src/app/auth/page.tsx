@@ -190,7 +190,7 @@ export default function AdminAuthPage() {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto py-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+    <div className="w-full max-w-6xl mx-auto py-6 flex items-center justify-center gap-8">
       {/* <div className="lg:col-span-6 order-2 lg:order-1">
         <PortalCapabilitiesSummary portal="admin" compact />
       </div> */}

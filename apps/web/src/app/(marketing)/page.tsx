@@ -86,43 +86,43 @@ export default function MarketingPage() {
       <JsonLdSchema data={buildMedicalOrganizationJsonLd('marketing')} />
 
       {/* 1. Open Editorial Hero (Begun Pacing + Doxy.me Clarity + OhMD Layered Visual) */}
-      <section className="max-w-6xl mx-auto px-4 md:px-6 pt-10 pb-14 lg:pt-14 lg:pb-20 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] bg-[#e1f4df] text-[#0f3e17] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
+      <section className="max-w-6xl pt-40 pb-14 lg:pt-14 lg:pb-20 w-full bg-[#030116] ">
+        <div className="flex flex-col mx-auto items-center lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-6 space-y-6 flex flex-col items-center md:items-start text-center md:text-left">
+            {/* <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] bg-[#e1f4df] text-[#0f3e17] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
               BROWSER-READY TELEMEDICINE • NO APP DOWNLOAD REQUIRED
-            </span>
+            </span> */}
 
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[62px] text-[#080331] font-normal leading-[1.03] tracking-[-0.03em]">
-              Calm, licensed medical care—right from your browser.
+            <h1 className="font-serif text-4xl sm:text-4xl lg:text-[56px] text-[#dddce7] font-normal leading-[1.03] tracking-[-0.03em] max-w-3xl">
+              Calm, licensed medical care right from your device.
             </h1>
 
-            <p className="text-[#222326]/85 text-base sm:text-lg leading-relaxed max-w-xl">
+            <p className="text-[#222326]/85 text-base sm:text-md leading-relaxed max-w-xl">
               Connect instantly with MDCN-verified Nigerian doctors for everyday illness or schedule private sessions with psychiatrists, counsellors, and clinical psychologists—via Video, Audio, or low-data Chat.
             </p>
 
-            <div className="pt-1 flex flex-wrap items-center gap-3.5">
+            <div className="pt-10 flex flex-wrap items-center gap-3.5">
               <TrackedLink
                 href="/auth?flow=signup&intent=instant"
                 eventName="begin_onboarding"
                 eventProps={{ surface: 'marketing', intent: 'instant', placement: 'hero' }}
-                className="bg-[#ff643b] text-white px-7 py-4 rounded-full text-xs sm:text-sm font-semibold tracking-wide uppercase hover:brightness-110 transition shadow-[0_12px_24px_rgba(75,68,57,0.12)] inline-flex items-center gap-2"
+                className="bg-[#ff643b] text-white px-5 py-4 rounded-full text-xs sm:text-sm font-semibold tracking-wide hover:brightness-110 transition shadow-[0_12px_24px_rgba(75,68,57,0.12)] inline-flex items-center gap-2"
               >
-                <PhoneCall className="w-4 h-4" />
+                {/* <PhoneCall className="w-4 h-4" /> */}
                 <span>Talk to a Doctor Now</span>
               </TrackedLink>
               <TrackedLink
                 href="/how-it-works"
                 eventName="cta_click"
                 eventProps={{ surface: 'marketing', action: 'how_it_works', placement: 'hero' }}
-                className="bg-transparent text-[#080331] hover:bg-white border border-[#080331]/25 px-6 py-4 rounded-full text-xs sm:text-sm font-semibold transition inline-flex items-center gap-2"
+                className="bg-white/35 hover:bg-white border-[.5px] border-[#080331]/25 px-5 py-4 rounded-full text-xs sm:text-sm text-white hover:text-[#080331] font-semibold transition inline-flex items-center gap-2"
               >
                 <span>Explore How It Works</span>
-                <ArrowRight className="w-4 h-4 text-[#0f3e17]" />
+                {/* <ArrowRight className="w-4 h-4 text-[#0f3e17]" /> */}
               </TrackedLink>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-[#0f3e17]">
+            {/* <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-[#0f3e17]">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#31ce01]" /> MDCN / CPCN / NACP Verified
               </span>
@@ -132,7 +132,7 @@ export default function MarketingPage() {
               <span className="inline-flex items-center gap-1.5">
                 <CreditCard className="w-4 h-4 text-[#080331]" /> Paystack, Transfer &amp; USSD
               </span>
-            </div>
+            </div> */}
           </div>
 
           <div className="lg:col-span-6">

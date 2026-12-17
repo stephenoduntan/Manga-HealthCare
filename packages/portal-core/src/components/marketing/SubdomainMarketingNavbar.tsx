@@ -13,11 +13,6 @@ import {
   Menu,
   Stethoscope,
   X,
-  MessageCircle,
-  Headset,
-  Info,
-  Phone,
-  Newspaper,
 } from 'lucide-react';
 import { PortalSurface, resolvePortalHref } from '@manga/portal-core/lib/domains';
 import { trackMarketingEvent } from '@manga/portal-core/lib/analytics';
@@ -246,9 +241,9 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
 
   const getStartedBtnClass =
     activeSurface === 'doctor'
-      ? 'bg-[#4865ff] hover:bg-[#3552eb] text-white shadow-[0_6px_18px_rgba(72,101,255,0.28)]'
+      ? 'bg-[#ff643b] hover:bg-[#3552eb] text-white shadow-[0_6px_18px_rgba(72,101,255,0.28)]'
       : activeSurface === 'partner'
-      ? 'bg-[#0a3922] hover:bg-[#0f3e17] text-white shadow-[0_6px_18px_rgba(10,57,34,0.22)]'
+      ? 'bg-[#ff643b] hover:bg-[#0f3e17] text-white shadow-[0_6px_18px_rgba(10,57,34,0.22)]'
       : 'bg-[#ff643b] hover:brightness-105 text-white shadow-[0_6px_18px_rgba(255,100,59,0.28)]';
 
   const resolveResourceHref = (item: (typeof RESOURCE_LINKS)[number]) => {
@@ -282,7 +277,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           {/* Zone 2: Centered Navigation Items */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 bg-white/25 backdrop-blur-md border border-[#e6e3dc] rounded-xl shadow-[0_10px_30px_rgba(75,68,57,0.08)] px-4 sm:px-6"
+            className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 bg-white/35 backdrop-blur-md border border-[#e6e3dc] rounded-xl shadow-[0_10px_30px_rgba(75,68,57,0.08)] py-2 px-2 sm:px-4"
           >
             {isCorePortal ? (
               <>
@@ -299,7 +294,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
                       openMenu === 'features' || pathname.startsWith('/features')
                         ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
                     }`}
                   >
                     <span>Features</span>
@@ -383,7 +378,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
                         openMenu === 'solution' || pathname.startsWith('/specialties')
                           ? 'text-[#0a3922]'
-                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
+                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
                       }`}
                     >
                       <span>Solution</span>
@@ -526,7 +521,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                         pathname === '/requirements' ||
                         pathname === '/earnings'
                           ? 'text-[#0a3922]'
-                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
+                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
                       }`}
                     >
                       <span>How it works</span>
@@ -579,7 +574,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       pathname === '/faq' ||
                       pathname === '/contact'
                         ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
                     }`}
                   >
                     <span>Resources</span>
@@ -630,7 +625,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     className={`px-3.5 py-2 rounded-xl text-sm font-medium transition ${
                       pathname === '/pricing'
                         ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/75'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
                     }`}
                   >
                     Pricing
@@ -645,8 +640,8 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     href={resolvePortalHref(activeSurface, item.subPath, activeSurface, mounted)}
                     className={`px-3 py-2 rounded-xl text-sm font-medium transition ${
                       pathname === item.subPath
-                        ? 'text-[#0a3922] bg-[#f8f3eb]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70'
+                        ? 'text-[#0a3922]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
                     }`}
                   >
                     {item.label}
@@ -654,7 +649,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                 ))}
                 <Link
                   href={resolvePortalHref('marketing', '/', activeSurface, mounted)}
-                  className="px-3 py-2 rounded-xl text-sm font-medium text-[#222326] hover:text-[#0a3922] hover:bg-[#f8f3eb]/70 transition"
+                  className="px-3 py-2 rounded-xl text-sm font-medium text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff] transition"
                 >
                   Patient Care
                 </Link>
@@ -663,7 +658,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           </nav>
 
           {/* Zone 3: Buttons (Login, Get started) */}
-          <div className="flex items-center gap-2.5 shrink-0 bg-white/25 backdrop-blur-md border border-[#e6e3dc] rounded-xl px-4 sm:px-6">
+          <div className="flex items-center gap-2.5 shrink-0 bg-white/35 backdrop-blur-md border border-[#e6e3dc] rounded-xl py-2 px-2 sm:px-4">
             <Link
               href={loginHref}
               onClick={() =>
@@ -685,7 +680,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   placement: 'navbar',
                 })
               }
-              className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition ${getStartedBtnClass}`}
+              className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition ${getStartedBtnClass}`}
             >
               <span>Get started</span>
               <ArrowRight className="w-3.5 h-3.5" />

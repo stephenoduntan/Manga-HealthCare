@@ -1,5 +1,13 @@
 import type { PortalSurface } from '@manga/portal-core/lib/domains';
 
+import {
+  MessageCircle,
+  Headset,
+  Info,
+  Phone,
+  Newspaper,
+} from 'lucide-react';
+
 export type MarketingFeatureSurface = 'marketing' | 'doctor' | 'partner';
 
 export interface FeatureStep {
@@ -1827,14 +1835,22 @@ export const ALL_SPECIALTIES: SpecialtyCatalogItem[] = [
   ...PARTNER_SPECIALTIES,
 ];
 
-export const RESOURCE_LINKS = [
+export const RESOURCE_LINKS: Array<{
+  key: string;
+  label: string;
+  desc: string;
+  kind: 'local' | 'surface';
+  surface?: PortalSurface;
+  subPath: string;
+  icon: React.ReactNode;
+}> = [
   {
     key: 'about',
     label: 'About Us',
     desc: 'Clinical governance, pre-payment safety philosophy, and Nigerian access mission.',
     kind: 'local' as const,
     subPath: '/about',
-    icon: 'Info',
+    icon: <Info className="w-4 h-4" />,
   },
   {
     key: 'blog',
@@ -1843,7 +1859,7 @@ export const RESOURCE_LINKS = [
     kind: 'surface' as const,
     surface: 'blog' as PortalSurface,
     subPath: '/',
-    icon: 'Newspaper',
+    icon: <Newspaper className="w-4 h-4" />,
   },
   {
     key: 'help',
@@ -1852,7 +1868,7 @@ export const RESOURCE_LINKS = [
     kind: 'surface' as const,
     surface: 'help' as PortalSurface,
     subPath: '/',
-    icon: 'MessageCircle',
+    icon: <MessageCircle className="w-4 h-4" />,
   },
   {
     key: 'faq',
@@ -1860,7 +1876,7 @@ export const RESOURCE_LINKS = [
     desc: 'Clear answers tailored to patients, doctors, locums, and partner facilities.',
     kind: 'local' as const,
     subPath: '/faq',
-    icon: 'HelpCircle',
+    icon: <HelpCircle className="w-4 h-4" />,
   },
   {
     key: 'contact',
@@ -1868,7 +1884,7 @@ export const RESOURCE_LINKS = [
     desc: 'Reach Manga Operations, clinician onboarding, or partner compliance desks.',
     kind: 'local' as const,
     subPath: '/contact',
-    icon: 'Headset',
+    icon: <Headset className="w-4 h-4" />,
   },
 ];
 
