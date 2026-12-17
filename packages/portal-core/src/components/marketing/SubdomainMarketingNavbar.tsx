@@ -588,31 +588,34 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   {openMenu === 'resources' && (
                     <div className="absolute right-0 top-full pt-3 w-[340px] z-50">
                       <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-4 space-y-1">
-                        {RESOURCE_LINKS.map((item) => (
-                          <Link
-                            key={item.key}
-                            href={resolveResourceHref(item)}
-                            onClick={() => {
-                              setOpenMenu(null);
-                              trackMarketingEvent('cta_click', {
-                                surface: activeSurface,
-                                nav_item: 'resources',
-                                resource: item.key,
-                              });
-                            }}
-                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-[#f8f3eb] transition"
-                          >
-                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#f8f3eb] text-[#0f3e17]">
-                              {item.icon}
-                            </span>
-                            <strong className="text-xs font-semibold text-[#080331] block">
-                              {item.label}
-                            </strong>
-                            {/* <span className="text-[11px] text-[#747679] block mt-0.5 leading-snug">
-                              {item.desc}
-                            </span> */}
-                          </Link>
-                        ))}
+                        {RESOURCE_LINKS.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <Link
+                              key={item.key}
+                              href={resolveResourceHref(item)}
+                              onClick={() => {
+                                setOpenMenu(null);
+                                trackMarketingEvent('cta_click', {
+                                  surface: activeSurface,
+                                  nav_item: 'resources',
+                                  resource: item.key,
+                                });
+                              }}
+                              className="flex items-center gap-3 p-3 rounded-xl hover:bg-[#f8f3eb] transition"
+                            >
+                              <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#f8f3eb] text-[#0f3e17] shrink-0">
+                                <Icon className="w-4 h-4" />
+                              </span>
+                              <strong className="text-xs font-semibold text-[#080331] block">
+                                {item.label}
+                              </strong>
+                              {/* <span className="text-[11px] text-[#747679] block mt-0.5 leading-snug">
+                                {item.desc}
+                              </span> */}
+                            </Link>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -855,17 +858,21 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       }`}
                     />
                   </button>
-                  {mobileExpanded === 'resources' && (
+                    {mobileExpanded === 'resources' && (
                     <div className="grid grid-cols-1 gap-1.5 pt-2 pb-2">
-                      {RESOURCE_LINKS.map((item) => (
-                        <Link
-                          key={item.key}
-                          href={resolveResourceHref(item)}
-                          className="px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-medium text-[#080331]"
-                        >
-                          {item.label}
-                        </Link>
-                      ))}
+                      {RESOURCE_LINKS.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.key}
+                            href={resolveResourceHref(item)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-medium text-[#080331]"
+                          >
+                            <Icon className="w-3.5 h-3.5 text-[#0f3e17] shrink-0" />
+                            <span>{item.label}</span>
+                          </Link>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

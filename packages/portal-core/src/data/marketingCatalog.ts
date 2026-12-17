@@ -1,10 +1,10 @@
+import type React from 'react';
 import type { PortalSurface } from '@manga/portal-core/lib/domains';
-
 import {
-  MessageCircle,
   Headset,
+  HelpCircle,
   Info,
-  Phone,
+  MessageCircle,
   Newspaper,
 } from 'lucide-react';
 
@@ -1835,56 +1835,67 @@ export const ALL_SPECIALTIES: SpecialtyCatalogItem[] = [
   ...PARTNER_SPECIALTIES,
 ];
 
-export const RESOURCE_LINKS: Array<{
-  key: string;
-  label: string;
-  desc: string;
-  kind: 'local' | 'surface';
-  surface?: PortalSurface;
-  subPath: string;
-  icon: React.ReactNode;
-}> = [
+export type ResourceLinkItem =
+  | {
+      key: string;
+      label: string;
+      desc: string;
+      kind: 'local';
+      subPath: string;
+      icon: React.ComponentType<{ className?: string }>;
+    }
+  | {
+      key: string;
+      label: string;
+      desc: string;
+      kind: 'surface';
+      surface: PortalSurface;
+      subPath: string;
+      icon: React.ComponentType<{ className?: string }>;
+    };
+
+export const RESOURCE_LINKS: ResourceLinkItem[] = [
   {
     key: 'about',
     label: 'About Us',
     desc: 'Clinical governance, pre-payment safety philosophy, and Nigerian access mission.',
-    kind: 'local' as const,
+    kind: 'local',
     subPath: '/about',
-    icon: <Info className="w-4 h-4" />,
+    icon: Info,
   },
   {
     key: 'blog',
     label: 'Blogs',
     desc: 'Physician-authored guides, mental health perspectives, and platform updates.',
-    kind: 'surface' as const,
-    surface: 'blog' as PortalSurface,
+    kind: 'surface',
+    surface: 'blog',
     subPath: '/',
-    icon: <Newspaper className="w-4 h-4" />,
+    icon: Newspaper,
   },
   {
     key: 'help',
     label: 'Help Centre',
     desc: 'Step-by-step guides for OTP login, triage, Paystack checkout, and PAT-XXXX.',
-    kind: 'surface' as const,
-    surface: 'help' as PortalSurface,
+    kind: 'surface',
+    surface: 'help',
     subPath: '/',
-    icon: <MessageCircle className="w-4 h-4" />,
+    icon: MessageCircle,
   },
   {
     key: 'faq',
     label: 'FAQs',
     desc: 'Clear answers tailored to patients, doctors, locums, and partner facilities.',
-    kind: 'local' as const,
+    kind: 'local',
     subPath: '/faq',
-    icon: <HelpCircle className="w-4 h-4" />,
+    icon: HelpCircle,
   },
   {
     key: 'contact',
     label: 'Contact Support',
     desc: 'Reach Manga Operations, clinician onboarding, or partner compliance desks.',
-    kind: 'local' as const,
+    kind: 'local',
     subPath: '/contact',
-    icon: <Headset className="w-4 h-4" />,
+    icon: Headset,
   },
 ];
 
