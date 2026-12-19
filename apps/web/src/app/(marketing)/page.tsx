@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
-import { PatientHeroVisualStack } from '@manga/portal-core/components/marketing/PatientHeroVisualStack';
+import { PatientHeroScatteredCards } from '@manga/portal-core/components/marketing/PatientHeroVisualStack';
+import Particles from '@manga/portal-core/components/marketing/Particles';
 import { PortalCapabilitiesSummary } from '@manga/portal-core/components/marketing/PortalCapabilitiesSummary';
 import { TrustAnchorBar } from '@manga/portal-core/components/marketing/TrustAnchorBar';
 import {
@@ -85,14 +86,37 @@ export default function MarketingPage() {
     <MarketingPageShell activeSurface="marketing">
       <JsonLdSchema data={buildMedicalOrganizationJsonLd('marketing')} />
 
-      {/* 1. Open Editorial Hero (Begun Pacing + Doxy.me Clarity + OhMD Layered Visual) */}
-      <section className="pt-14 pb-14 lg:pt-56 lg:pb-20 w-full h-auto bg-[#000a05] ">
-        <div className="flex flex-col mx-auto items-center lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6 flex flex-col items-center ">
-            {/* <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] bg-[#e1f4df] text-[#0f3e17] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
-              BROWSER-READY TELEMEDICINE • NO APP DOWNLOAD REQUIRED
-            </span> */}
+      {/* 1. Open Editorial Dark Hero with Particles & Scattered Floating UI Cards */}
+      <section
+        data-nav-theme="dark"
+        className="relative overflow-hidden pt-28 pb-16 lg:pt-48 lg:pb-32 w-full min-h-[760px] lg:min-h-[860px] bg-[#000a05] flex flex-col justify-center"
+      >
+        {/* Layer 1: WebGL2 Particles Background */}
+        <div className="absolute inset-0 z-[1] pointer-events-none">
+          <Particles
+            particleColors={['#ffffff', '#bcd4ff', '#ffffff']}
+            particleCount={1600}
+            particleSpread={15}
+            speed={0.16}
+            particleBaseSize={45}
+            glow={0.6}
+            twinkle={0}
+            moveParticlesOnHover
+            hoverEffect="parallax"
+            drift="forward"
+            driftSpeed={1.2}
+            alphaParticles
+          />
+        </div>
 
+        {/* Layer 2: Scattered Floating Visual Cards (strictly under hero text & CTAs) */}
+        <div className="hidden lg:block absolute inset-0 z-10 pointer-events-none">
+          <PatientHeroScatteredCards variant="desktop-scattered" />
+        </div>
+
+        {/* Layer 3: Centered Hero Copy & CTAs (always above particles & cards) */}
+        <div className="relative z-20 max-w-3xl mx-auto px-4 flex flex-col items-center text-center">
+          <div className="bg-[radial-gradient(closest-side,rgba(0,10,5,0.78)_45%,transparent_100%)] py-6 px-4 rounded-3xl space-y-6 flex flex-col items-center">
             <h1 className="font-serif text-4xl sm:text-4xl lg:text-[56px] text-[#dddce7] font-normal leading-[1.03] tracking-[-0.03em] max-w-3xl text-center">
               Calm, licensed medical care right from your device
             </h1>
@@ -101,43 +125,30 @@ export default function MarketingPage() {
               Connect instantly with MDCN-verified Nigerian doctors for everyday illness or schedule private sessions with psychiatrists, counsellors, and clinical psychologists via Video, Audio, or low-data Chat.
             </p>
 
-            <div className="pt-10 flex flex-wrap items-center gap-3.5">
+            <div className="pt-6 flex flex-wrap items-center justify-center gap-3.5">
               <TrackedLink
                 href="/auth?flow=signup&intent=instant"
                 eventName="begin_onboarding"
                 eventProps={{ surface: 'marketing', intent: 'instant', placement: 'hero' }}
                 className="bg-[#ff643b] text-white px-5 py-4 rounded-full text-xs sm:text-sm font-semibold tracking-wide hover:brightness-110 transition shadow-[0_12px_24px_rgba(75,68,57,0.12)] inline-flex items-center gap-2"
               >
-                {/* <PhoneCall className="w-4 h-4" /> */}
                 <span>Talk to a Doctor Now</span>
               </TrackedLink>
               <TrackedLink
                 href="/how-it-works"
                 eventName="cta_click"
                 eventProps={{ surface: 'marketing', action: 'how_it_works', placement: 'hero' }}
-                className="bg-white/15 hover:bg-white border border-white/25 px-5 py-4 rounded-full text-xs sm:text-sm text-white hover:text-[#080331] font-semibold transition inline-flex items-center gap-2"
+                className="bg-white/15 hover:bg-white border border-white/25 px-5 py-4 rounded-full text-xs sm:text-sm text-white hover:text-[#080331] font-semibold transition inline-flex items-center gap-2 backdrop-blur-sm"
               >
                 <span>Explore How It Works</span>
-                {/* <ArrowRight className="w-4 h-4 text-[#0f3e17]" /> */}
               </TrackedLink>
             </div>
-
-            {/* <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-[#0f3e17]">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#31ce01]" /> MDCN / CPCN / NACP Verified
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Lock className="w-4 h-4 text-[#4865ff]" /> NDPA / NDPR Encrypted
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4 text-[#080331]" /> Paystack, Transfer &amp; USSD
-              </span>
-            </div> */}
           </div>
+        </div>
 
-          <div className="lg:col-span-6">
-            <PatientHeroVisualStack />
-          </div>
+        {/* Mobile / Tablet Card Grid Below CTAs */}
+        <div className="lg:hidden relative z-10">
+          <PatientHeroScatteredCards variant="mobile-grid" />
         </div>
       </section>
 
@@ -482,7 +493,7 @@ export default function MarketingPage() {
 
       {/* 6. Cross-Portal Routing for Doctors & Partners */}
       <section className="max-w-6xl mx-auto px-4 md:px-6 pb-16 w-full grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-        <div className="bg-[#0a3922] text-white rounded-[28px] p-7 sm:p-8 flex flex-col justify-between space-y-4">
+        <div data-nav-theme="dark" className="bg-[#0a3922] text-white rounded-[28px] p-7 sm:p-8 flex flex-col justify-between space-y-4">
           <div className="space-y-2">
             <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#d2f2e3]">
               PRACTICING IN NIGERIA?
@@ -539,7 +550,7 @@ export default function MarketingPage() {
           faqs={PATIENT_HOME_FAQS}
         />
 
-        <div className="bg-[#0a3922] rounded-[32px] p-8 md:p-14 text-center text-white space-y-5">
+        <div data-nav-theme="dark" className="bg-[#0a3922] rounded-[32px] p-8 md:p-14 text-center text-white space-y-5">
           <div className="inline-flex items-center gap-2 bg-white/10 px-4 py-1.5 rounded-full text-xs text-[#d2f2e3]">
             <Lock className="w-3.5 h-3.5 text-[#31ce01]" />
             <span>NDPA / NDPR Encrypted • MDCN Verified Clinicians</span>

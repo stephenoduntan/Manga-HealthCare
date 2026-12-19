@@ -182,15 +182,100 @@ export function SubdomainMarketingTopBar({ activeSurface }: { activeSurface: Mar
   );
 }
 
+function parseBackgroundLuminance(bg: string): number | null {
+  const match = bg.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!match) return null;
+  const r = Number(match[1]);
+  const g = Number(match[2]);
+  const b = Number(match[3]);
+  const a = match[4] !== undefined ? Number(match[4]) : 1;
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b) || a < 0.15) return null;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+function isBackdropDarkAtElement(
+  el: HTMLElement | null,
+  headerEl: HTMLElement | null,
+  fallback: boolean,
+): boolean {
+  if (!el || typeof document === 'undefined' || typeof window === 'undefined') return fallback;
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return fallback;
+  const cx = Math.min(Math.max(rect.left + rect.width / 2, 1), window.innerWidth - 2);
+  const cy = Math.min(Math.max(rect.top + rect.height / 2, 1), window.innerHeight - 2);
+
+  const stack = document.elementsFromPoint(cx, cy);
+  for (const node of stack) {
+    if (headerEl && headerEl.contains(node)) continue;
+    if (!(node instanceof HTMLElement)) continue;
+    if (node.tagName === 'CANVAS') continue;
+    const themeHost = node.closest('[data-nav-theme]');
+    if (themeHost && (!headerEl || !headerEl.contains(themeHost))) {
+      const theme = themeHost.getAttribute('data-nav-theme');
+      if (theme === 'dark') return true;
+      if (theme === 'light') return false;
+    }
+    const lum = parseBackgroundLuminance(window.getComputedStyle(node).backgroundColor);
+    if (lum !== null) {
+      return lum < 0.38;
+    }
+  }
+
+  const bodyLum = parseBackgroundLuminance(window.getComputedStyle(document.body).backgroundColor);
+  return bodyLum !== null ? bodyLum < 0.38 : fallback;
+}
+
 export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: MarketingSurface }) {
   const pathname = usePathname() || '/';
   const [mounted, setMounted] = useState(false);
   const [openMenu, setOpenMenu] = useState<DropdownKey | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<DropdownKey | null>(null);
+  const isDefaultDarkHero = activeSurface === 'marketing' && pathname === '/';
+  const [zoneDark, setZoneDark] = useState({
+    logo: isDefaultDarkHero,
+    nav: isDefaultDarkHero,
+    actions: isDefaultDarkHero,
+  });
+  const headerRef = useRef<HTMLElement>(null);
   const navContainerRef = useRef<HTMLDivElement>(null);
+  const logoZoneRef = useRef<HTMLAnchorElement>(null);
+  const navZoneRef = useRef<HTMLElement>(null);
+  const actionsZoneRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    const fallback = activeSurface === 'marketing' && pathname === '/';
+    let rafId = 0;
+
+    const sampleZones = () => {
+      rafId = 0;
+      const headerEl = headerRef.current;
+      const logo = isBackdropDarkAtElement(logoZoneRef.current, headerEl, fallback);
+      const nav = isBackdropDarkAtElement(navZoneRef.current, headerEl, fallback);
+      const actions = isBackdropDarkAtElement(actionsZoneRef.current, headerEl, fallback);
+      setZoneDark((prev) =>
+        prev.logo === logo && prev.nav === nav && prev.actions === actions
+          ? prev
+          : { logo, nav, actions },
+      );
+    };
+
+    const scheduleSample = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(sampleZones);
+    };
+
+    setZoneDark({ logo: fallback, nav: fallback, actions: fallback });
+    scheduleSample();
+    window.addEventListener('scroll', scheduleSample, { passive: true });
+    window.addEventListener('resize', scheduleSample, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleSample);
+      window.removeEventListener('resize', scheduleSample);
+    };
+  }, [activeSurface, pathname]);
 
   useEffect(() => {
     setOpenMenu(null);
@@ -254,18 +339,35 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
     return resolvePortalHref(targetSurface, item.subPath, activeSurface, mounted);
   };
 
+  const navItemTone = (isActive: boolean) =>
+    zoneDark.nav
+      ? isActive
+        ? 'text-white bg-white/15'
+        : 'text-[#f2efe9] hover:text-white hover:bg-white/15'
+      : isActive
+      ? 'text-[#0a3922]'
+      : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75';
+
   return (
-    <header className="fixed top-3 right-0 left-0 sm:top-4 z-50 px-4 sm:px-6 lg:px-8">
+    <header ref={headerRef} className="fixed top-3 right-0 left-0 sm:top-4 z-50 px-4 sm:px-6 lg:px-8">
       <div ref={navContainerRef} className="max-w-7xl mx-auto">
         {/* OhMD-Aligned 3-Zone Floating Bar: Logo || Nav Items || Login + Get started */}
         <div className="h-16 sm:h-[68px] flex items-center justify-between gap-4">
           {/* Zone 1: Logo */}
-          <Link href={homeHref} className="flex items-center gap-2.5 shrink-0 group">
-            <div className="w-9 h-9 rounded-xl bg-[#0a3922] flex items-center justify-center text-[#e1f4df] font-serif text-lg group-hover:scale-105 transition-transform">
+          <Link ref={logoZoneRef} href={homeHref} className="flex items-center gap-2.5 shrink-0 group">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center font-serif text-lg group-hover:scale-105 transition-all duration-200 ${
+                zoneDark.logo ? 'bg-[#e1f4df] text-[#0a3922]' : 'bg-[#0a3922] text-[#e1f4df]'
+              }`}
+            >
               M
             </div>
             <div className="leading-none">
-              <span className="font-serif text-lg sm:text-xl tracking-tight text-[#080331] block font-normal">
+              <span
+                className={`font-serif text-lg sm:text-xl tracking-tight block font-normal transition-colors duration-200 ${
+                  zoneDark.logo ? 'text-[#f8f3eb]' : 'text-[#080331]'
+                }`}
+              >
                 Manga Healthcare
               </span>
               {/* <span className="text-[10px] font-medium text-[#0f3e17] tracking-wide block mt-0.5">
@@ -276,8 +378,13 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
 
           {/* Zone 2: Centered Navigation Items */}
           <nav
+            ref={navZoneRef}
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 bg-white/35 backdrop-blur-md border border-[#e6e3dc] rounded-2xl shadow-[0_10px_30px_rgba(75,68,57,0.08)] py-2 px-2"
+            className={`hidden lg:flex items-center justify-center gap-1 xl:gap-2 backdrop-blur-md border rounded-2xl py-2 px-2 transition-colors duration-200 ${
+              zoneDark.nav
+                ? 'bg-white/10 border-white/20 shadow-[0_10px_30px_rgba(0,0,0,0.22)]'
+                : 'bg-white/35 border-[#e6e3dc] shadow-[0_10px_30px_rgba(75,68,57,0.08)]'
+            }`}
           >
             {isCorePortal ? (
               <>
@@ -291,11 +398,9 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     type="button"
                     aria-expanded={openMenu === 'features'}
                     onClick={() => setOpenMenu((cur) => (cur === 'features' ? null : 'features'))}
-                    className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
-                      openMenu === 'features' || pathname.startsWith('/features')
-                        ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75'
-                    }`}
+                    className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors duration-200 cursor-pointer ${navItemTone(
+                      openMenu === 'features' || pathname.startsWith('/features'),
+                    )}`}
                   >
                     <span>Features</span>
                     <ChevronDown
@@ -375,11 +480,9 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       type="button"
                       aria-expanded={openMenu === 'solution'}
                       onClick={() => setOpenMenu((cur) => (cur === 'solution' ? null : 'solution'))}
-                      className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
-                        openMenu === 'solution' || pathname.startsWith('/specialties')
-                          ? 'text-[#0a3922]'
-                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75'
-                      }`}
+                      className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors duration-200 cursor-pointer ${navItemTone(
+                        openMenu === 'solution' || pathname.startsWith('/specialties'),
+                      )}`}
                     >
                       <span>Solution</span>
                       <ChevronDown
@@ -514,15 +617,13 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       onClick={() =>
                         setOpenMenu((cur) => (cur === 'how-it-works' ? null : 'how-it-works'))
                       }
-                      className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors duration-200 cursor-pointer ${navItemTone(
                         openMenu === 'how-it-works' ||
-                        pathname === '/getting-started' ||
-                        pathname.startsWith('/specialties') ||
-                        pathname === '/requirements' ||
-                        pathname === '/earnings'
-                          ? 'text-[#0a3922]'
-                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75'
-                      }`}
+                          pathname === '/getting-started' ||
+                          pathname.startsWith('/specialties') ||
+                          pathname === '/requirements' ||
+                          pathname === '/earnings',
+                      )}`}
                     >
                       <span>How it works</span>
                       <ChevronDown
@@ -568,14 +669,12 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     type="button"
                     aria-expanded={openMenu === 'resources'}
                     onClick={() => setOpenMenu((cur) => (cur === 'resources' ? null : 'resources'))}
-                    className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors duration-200 cursor-pointer ${navItemTone(
                       openMenu === 'resources' ||
-                      pathname === '/about' ||
-                      pathname === '/faq' ||
-                      pathname === '/contact'
-                        ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75'
-                    }`}
+                        pathname === '/about' ||
+                        pathname === '/faq' ||
+                        pathname === '/contact',
+                    )}`}
                   >
                     <span>Resources</span>
                     <ChevronDown
@@ -625,11 +724,9 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                 {activeSurface === 'marketing' && (
                   <Link
                     href="/pricing"
-                    className={`px-3.5 py-2 rounded-xl text-sm font-medium transition ${
-                      pathname === '/pricing'
-                        ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
-                    }`}
+                    className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-colors duration-200 ${navItemTone(
+                      pathname === '/pricing',
+                    )}`}
                   >
                     Pricing
                   </Link>
@@ -641,18 +738,18 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   <Link
                     key={item.label}
                     href={resolvePortalHref(activeSurface, item.subPath, activeSurface, mounted)}
-                    className={`px-3 py-2 rounded-xl text-sm font-medium transition ${
-                      pathname === item.subPath
-                        ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
-                    }`}
+                    className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors duration-200 ${navItemTone(
+                      pathname === item.subPath,
+                    )}`}
                   >
                     {item.label}
                   </Link>
                 ))}
                 <Link
                   href={resolvePortalHref('marketing', '/', activeSurface, mounted)}
-                  className="px-3 py-2 rounded-xl text-sm font-medium text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff] transition"
+                  className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors duration-200 ${navItemTone(
+                    false,
+                  )}`}
                 >
                   Patient Care
                 </Link>
@@ -661,7 +758,14 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           </nav>
 
           {/* Zone 3: Buttons (Login, Get started) */}
-          <div className="flex items-center gap-2.5 shrink-0 bg-white/35 backdrop-blur-md border border-[#e6e3dc] rounded-2xl py-2 px-2">
+          <div
+            ref={actionsZoneRef}
+            className={`flex items-center gap-2.5 shrink-0 backdrop-blur-md border rounded-2xl py-2 px-2 transition-colors duration-200 ${
+              zoneDark.actions
+                ? 'bg-white/10 border-white/20'
+                : 'bg-white/35 border-[#e6e3dc]'
+            }`}
+          >
             <Link
               href={loginHref}
               onClick={() =>
@@ -671,7 +775,11 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   placement: 'navbar',
                 })
               }
-              className="hidden sm:inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold text-[#080331] hover:text-[#0a3922] bg-blend-exclusion transition"
+              className={`hidden sm:inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold transition-colors duration-200 ${
+                zoneDark.actions
+                  ? 'text-[#f8f3eb] hover:text-white hover:bg-white/15'
+                  : 'text-[#080331] hover:text-[#0a3922] hover:bg-white/75'
+              }`}
             >
               Login
             </Link>
@@ -694,7 +802,11 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden w-9 h-9 rounded-xl border border-[#e6e3dc] bg-[#f8f3eb] flex items-center justify-center text-[#080331]"
+              className={`lg:hidden w-9 h-9 rounded-xl border flex items-center justify-center transition-colors duration-200 ${
+                zoneDark.actions
+                  ? 'border-white/25 bg-white/10 text-[#f8f3eb]'
+                  : 'border-[#e6e3dc] bg-[#f8f3eb] text-[#080331]'
+              }`}
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
