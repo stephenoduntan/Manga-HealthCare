@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Video,
+  BadgeCheck,
 } from 'lucide-react';
 
 /**
@@ -35,34 +36,34 @@ export function PatientHeroVisualStack() {
       </div> */}
 
       {/* Card 1: Main Floating Paper White Consultation Thread (OhMD framing) */}
-      <div className="bg-white/35 rounded-xl p-5 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.08)] backdrop-blur-md space-y-4 max-w-3xl">
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#efeeeb]">
+      <div className="bg-white/15 rounded-2xl p-5 border border-[#efeeeb]/25 shadow-[0_12px_28px_rgba(75,68,57,0.08)] backdrop-blur-md space-y-4 max-w-md">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#efeeeb]/15">
           <div className="flex items-center gap-3">
             {/* <div className="w-10 h-10 rounded-full bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-base shrink-0">
               AC
             </div> */}
             <div>
               <div className="flex items-center gap-1.5">
-                <strong className="text-xs sm:text-sm text-[#080331]">
+                <strong className="text-xs sm:text-sm text-[#dddce7]">
                   Dr. Amina Chika Adesina
                 </strong>
-                <ShieldCheck className="w-3.5 h-3.5 text-[#31ce01] shrink-0" />
+                <BadgeCheck className="w-3.5 h-3.5 text-[#31ce01] shrink-0" />
               </div>
-              <span className="text-[11px] text-[#747679] block">
+              <span className="text-[11px] text-[#869198] block">
                 General Practitioner • MDCN-64129
               </span>
             </div>
           </div>
 
           {/* Seamless Video / Audio / Chat switcher badge (Doxy.me + low bandwidth) */}
-          <div className="hidden sm:flex items-center gap-1 bg-[#f8f3eb]/75 p-1 rounded-full border border-[#efeeeb] text-[10px] font-semibold">
+          <div className="hidden sm:flex items-center gap-1 bg-[#f8f3eb]/15 p-1 rounded-full border border-[#efeeeb]/15 text-[10px] font-semibold">
             <span className="px-2.5 py-1 rounded-full bg-white text-[#080331] shadow-2xs inline-flex items-center gap-1">
               <Video className="w-3 h-3 text-[#4865ff]" /> Video
             </span>
-            <span className="px-2 py-1 text-[#747679] inline-flex items-center gap-1">
+            <span className="px-2 py-1 text-[#f8f3eb] inline-flex items-center gap-1">
               <Phone className="w-3 h-3" /> Audio
             </span>
-            <span className="px-2 py-1 text-[#747679] inline-flex items-center gap-1">
+            <span className="px-2 py-1 text-[#f8f3eb] inline-flex items-center gap-1">
               <MessageSquare className="w-3 h-3" /> Chat
             </span>
           </div>
@@ -70,12 +71,12 @@ export function PatientHeroVisualStack() {
 
         {/* Conversational Messages + Rash Photo Preview */}
         <div className="space-y-2.5 text-xs">
-          <div className="bg-[#f8f3eb]/85 text-[#080331] rounded-2xl rounded-tl-sm px-3.5 py-2.5 max-w-[90%] leading-relaxed">
+          <div className="bg-[#f8f3eb]/75 text-[#080331] rounded-xl rounded-tl-sm px-3.5 py-2.5 max-w-[90%] leading-relaxed">
             Hello Tunde — I reviewed your bio-data and allergy note before joining. Can you upload a clear photo of the forearm rash?
           </div>
 
           <div className="flex justify-end">
-            <div className="bg-[#ebf0f8]/85 border border-[#4865ff]/20 text-[#080331] rounded-2xl rounded-tr-sm px-3.5 py-2.5 max-w-[88%] space-y-1.5">
+            <div className="bg-[#ebf0f8]/85 border border-[#4865ff]/20 text-[#080331] rounded-xl rounded-tr-sm px-3.5 py-2.5 max-w-[88%] space-y-1.5">
               <div className="flex items-center gap-2 font-medium text-[#4865ff]">
                 <ImageIcon className="w-3.5 h-3.5 shrink-0" />
                 <span className="font-mono text-[11px]">skin-rash-photo.jpg</span>
@@ -92,21 +93,21 @@ export function PatientHeroVisualStack() {
       </div>
 
       {/* Bottom Asymmetric 2-Card Layer: Allergy Context Pill + Signed PDF E-Prescription */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-        <div className="sm:col-span-5 bg-white/95 rounded-[20px] p-4 border border-[#efeeeb] shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-2">
+      <div className="">
+        <div className="sm:col-span-5 bg-white/15 rounded-xl p-4 border border-[#efeeeb]/15 shadow-[0_8px_20px_rgba(75,68,57,0.06)] space-y-2 max-w-xs">
           <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#ff643b] bg-[#ffede8] px-2.5 py-0.5 rounded-full">
             {/* <ShieldAlert className="w-3 h-3" />  */}
             Allergy Checked
           </span>
-          <p className="text-xs font-semibold text-[#080331]">
+          <p className="text-xs font-semibold text-white">
             Penicillin (Severe) flagged
           </p>
-          <p className="text-[11px] text-[#747679] leading-snug">
+          <p className="text-[11px] text-[#869198] leading-snug">
             Pre-loaded from your intake vault so prescriptions stay safe.
           </p>
         </div>
 
-        <div className="sm:col-span-7 bg-[#0a3922] text-white rounded-[20px] p-4 shadow-[0_12px_24px_rgba(10,57,34,0.22)] flex flex-col justify-between space-y-2.5">
+        <div className="sm:col-span-7 bg-[#0a3922] text-white rounded-xl p-4 shadow-[0_12px_24px_rgba(10,57,34,0.22)] flex flex-col justify-between space-y-2.5 max-w-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#b1dbb8]">
               <FileText className="w-3.5 h-3.5" /> Signed PDF E-Prescription

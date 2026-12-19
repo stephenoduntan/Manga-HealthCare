@@ -241,10 +241,10 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
 
   const getStartedBtnClass =
     activeSurface === 'doctor'
-      ? 'bg-[#ff643b] hover:bg-[#3552eb] text-white shadow-[0_6px_18px_rgba(72,101,255,0.28)]'
+      ? 'bg-[#ff643b] hover:bg-[#3552eb] text-white'
       : activeSurface === 'partner'
-      ? 'bg-[#ff643b] hover:bg-[#0f3e17] text-white shadow-[0_6px_18px_rgba(10,57,34,0.22)]'
-      : 'bg-[#ff643b] hover:brightness-105 text-white shadow-[0_6px_18px_rgba(255,100,59,0.28)]';
+      ? 'bg-[#ff643b] hover:bg-[#0f3e17] text-white'
+      : 'bg-[#ff643b] hover:brightness-105 text-white';
 
   const resolveResourceHref = (item: (typeof RESOURCE_LINKS)[number]) => {
     if (item.kind === 'surface') {
@@ -255,7 +255,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
   };
 
   return (
-    <header className="sticky top-3 sm:top-4 z-50 px-4 sm:px-6 lg:px-8">
+    <header className="fixed top-3 right-0 left-0 sm:top-4 z-50 px-4 sm:px-6 lg:px-8">
       <div ref={navContainerRef} className="max-w-7xl mx-auto">
         {/* OhMD-Aligned 3-Zone Floating Bar: Logo || Nav Items || Login + Get started */}
         <div className="h-16 sm:h-[68px] flex items-center justify-between gap-4">
@@ -277,7 +277,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           {/* Zone 2: Centered Navigation Items */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 bg-white/35 backdrop-blur-md border border-[#e6e3dc] rounded-xl shadow-[0_10px_30px_rgba(75,68,57,0.08)] py-2 px-2 sm:px-4"
+            className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 bg-white/35 backdrop-blur-md border border-[#e6e3dc] rounded-2xl shadow-[0_10px_30px_rgba(75,68,57,0.08)] py-2 px-2"
           >
             {isCorePortal ? (
               <>
@@ -294,7 +294,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
                       openMenu === 'features' || pathname.startsWith('/features')
                         ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75'
                     }`}
                   >
                     <span>Features</span>
@@ -332,7 +332,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                   : 'border-transparent hover:bg-[#f8f3eb] hover:border-[#efeeeb]'
                               }`}
                             >
-                              <strong className="text-xs font-semibold text-[#080331] block">
+                              <strong className="text-xs font-semibold text-[#0e0f10] block">
                                 {feat.shortTitle}
                               </strong>
                               {/* <span className="text-[11px] text-[#747679] line-clamp-2 mt-0.5 block leading-snug">
@@ -378,7 +378,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
                         openMenu === 'solution' || pathname.startsWith('/specialties')
                           ? 'text-[#0a3922]'
-                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
+                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75'
                       }`}
                     >
                       <span>Solution</span>
@@ -420,7 +420,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                     className="block p-3.5 rounded-lg bg-[#f8f3eb]/75 hover:bg-[#e1f4df]/70 border border-[#efeeeb] transition group"
                                   >
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#080331]">
+                                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#0e0f10]">
                                         <Icon className="w-3.5 h-3.5 text-[#0f3e17]" />
                                         {prod.title}
                                       </span>
@@ -467,7 +467,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                     onClick={() => setOpenMenu(null)}
                                     className="block px-2.5 py-2 rounded-lg hover:bg-[#f8f3eb] transition"
                                   >
-                                    <strong className="text-xs font-semibold text-[#080331] block">
+                                    <strong className="text-xs font-semibold text-[#0e0f10] block">
                                       {spec.shortTitle}
                                     </strong>
                                     {/* <span className="text-[10px] text-[#0f3e17]">{spec.badge}</span> */}
@@ -486,7 +486,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                     onClick={() => setOpenMenu(null)}
                                     className="block px-2.5 py-2 rounded-lg hover:bg-[#f8f3eb] transition"
                                   >
-                                    <strong className="text-xs font-semibold text-[#080331] block">
+                                    <strong className="text-xs font-semibold text-[#0e0f10] block">
                                       {spec.shortTitle}
                                     </strong>
                                     {/* <span className="text-[10px] text-[#4865ff]">{spec.badge}</span> */}
@@ -521,7 +521,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                         pathname === '/requirements' ||
                         pathname === '/earnings'
                           ? 'text-[#0a3922]'
-                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
+                          : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75'
                       }`}
                     >
                       <span>How it works</span>
@@ -543,7 +543,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                               className={`block p-3 rounded-xl transition ${
                                 pathname === item.subPath
                                   ? 'bg-[#e1f4df]/65 text-[#0f3e17]'
-                                  : 'hover:bg-[#f8f3eb] text-[#080331]'
+                                  : 'hover:bg-[#f8f3eb] text-[#0e0f10]'
                               }`}
                             >
                               <strong className="text-xs font-semibold block">{item.label}</strong>
@@ -574,7 +574,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       pathname === '/faq' ||
                       pathname === '/contact'
                         ? 'text-[#0a3922]'
-                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-[#ffffff]'
+                        : 'text-[#222326] hover:text-[#0a3922] hover:bg-white/75'
                     }`}
                   >
                     <span>Resources</span>
@@ -604,10 +604,10 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                               }}
                               className="flex items-center gap-3 p-3 rounded-xl hover:bg-[#f8f3eb] transition"
                             >
-                              <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#f8f3eb] text-[#0f3e17] shrink-0">
+                              <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#f8f3eb] text-[#0a3922] shrink-0">
                                 <Icon className="w-4 h-4" />
                               </span>
-                              <strong className="text-xs font-semibold text-[#080331] block">
+                              <strong className="text-xs font-semibold text-[#0e0f10] block">
                                 {item.label}
                               </strong>
                               {/* <span className="text-[11px] text-[#747679] block mt-0.5 leading-snug">
@@ -661,7 +661,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           </nav>
 
           {/* Zone 3: Buttons (Login, Get started) */}
-          <div className="flex items-center gap-2.5 shrink-0 bg-white/35 backdrop-blur-md border border-[#e6e3dc] rounded-xl py-2 px-2 sm:px-4">
+          <div className="flex items-center gap-2.5 shrink-0 bg-white/35 backdrop-blur-md border border-[#e6e3dc] rounded-2xl py-2 px-2">
             <Link
               href={loginHref}
               onClick={() =>
@@ -671,7 +671,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   placement: 'navbar',
                 })
               }
-              className="hidden sm:inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold text-[#080331] hover:bg-[#f8f3eb] transition"
+              className="hidden sm:inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold text-[#080331] hover:text-[#0a3922] bg-blend-exclusion transition"
             >
               Login
             </Link>
@@ -683,7 +683,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   placement: 'navbar',
                 })
               }
-              className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition ${getStartedBtnClass}`}
+              className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${getStartedBtnClass}`}
             >
               <span>Get started</span>
               <ArrowRight className="w-3.5 h-3.5" />

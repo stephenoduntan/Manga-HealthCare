@@ -59,7 +59,7 @@ export function TrustAnchorBar({
           {
             icon: Wallet,
             accent: 'text-[#0f3e17] bg-[#e1f4df]',
-            title: '₦0 Beta Software Fee',
+            title: 'Beta Software Fee',
             desc: 'Browser counter lookup with zero hardware bloat',
           },
         ]
@@ -73,7 +73,7 @@ export function TrustAnchorBar({
           {
             icon: ShieldAlert,
             accent: 'text-[#ff643b] bg-[#ffede8]',
-            title: '₦0 Triage-Halt Protection',
+            title: 'Triage-Halt Protection',
             desc: 'Urgent red flags redirect to 112 pre-payment',
           },
           {
@@ -95,23 +95,23 @@ export function TrustAnchorBar({
       aria-label="Clinical Trust and Compliance Anchors"
       className="max-w-6xl mx-auto px-4 md:px-6 w-full"
     >
-      <div className="bg-white rounded-[24px] p-4 sm:p-5 border border-[#efeeeb] shadow-[0_10px_28px_rgba(75,68,57,0.07)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {items.map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.title} className="flex items-start gap-3">
+            <div key={item.title} className="flex items-center gap-3">
               <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${item.accent}`}
+                className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-[#222326]/85 bg-[#222326]/5`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-6 h-6" />
               </div>
               <div className="min-w-0">
-                <strong className="text-xs font-semibold text-[#080331] block">
+                <strong className="text-xs font-semibold text-[#222326] block">
                   {item.title}
                 </strong>
-                <span className="text-[11px] text-[#747679] leading-snug block mt-0.5">
+                {/* <span className="text-[11px] text-[#747679] leading-snug block mt-0.5">
                   {item.desc}
-                </span>
+                </span> */}
               </div>
             </div>
           );

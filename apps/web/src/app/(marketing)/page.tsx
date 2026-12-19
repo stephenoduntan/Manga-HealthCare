@@ -86,19 +86,19 @@ export default function MarketingPage() {
       <JsonLdSchema data={buildMedicalOrganizationJsonLd('marketing')} />
 
       {/* 1. Open Editorial Hero (Begun Pacing + Doxy.me Clarity + OhMD Layered Visual) */}
-      <section className="max-w-6xl pt-40 pb-14 lg:pt-14 lg:pb-20 w-full bg-[#030116] ">
+      <section className="pt-14 pb-14 lg:pt-56 lg:pb-20 w-full h-auto bg-[#000a05] ">
         <div className="flex flex-col mx-auto items-center lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6 flex flex-col items-center md:items-start text-center md:text-left">
+          <div className="lg:col-span-6 space-y-6 flex flex-col items-center ">
             {/* <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] bg-[#e1f4df] text-[#0f3e17] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
               BROWSER-READY TELEMEDICINE • NO APP DOWNLOAD REQUIRED
             </span> */}
 
-            <h1 className="font-serif text-4xl sm:text-4xl lg:text-[56px] text-[#dddce7] font-normal leading-[1.03] tracking-[-0.03em] max-w-3xl">
-              Calm, licensed medical care right from your device.
+            <h1 className="font-serif text-4xl sm:text-4xl lg:text-[56px] text-[#dddce7] font-normal leading-[1.03] tracking-[-0.03em] max-w-3xl text-center">
+              Calm, licensed medical care right from your device
             </h1>
 
-            <p className="text-[#222326]/85 text-base sm:text-md leading-relaxed max-w-xl">
-              Connect instantly with MDCN-verified Nigerian doctors for everyday illness or schedule private sessions with psychiatrists, counsellors, and clinical psychologists—via Video, Audio, or low-data Chat.
+            <p className="text-[#869198] text-base sm:text-md leading-relaxed max-w-xl text-center">
+              Connect instantly with MDCN-verified Nigerian doctors for everyday illness or schedule private sessions with psychiatrists, counsellors, and clinical psychologists via Video, Audio, or low-data Chat.
             </p>
 
             <div className="pt-10 flex flex-wrap items-center gap-3.5">
@@ -115,7 +115,7 @@ export default function MarketingPage() {
                 href="/how-it-works"
                 eventName="cta_click"
                 eventProps={{ surface: 'marketing', action: 'how_it_works', placement: 'hero' }}
-                className="bg-white/35 hover:bg-white border-[.5px] border-[#080331]/25 px-5 py-4 rounded-full text-xs sm:text-sm text-white hover:text-[#080331] font-semibold transition inline-flex items-center gap-2"
+                className="bg-white/15 hover:bg-white border border-white/25 px-5 py-4 rounded-full text-xs sm:text-sm text-white hover:text-[#080331] font-semibold transition inline-flex items-center gap-2"
               >
                 <span>Explore How It Works</span>
                 {/* <ArrowRight className="w-4 h-4 text-[#0f3e17]" /> */}
@@ -142,7 +142,7 @@ export default function MarketingPage() {
       </section>
 
       {/* 2. Pre-Transaction Trust Strip & Scannable Patient Portal Feature Summary */}
-      <div className="space-y-14 pb-16">
+      <div className="space-y-14 pb-16 pt-12 lg:pb-20">
         <TrustAnchorBar role="patient" />
         <PortalCapabilitiesSummary portal="patient" />
       </div>
