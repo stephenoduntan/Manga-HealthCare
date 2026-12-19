@@ -4,25 +4,17 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
-  Calendar,
   CheckCircle2,
-  CreditCard,
-  FileText,
-  FlaskConical,
-  HeartPulse,
   Lock,
-  MessageSquare,
   PhoneCall,
   ShieldCheck,
-  Smartphone,
-  Stethoscope,
-  Wifi,
 } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 import { PatientHeroScatteredCards } from '@manga/portal-core/components/marketing/PatientHeroVisualStack';
 import Particles from '@manga/portal-core/components/marketing/Particles';
 import { PortalCapabilitiesSummary } from '@manga/portal-core/components/marketing/PortalCapabilitiesSummary';
+import { OhMdPatientBentoGrid } from '@manga/portal-core/components/marketing/OhMdPatientBentoGrid';
 import { TrustAnchorBar } from '@manga/portal-core/components/marketing/TrustAnchorBar';
 import {
   InteractiveFAQAccordion,
@@ -30,7 +22,6 @@ import {
 } from '@manga/portal-core/components/marketing/InteractiveFAQAccordion';
 import {
   NigerianCheckoutMockup,
-  PatientCareMockup,
   TriageSafetyMockup,
 } from '@manga/portal-core/components/marketing/ProductScreenMockup';
 import { TrackedLink } from '@manga/portal-core/components/marketing/TrackedLink';
@@ -89,7 +80,7 @@ export default function MarketingPage() {
       {/* 1. Open Editorial Dark Hero with Particles & Scattered Floating UI Cards */}
       <section
         data-nav-theme="dark"
-        className="relative overflow-hidden pt-28 pb-16 lg:pt-48 lg:pb-32 w-full min-h-[760px] lg:min-h-[860px] bg-[#000a05] flex flex-col justify-center"
+        className="relative overflow-hidden pt-12 md:pt-20 pb-16 lg:pb-32 w-full min-h-[760px] lg:min-h-[860px] bg-[#000a05] flex flex-col justify-center"
       >
         {/* Layer 1: WebGL2 Particles Background */}
         <div className="absolute inset-0 z-[1] pointer-events-none">
@@ -118,7 +109,7 @@ export default function MarketingPage() {
         <div className="relative z-20 max-w-3xl mx-auto px-4 flex flex-col items-center text-center">
           <div className="bg-[radial-gradient(closest-side,rgba(0,10,5,0.78)_45%,transparent_100%)] py-6 px-4 rounded-3xl space-y-6 flex flex-col items-center">
             <h1 className="font-serif text-4xl sm:text-4xl lg:text-[56px] text-[#dddce7] font-normal leading-[1.03] tracking-[-0.03em] max-w-3xl text-center">
-              Calm, licensed medical care right from your device
+              Calm, licensed medical care right from your comfort
             </h1>
 
             <p className="text-[#869198] text-base sm:text-md leading-relaxed max-w-xl text-center">
@@ -153,13 +144,13 @@ export default function MarketingPage() {
       </section>
 
       {/* 2. Pre-Transaction Trust Strip & Scannable Patient Portal Feature Summary */}
-      <div className="space-y-14 pb-16 pt-12 lg:pb-20">
+      <div className="space-y-14 pb-16 pt-4 lg:pb-20">
         <TrustAnchorBar role="patient" />
         <PortalCapabilitiesSummary portal="patient" />
       </div>
 
       {/* 3. 4-Step Care Journey + Calm Emergency Safety Spotlight (Doxy.me Clarity) */}
-      <section className="max-w-6xl mx-auto px-4 md:px-6 pb-16 w-full space-y-8">
+      <section className="hidden max-w-6xl mx-auto px-4 md:px-6 pb-16 w-full space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-2xl space-y-2">
             <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4865ff] bg-[#ebf0f8] px-3.5 py-1 rounded-full">
@@ -254,115 +245,16 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      {/* 4. Asymmetric Bento Feature Grid + Interactive Care Mockup (OhMD + Begun Rhythm) */}
-      <section className="max-w-6xl mx-auto px-4 md:px-6 pb-16 w-full space-y-8">
-        <div className="max-w-2xl space-y-2">
-          <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
-            DESIGNED AROUND REAL NIGERIAN CARE
-          </span>
-          <h2 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal leading-tight">
-            Built for 3G networks, ongoing conditions, and local pharmacy handoff.
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-          <div className="md:col-span-7 bg-[#e1f4df] rounded-[24px] p-7 sm:p-8 border border-[#b1dbb8] flex flex-col justify-between space-y-5">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Stethoscope className="w-6 h-6 text-[#0a3922]" />
-                <span className="text-[10px] font-semibold uppercase tracking-wider bg-white text-[#0f3e17] px-3 py-1 rounded-full">
-                  Instant Queue or Calendar
-                </span>
-              </div>
-              <h3 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal">
-                &ldquo;Talk to Doctor Now&rdquo; Lobby vs. Scheduled Therapy Slots
-              </h3>
-              <p className="text-xs sm:text-sm text-[#0f3e17] leading-relaxed">
-                Join the live waiting queue for uncomplicated malaria symptoms, fever, UTIs, or skin rashes—or browse open calendar slots for GPs and mandatory 45-minute Psychiatrist, Counsellor, and Clinical Psychologist sessions.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <TrackedLink
-                href="/auth?flow=signup&intent=instant"
-                eventName="begin_onboarding"
-                eventProps={{ surface: 'marketing', intent: 'instant', placement: 'bento_1' }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase text-[#0a3922] bg-white px-4 py-2 rounded-full hover:bg-[#0a3922] hover:text-white transition"
-              >
-                Enter Instant Lobby <ArrowRight className="w-3.5 h-3.5" />
-              </TrackedLink>
-              <TrackedLink
-                href="/auth?flow=signup&intent=schedule"
-                eventName="begin_onboarding"
-                eventProps={{ surface: 'marketing', intent: 'schedule', placement: 'bento_1' }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase text-[#0f3e17] px-3 py-2 hover:underline"
-              >
-                <Calendar className="w-3.5 h-3.5" /> Browse Therapy Calendars
-              </TrackedLink>
-            </div>
-          </div>
-
-          <div className="md:col-span-5 bg-white rounded-[24px] p-7 sm:p-8 border border-[#efeeeb] shadow-[0_10px_24px_rgba(75,68,57,0.06)] flex flex-col justify-between space-y-5">
-            <div className="space-y-3">
-              <Wifi className="w-6 h-6 text-[#ff643b]" />
-              <h3 className="font-serif text-2xl text-[#080331] font-normal">
-                Low-Bandwidth 3G Resilience
-              </h3>
-              <p className="text-xs sm:text-sm text-[#747679] leading-relaxed">
-                Weak signal never ends your visit. Switch effortlessly between HD Video, Audio, and encrypted Text Chat while sharing sharp rash or lab-slip photos—supported by 10m, 5m, and 30s session wrap alerts.
-              </p>
-            </div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#080331]">
-              <MessageSquare className="w-4 h-4 text-[#0f3e17]" /> Works cleanly across Nigerian 3G / 4G
-            </div>
-          </div>
-
-          <div className="md:col-span-5 bg-[#ebf0f8] rounded-[24px] p-7 sm:p-8 border border-[#4865ff]/20 flex flex-col justify-between space-y-4">
-            <div className="space-y-3">
-              <HeartPulse className="w-6 h-6 text-[#4865ff]" />
-              <h3 className="font-serif text-2xl text-[#080331] font-normal">
-                Portable Medical Bio-Data Vault
-              </h3>
-              <p className="text-xs sm:text-sm text-[#222326]/85 leading-relaxed">
-                Keep your blood group, genotype (AA/AS/SS/AC), categorized Drug/Food allergies, active medications, and surgical history accurate so every clinician starts fully informed.
-              </p>
-            </div>
-          </div>
-
-          <div className="md:col-span-7 bg-[#b1dbb8]/75 rounded-[24px] p-7 sm:p-8 border border-[#0f3e17]/15 flex flex-col justify-between space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <FlaskConical className="w-6 h-6 text-[#0a3922]" />
-                <span className="font-mono text-[11px] font-bold bg-white text-[#080331] px-3 py-1 rounded-full">
-                  PAT-XXXX
-                </span>
-              </div>
-              <h3 className="font-serif text-2xl text-[#080331] font-normal">
-                Instant Pharmacy, Lab &amp; Referral Fulfillment via Patient ID
-              </h3>
-              <p className="text-xs sm:text-sm text-[#0f3e17] leading-relaxed">
-                After your session, download your structured SOAP summary and signed PDF E-Prescription—or give your <span className="font-mono font-semibold">PAT-XXXX</span> ID at any accredited community pharmacy, lab, or referral clinic.
-              </p>
-            </div>
-            <PortalLink
-              portal="partner"
-              path="/"
-              className="text-xs font-semibold uppercase text-[#0a3922] hover:underline inline-flex items-center gap-1.5"
-            >
-              See how partner verification works <ArrowRight className="w-3.5 h-3.5" />
-            </PortalLink>
-          </div>
-        </div>
-
-        <PatientCareMockup />
-      </section>
+      {/* 4. Asymmetric Bento Feature Grid with Embedded Interactive Mockups (OhMD Pattern) */}
+      <OhMdPatientBentoGrid />
 
       {/* 5. Side-by-Side Standard vs. Follow-Up Pricing & Checkout Preview */}
       <section className="max-w-6xl mx-auto px-4 md:px-6 pb-16 w-full space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-2xl space-y-2">
-            <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
+            {/* <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
               TRANSPARENT PAY-PER-VISIT NGN PRICING
-            </span>
+            </span> */}
             <h2 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal leading-tight">
               No Beta subscriptions. Discounted follow-up care built in.
             </h2>
@@ -470,7 +362,7 @@ export default function MarketingPage() {
         </div>
 
         {/* Supported Payment Rails Strip */}
-        <div className="bg-white rounded-2xl px-6 py-4 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-4 text-xs">
+        {/* <div className="bg-white rounded-2xl px-6 py-4 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-4 text-xs">
           <span className="font-semibold text-[#080331] inline-flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#0f3e17]" />
             Verified Nigerian Local Payment Methods (Paystack &amp; Flutterwave):
@@ -486,7 +378,7 @@ export default function MarketingPage() {
               <Smartphone className="w-3.5 h-3.5 text-[#ff643b]" /> USSD (*737#, *919#, *894#)
             </span>
           </div>
-        </div>
+        </div> */}
 
         <NigerianCheckoutMockup />
       </section>

@@ -85,7 +85,7 @@ export function TrustAnchorBar({
           {
             icon: CreditCard,
             accent: 'text-[#080331] bg-[#f8f3eb]',
-            title: 'Paystack & Flutterwave',
+            title: 'Paystack Integrated',
             desc: 'Card, Bank Transfer & Nigerian USSD in NGN',
           },
         ];

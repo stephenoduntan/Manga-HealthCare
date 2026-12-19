@@ -14,7 +14,7 @@ import {
 function AllergyVaultCard({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`bg-[#0b1912]/88 backdrop-blur-md rounded-2xl p-4 border border-white/15 shadow-[0_18px_40px_rgba(0,0,0,0.45)] space-y-2 ${className}`}
+      className={`bg-[#0b1912]/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10 shadow-[0_18px_40px_rgba(0,0,0,0.15)] space-y-2 ${className}`}
     >
       <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#ff643b] bg-[#ffede8] px-2.5 py-0.5 rounded-full">
         Allergy Checked
@@ -30,7 +30,7 @@ function AllergyVaultCard({ className = '' }: { className?: string }) {
 function SessionModesCard({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`bg-[#0b1912]/88 backdrop-blur-md rounded-2xl p-4 border border-white/15 shadow-[0_18px_40px_rgba(0,0,0,0.45)] space-y-3 ${className}`}
+      className={`bg-[#0b1912]/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10 shadow-[0_18px_40px_rgba(0,0,0,0.15)] space-y-3 ${className}`}
     >
       <div className="flex items-center gap-1 bg-white/10 p-1 rounded-full border border-white/10 text-[10px] font-semibold w-fit">
         <span className="px-2.5 py-1 rounded-full bg-white text-[#080331] inline-flex items-center gap-1">
@@ -57,7 +57,7 @@ function SessionModesCard({ className = '' }: { className?: string }) {
 function ConsultationThreadCard({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`bg-[#0c1c14]/90 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/15 shadow-[0_22px_48px_rgba(0,0,0,0.5)] space-y-3.5 ${className}`}
+      className={`bg-[#0c1c14]/10 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/15 shadow-[0_22px_48px_rgba(0,0,0,0.15)] space-y-3.5 ${className}`}
     >
       <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
         <div>
@@ -104,7 +104,7 @@ function ConsultationThreadCard({ className = '' }: { className?: string }) {
 function PrescriptionCard({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`bg-[#0a3922]/92 backdrop-blur-md text-white rounded-2xl p-4 sm:p-5 border border-[#b1dbb8]/30 shadow-[0_22px_48px_rgba(0,0,0,0.5)] flex flex-col justify-between space-y-2.5 ${className}`}
+      className={`bg-[#0a3922]/10 backdrop-blur-md text-white rounded-2xl p-4 sm:p-5 border border-[#b1dbb8]/10 shadow-[0_22px_48px_rgba(0,0,0,0.15)] flex flex-col justify-between space-y-2.5 ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#b1dbb8]">
