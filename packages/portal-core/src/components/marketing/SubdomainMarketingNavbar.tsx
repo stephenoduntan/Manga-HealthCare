@@ -354,7 +354,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
         {/* OhMD-Aligned 3-Zone Floating Bar: Logo || Nav Items || Login + Get started */}
         <div className="h-16 sm:h-[68px] flex items-center justify-between gap-4">
           {/* Zone 1: Logo */}
-          <Link ref={logoZoneRef} href={homeHref} className="flex items-center gap-2.5 shrink-0 group">
+          <Link ref={logoZoneRef} href={homeHref} className="flex items-center gap-2.5 shrink-0 group w-max md:w-[233.638px]">
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center font-serif text-lg group-hover:scale-105 transition-all duration-200 ${
                 zoneDark.logo ? 'bg-[#e1f4df] text-[#0a3922]' : 'bg-[#0a3922] text-[#e1f4df]'
@@ -364,7 +364,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
             </div>
             <div className="leading-none">
               <span
-                className={`font-serif text-lg sm:text-xl tracking-tight block font-normal transition-colors duration-200 ${
+                className={`hidden md:block font-serif text-lg sm:text-xl tracking-tight block font-normal transition-colors duration-200 ${
                   zoneDark.logo ? 'text-[#f8f3eb]' : 'text-[#080331]'
                 }`}
               >

@@ -41,7 +41,7 @@ export function InteractiveFAQAccordion({
   };
 
   return (
-    <div className="bg-white rounded-[28px] p-6 sm:p-10 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.06)] space-y-6">
+    <div className="space-y-6">
       {injectJsonLd && (
         <script
           type="application/ld+json"
@@ -49,21 +49,21 @@ export function InteractiveFAQAccordion({
         />
       )}
 
-      <div className="space-y-2 max-w-2xl">
-        <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
+      <div className="space-y-2 max-w-2xl text-center mx-auto mb-8 md:mb-12">
+        {/* <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3 py-1 rounded-full border border-[#b1dbb8]">
           {eyebrow}
-        </span>
+        </span> */}
         <h2 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal leading-tight">
           {title}
         </h2>
         {subtitle && <p className="text-sm text-[#747679] leading-relaxed">{subtitle}</p>}
       </div>
 
-      <div className="divide-y divide-[#efeeeb]">
+      <div className="flex flex-col gap-4 mx-auto">
         {faqs.map((faq, idx) => {
           const isOpen = openIndex === idx;
           return (
-            <div key={faq.question} className="py-4 sm:py-5">
+            <div key={faq.question} className="bg-[#f5f5f5] rounded-3xl p-4 sm:p-6 border border-[#efeeeb] hover:bg-white transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
               <button
                 type="button"
                 aria-expanded={isOpen}

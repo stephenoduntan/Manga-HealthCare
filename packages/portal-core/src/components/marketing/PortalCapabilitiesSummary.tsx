@@ -87,7 +87,7 @@ const PORTAL_SUMMARIES: Record<
         title: 'Video, Audio, Chat & Photo Uploads',
         desc: 'Consult over browser WebRTC video, switch cleanly to audio or chat on slow networks, and upload skin rash or lab photos.',
         highlights: [
-          'Zero app download — Chrome & Safari ready',
+          'Easily accessible on web and mobile',
           'Seamless fallback between HD Video, Audio & Chat',
           '10m, 5m & 30s closing countdown reminders',
         ],
@@ -483,7 +483,7 @@ export function PortalCapabilitiesSummary({
             inView || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'
           }`}
         >
-          <div className="space-y-3 flex justify-between items-end gap-4">
+          <div className="space-y-3 flex flex-col sm:flex-row justify-between items-end gap-4">
             {/* <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17]">
               <span className="w-2 h-2 rounded-full bg-[#31ce01]" aria-hidden="true" />
               {config.eyebrow}

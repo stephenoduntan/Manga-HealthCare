@@ -95,7 +95,7 @@ export function TrustAnchorBar({
       aria-label="Clinical Trust and Compliance Anchors"
       className="max-w-6xl mx-auto px-4 md:px-6 w-full"
     >
-      <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="p-4 sm:p-5 flex flex-row gap-8 overflow-hidden">
         {items.map((item) => {
           const Icon = item.icon;
           return (
@@ -105,7 +105,7 @@ export function TrustAnchorBar({
               >
                 <Icon className="w-6 h-6" />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 w-max">
                 <strong className="text-xs font-semibold text-[#222326] block">
                   {item.title}
                 </strong>

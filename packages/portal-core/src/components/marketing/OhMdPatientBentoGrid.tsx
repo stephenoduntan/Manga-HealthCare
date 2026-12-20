@@ -193,7 +193,7 @@ function ConsultationRoomMockup() {
   const [channel, setChannel] = useState<'VIDEO' | 'AUDIO' | 'CHAT'>('VIDEO');
 
   return (
-    <div className="relative rounded-[22px] bg-[#080331] text-white p-4 sm:p-5 space-y-3.5 overflow-hidden shadow-[0_12px_28px_rgba(8,3,49,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1">
+    <div className="relative rounded-xl bg-[#080331] text-white p-4 sm:p-5 space-y-3.5 overflow-hidden shadow-[0_12px_28px_rgba(8,3,49,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-12 -right-8 w-40 h-40 rounded-full bg-[#4865ff]/25 blur-2xl"
@@ -214,7 +214,7 @@ function ConsultationRoomMockup() {
           [
             { id: 'VIDEO', label: 'HD Video', Icon: Video },
             { id: 'AUDIO', label: 'Audio', Icon: PhoneCall },
-            { id: 'CHAT', label: '3G Chat', Icon: MessageSquare },
+            { id: 'CHAT', label: 'Chat', Icon: MessageSquare },
           ] as const
         ).map((item) => {
           const ModeIcon = item.Icon;
@@ -334,7 +334,7 @@ function BioDataVaultMockup() {
 function EPrescriptionMockup() {
   return (
     <div className="relative overflow-hidden">
-      <div className="bg-[#f8f3eb] rounded-xl p-4 sm:p-5 border border-white shadow-[0_12px_28px_rgba(75,68,57,0.09)] space-y-3.5 text-xs transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      <div className="bg-[#f8f3eb]/50 backdrop-blur-sm rounded-xl p-4 sm:p-6 border border-white shadow-[0_12px_28px_rgba(75,68,57,0.09)] space-y-3.5 text-xs transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
         <div className="flex flex-wrap items-start justify-between gap-2 pb-3">
           <div className="space-y-0.5">
             {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block">
@@ -458,24 +458,24 @@ export function OhMdPatientBentoGrid() {
       </div>
 
       {/* Asymmetric 2-Row OhMD Bento Grid with Embedded Mockup Illustrations */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 lg:gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-2 lg:gap-4">
         {/* ROW 1 — CARD 1 (Wide 7 cols): Instant Lobby vs Scheduled Therapy */}
         <article
           {...revealClass(60)}
-          className={`group lg:col-span-7 bg-[#bfbfbf]/5 rounded-xl p-6 sm:p-8 border border-[#747679]/15 hover:bg-[#bfbfbf]/15 flex flex-col justify-between gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`group lg:col-span-7 bg-[#f5f5f5] rounded-xl p-3.5 sm:p-6 border border-[#747679]/15 hover:bg-[#bfbfbf]/15 flex flex-col justify-between gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             revealClass(60).className
           }`}
         >
           <div className="space-y-3.5">
             <div className="flex items-center justify-between gap-3">
-              <div className="w-10 h-10 text-[#222326] rounded-xl bg-white flex items-center justify-center">
+              {/* <div className="w-10 h-10 text-[#222326] rounded-xl bg-white flex items-center justify-center">
                 <Calendar className="w-5 h-5" />
-              </div>
+              </div> */}
               {/* <span className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-white text-[#0f3e17] px-3 py-1 rounded-full border border-[#b1dbb8]">
                 Instant Queue or Calendar
               </span> */}
             </div>
-            <h3 className="font-serif text-2xl sm:text-[32px] text-[#080331] font-normal tracking-[-0.025em] leading-[1.12]">
+            <h3 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal tracking-[-0.025em] leading-[1.12]">
               Instant Queue or Scheduled Sessions
             </h3>
             <p className="text-xs sm:text-sm text-[#6e7072] leading-relaxed max-w-xl">
@@ -508,20 +508,21 @@ export function OhMdPatientBentoGrid() {
         {/* ROW 1 — CARD 2 (5 cols): Low-Bandwidth 3G Resilience + ROOM Mockup */}
         <article
           {...revealClass(140)}
-          className={`group lg:col-span-5 bg-[#bfbfbf]/5 rounded-xl p-6 sm:p-8 border border-[#747679]/15 hover:bg-[#bfbfbf]/15 flex flex-col justify-between gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`group lg:col-span-5 bg-[#f5f5f5] rounded-xl p-3.5 sm:p-6 border border-[#747679]/15 hover:bg-[#bfbfbf]/15 flex flex-col justify-between gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             revealClass(140).className
           }`}
         >
           <div className="space-y-3">
+            <ConsultationRoomMockup />
             <div className="flex items-center justify-between gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white text-[#ff643b] flex items-center justify-center">
+              {/* <div className="w-10 h-10 rounded-xl bg-white text-[#ff643b] flex items-center justify-center">
                 <Wifi className="w-5 h-5" />
-              </div>
+              </div> */}
               {/* <span className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-[#f8f3eb] text-[#080331] px-3 py-1 rounded-full">
                 3G / 4G Ready
               </span> */}
             </div>
-            <h3 className="font-serif text-2xl sm:text-[26px] text-[#080331] font-normal tracking-[-0.02em] leading-[1.15]">
+            <h3 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal tracking-[-0.02em] leading-[1.15]">
               Low-Bandwidth 3G Resilience
             </h3>
             <p className="text-xs sm:text-sm text-[#6e7072] leading-relaxed">
@@ -533,54 +534,52 @@ export function OhMdPatientBentoGrid() {
             {/* <MessageSquare className="w-4 h-4 text-[#0f3e17]" /> */}
             <span>Works cleanly across Nigerian 3G / 4G</span>
           </div>
-
-          <ConsultationRoomMockup />
         </article>
 
         {/* ROW 2 — CARD 3 (5 cols): Portable Medical Bio-Data Vault + INTAKE Mockup */}
         <article
           {...revealClass(200)}
-          className={`group lg:col-span-5 bg-[#bfbfbf]/5 rounded-xl p-6 sm:p-8 border border-[#747679]/15 hover:bg-[#bfbfbf]/15 flex flex-col justify-between gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`group lg:col-span-5 bg-[#f5f5f5] rounded-xl p-3.5 sm:p-6 border border-[#747679]/15 hover:bg-[#bfbfbf]/15 flex flex-col justify-between gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             revealClass(200).className
           }`}
         >
-          <div className="space-y-3">
+          <div className="space-y-4.5">
             <div className="flex items-center justify-between gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white text-[#4865ff] flex items-center justify-center">
+              {/* <div className="w-10 h-10 rounded-xl bg-white text-[#4865ff] flex items-center justify-center">
                 <HeartPulse className="w-5 h-5" />
-              </div>
+              </div> */}
               {/* <span className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-white text-[#4865ff] px-3 py-1 rounded-full">
                 Pre-Loaded EHR
               </span> */}
             </div>
-            <h3 className="font-serif text-2xl sm:text-[26px] text-[#080331] font-normal tracking-[-0.02em] leading-[1.15]">
+            <h3 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal tracking-[-0.02em] leading-[1.15]">
               Portable Medical Bio-Data Vault
             </h3>
             <p className="text-xs sm:text-sm text-[#6e7072] leading-relaxed">
               Keep your blood group, genotype (AA/AS/SS/AC), categorized Drug/Food allergies, active medications, and surgical history accurate so every clinician starts informed.
             </p>
-          </div>
 
-          <BioDataVaultMockup />
+            <BioDataVaultMockup />
+          </div>
         </article>
 
         {/* ROW 2 — CARD 4 (Wide 7 cols): Instant Pharmacy, Lab & Referral Fulfillment + RX Mockup */}
         <article
           {...revealClass(260)}
-          className={`group lg:col-span-7 bg-[#bfbfbf]/5 rounded-xl p-6 sm:p-8 border border-[#747679]/15 hover:bg-[#bfbfbf]/15 flex flex-col justify-between gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`group lg:col-span-7 bg-[#f5f5f5] rounded-xl p-3.5 sm:p-6 border border-[#747679]/15 hover:bg-[#bfbfbf]/15 flex flex-col justify-between gap-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             revealClass(260).className
           }`}
         >
           <div className="space-y-3.5">
             <div className="flex items-center justify-between gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white text-[#0a3922] flex items-center justify-center">
+              {/* <div className="w-10 h-10 rounded-xl bg-white text-[#0a3922] flex items-center justify-center">
                 <FlaskConical className="w-5 h-5" />
-              </div>
+              </div> */}
               {/* <span className="font-mono text-[11px] font-bold bg-white text-[#080331] px-3 py-1 rounded-full border border-[#0f3e17]/10">
                 PAT-XXXX
               </span> */}
             </div>
-            <h3 className="font-serif text-2xl sm:text-[32px] text-[#080331] font-normal tracking-[-0.025em] leading-[1.12]">
+            <h3 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal tracking-[-0.025em] leading-[1.12]">
               Instant Pharmacy, Lab &amp; Referral Fulfillment via Patient ID
             </h3>
             <p className="text-xs sm:text-sm text-[#6e7072] leading-relaxed">

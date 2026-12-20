@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Lock,
   PhoneCall,
+  CreditCard,
+  Smartphone,
   ShieldCheck,
 } from 'lucide-react';
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
@@ -80,7 +82,7 @@ export default function MarketingPage() {
       {/* 1. Open Editorial Dark Hero with Particles & Scattered Floating UI Cards */}
       <section
         data-nav-theme="dark"
-        className="relative overflow-hidden pt-12 md:pt-20 pb-16 lg:pb-32 w-full min-h-[760px] lg:min-h-[860px] bg-[#000a05] flex flex-col justify-center"
+        className="relative overflow-hidden pt-20 pb-16 lg:pb-32 w-full min-h-[760px] lg:min-h-[860px] bg-[#000a05] flex flex-col justify-center"
       >
         {/* Layer 1: WebGL2 Particles Background */}
         <div className="absolute inset-0 z-[1] pointer-events-none">
@@ -138,9 +140,9 @@ export default function MarketingPage() {
         </div>
 
         {/* Mobile / Tablet Card Grid Below CTAs */}
-        <div className="lg:hidden relative z-10">
+        {/* <div className="lg:hidden relative z-10">
           <PatientHeroScatteredCards variant="mobile-grid" />
-        </div>
+        </div> */}
       </section>
 
       {/* 2. Pre-Transaction Trust Strip & Scannable Patient Portal Feature Summary */}
@@ -249,7 +251,7 @@ export default function MarketingPage() {
       <OhMdPatientBentoGrid />
 
       {/* 5. Side-by-Side Standard vs. Follow-Up Pricing & Checkout Preview */}
-      <section className="max-w-6xl mx-auto px-4 md:px-6 pb-16 w-full space-y-8">
+      <section className="hidden max-w-6xl mx-auto px-4 md:px-6 pb-16 w-full space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-2xl space-y-2">
             {/* <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
@@ -362,7 +364,7 @@ export default function MarketingPage() {
         </div>
 
         {/* Supported Payment Rails Strip */}
-        {/* <div className="bg-white rounded-2xl px-6 py-4 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="bg-white rounded-2xl px-6 py-4 border border-[#efeeeb] flex flex-wrap items-center justify-between gap-4 text-xs">
           <span className="font-semibold text-[#080331] inline-flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#0f3e17]" />
             Verified Nigerian Local Payment Methods (Paystack &amp; Flutterwave):
@@ -378,7 +380,7 @@ export default function MarketingPage() {
               <Smartphone className="w-3.5 h-3.5 text-[#ff643b]" /> USSD (*737#, *919#, *894#)
             </span>
           </div>
-        </div> */}
+        </div>
 
         <NigerianCheckoutMockup />
       </section>
@@ -435,10 +437,10 @@ export default function MarketingPage() {
       </section>
 
       {/* 7. Objection-Handling Patient FAQ + Closing CTA */}
-      <section className="max-w-6xl mx-auto px-4 md:px-6 pb-14 w-full space-y-12">
+      <section className="max-w-5xl py-12 md:py-20 mx-auto px-4 md:px-6 w-full space-y-12">
         <InteractiveFAQAccordion
-          title="Common Patient & Safety Questions"
-          subtitle="Clear answers on browser access, 3G connectivity, NGN payments, pharmacy prescription validity, emergency triage, and NDPR privacy."
+          title="Frequently Asked Questions"
+          subtitle="Clear answers to most questions you might have about Manga Healthcare."
           faqs={PATIENT_HOME_FAQS}
         />
 
