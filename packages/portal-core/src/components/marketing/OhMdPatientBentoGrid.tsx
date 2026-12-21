@@ -273,7 +273,7 @@ function ConsultationRoomMockup() {
 function BioDataVaultMockup() {
   return (
     <div className="relative space-y-2.5 text-xs overflow-hidden">
-      <div className="bg-white rounded-[18px] p-4 border border-[#efeeeb] shadow-[0_8px_22px_rgba(75,68,57,0.07)] space-y-3 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      <div className="bg-white rounded-[18px] p-4 border border-[#efeeeb] space-y-3 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
         <div className="flex items-center justify-between gap-2">
           <strong className="font-serif text-base text-[#080331] font-normal">
             Bio-Data Summary
@@ -334,7 +334,7 @@ function BioDataVaultMockup() {
 function EPrescriptionMockup() {
   return (
     <div className="relative overflow-hidden">
-      <div className="bg-[#f8f3eb]/50 backdrop-blur-sm rounded-xl p-4 sm:p-6 border border-white shadow-[0_12px_28px_rgba(75,68,57,0.09)] space-y-3.5 text-xs transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      <div className="bg-[#ffffff] backdrop-blur-sm rounded-xl p-4 sm:p-6 border border-white shadow-[0_12px_28px_rgba(75,68,57,0.09)] space-y-3.5 text-xs transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
         <div className="flex flex-wrap items-start justify-between gap-2 pb-3">
           <div className="space-y-0.5">
             {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block">
@@ -437,7 +437,7 @@ export function OhMdPatientBentoGrid() {
   return (
     <section
       ref={sectionRef}
-      className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 w-full py-6 sm:py-10 space-y-8 lg:space-y-12 xl:space-y-16"
+      className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 w-full py-6 sm:py-16 space-y-8 lg:space-y-12 xl:space-y-16"
     >
       {/* OhMD-Inspired Section Header */}
       <div

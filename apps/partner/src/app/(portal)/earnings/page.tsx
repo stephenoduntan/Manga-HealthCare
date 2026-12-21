@@ -1,9 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowRight, Building2, CheckCircle2, Wallet } from 'lucide-react';
+import { Building2, CheckCircle2, Wallet } from 'lucide-react';
 import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
-import { TrackedLink } from '@manga/portal-core/components/marketing/TrackedLink';
 
 export const metadata: Metadata = buildMarketingMetadata({
   surface: 'partner',
@@ -65,34 +63,6 @@ export default function PartnerEarningsPage() {
               <CheckCircle2 className="w-4 h-4 text-[#0f3e17] shrink-0 mt-0.5" /> Fewer walked-away prescriptions caused by unreadable handwritten notes
             </li>
           </ul>
-        </div>
-      </div>
-
-      <div className="bg-[#0a3922] text-white rounded-[28px] p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-            Join the partner fulfillment network today
-          </h2>
-          <p className="text-xs sm:text-sm text-[#d2f2e3]">
-            Complete onboarding in 4 clear steps or review accreditation standards first.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3 shrink-0">
-          <Link
-            href="/requirements"
-            className="border border-white/30 text-white px-5 py-3 rounded-full text-xs font-semibold hover:bg-white/10 transition"
-          >
-            Check Requirements
-          </Link>
-          <TrackedLink
-            href="/auth?flow=signup"
-            eventName="begin_onboarding"
-            eventProps={{ surface: 'partner', placement: 'earnings_cta' }}
-            className="bg-[#4865ff] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5"
-          >
-            <span>Partner With Us</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </TrackedLink>
         </div>
       </div>
     </div>

@@ -3,7 +3,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Calendar,
-  FileText,
   PhoneCall,
   ShieldCheck,
   Wallet,
@@ -248,40 +247,12 @@ export default function DoctorHomePage() {
         </Link>
       </section>
 
-      {/* 6. Clinician FAQ + Closing Application Banner */}
+      {/* 6. Clinician FAQ (closing CTA is fused with footer) */}
       <InteractiveFAQAccordion
         title="Clinician & Locum Questions Answered"
         subtitle="Details on licensing bodies, biweekly payout settlements, platform-set pricing, and emergency diversion boundaries."
         faqs={DOCTOR_HOME_FAQS}
       />
-
-      <div className="bg-[#0a3922] text-white rounded-[32px] p-8 md:p-12 text-center space-y-5">
-        <FileText className="w-8 h-8 text-[#31ce01] mx-auto" />
-        <h2 className="font-serif text-3xl sm:text-4xl font-normal">
-          Ready to join Manga Healthcare&apos;s verified clinician network?
-        </h2>
-        <p className="text-xs sm:text-sm text-[#cfe7d3] max-w-xl mx-auto">
-          Start your multi-section onboarding anytime (License, Degrees, Weekly Schedule, NUBAN Bank Account &amp; Consent) and submit for Admin vetting when ready.
-        </p>
-        <div className="pt-1 flex flex-wrap justify-center gap-3">
-          <TrackedLink
-            href="/auth?mode=apply"
-            eventName="begin_onboarding"
-            eventProps={{ surface: 'doctor', placement: 'closing_cta' }}
-            className="bg-[#4865ff] text-white px-8 py-4 rounded-full text-xs sm:text-sm font-semibold uppercase tracking-wider hover:brightness-110 transition inline-flex items-center gap-2"
-          >
-            <span>Apply with License</span>
-            <ArrowRight className="w-4 h-4" />
-          </TrackedLink>
-          <PortalLink
-            portal="legal"
-            path="/clinician-compliance"
-            className="border border-white/30 text-white px-7 py-4 rounded-full text-xs sm:text-sm font-medium hover:bg-white/10 transition"
-          >
-            Read Clinician Compliance Policy
-          </PortalLink>
-        </div>
-      </div>
     </div>
   );
 }

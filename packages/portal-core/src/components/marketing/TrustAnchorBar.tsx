@@ -95,7 +95,7 @@ export function TrustAnchorBar({
       aria-label="Clinical Trust and Compliance Anchors"
       className="max-w-6xl mx-auto px-4 md:px-6 w-full"
     >
-      <div className="p-4 sm:p-5 flex flex-row gap-8 overflow-hidden">
+      <div className="p-4 sm:p-5 flex flex-row gap-8 overflow-hidden justify-center items-center">
         {items.map((item) => {
           const Icon = item.icon;
           return (

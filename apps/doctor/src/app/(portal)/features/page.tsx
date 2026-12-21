@@ -10,7 +10,6 @@ import {
   Wallet,
 } from 'lucide-react';
 import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
-import { TrackedLink } from '@manga/portal-core/components/marketing/TrackedLink';
 
 export const metadata = buildMarketingMetadata({
   surface: 'doctor',
@@ -110,26 +109,6 @@ export default function DoctorFeaturesPage() {
             </Link>
           );
         })}
-      </div>
-
-      <div className="bg-[#0a3922] text-white rounded-[28px] p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-1.5">
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-            Ready to practice on doctor.mangahealthcare.com?
-          </h2>
-          <p className="text-xs sm:text-sm text-[#d2f2e3]">
-            Submit your MDCN, CPCN, or NACP credentials in minutes via guided onboarding.
-          </p>
-        </div>
-        <TrackedLink
-          href="/auth?mode=apply"
-          eventName="begin_onboarding"
-          eventProps={{ surface: 'doctor', placement: 'features_footer' }}
-          className="bg-[#4865ff] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 shrink-0"
-        >
-          <span>Apply as a Clinician</span>
-          <ArrowRight className="w-4 h-4" />
-        </TrackedLink>
       </div>
     </div>
   );

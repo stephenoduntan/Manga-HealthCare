@@ -6,7 +6,6 @@ import {
   PARTNER_SPECIALTIES,
   type SpecialtyCatalogItem,
 } from '@manga/portal-core/data/marketingCatalog';
-import { TrackedLink } from './TrackedLink';
 
 function SpecialtyCard({ item }: { item: SpecialtyCatalogItem }) {
   return (
@@ -102,38 +101,6 @@ export function SpecialtiesDirectoryView({
           </div>
         </section>
       )}
-
-      <div className="bg-[#0a3922] text-white rounded-[32px] p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-1.5 max-w-xl">
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-            {viewerSurface === 'doctor'
-              ? 'Ready to verify your license and start consulting?'
-              : viewerSurface === 'partner'
-              ? 'Ready to accredit your pharmacy, lab, or hospital?'
-              : 'Need medical care or specialist guidance today?'}
-          </h2>
-          <p className="text-xs sm:text-sm text-[#d2f2e3]">
-            {viewerSurface === 'marketing'
-              ? 'Sign up in seconds with OTP, pass the 8-point safety check, and connect directly in your browser.'
-              : 'Submit credentials progressively inside the guided onboarding portal for Admin verification.'}
-          </p>
-        </div>
-        <TrackedLink
-          href={
-            viewerSurface === 'doctor'
-              ? '/auth?mode=apply'
-              : viewerSurface === 'partner'
-              ? '/auth?flow=signup'
-              : '/auth?flow=signup&intent=instant'
-          }
-          eventName="begin_onboarding"
-          eventProps={{ surface: viewerSurface, placement: 'specialties_directory_cta' }}
-          className="bg-[#ff643b] text-white px-7 py-3.5 rounded-full text-xs sm:text-sm font-semibold uppercase tracking-wider inline-flex items-center gap-2 shrink-0 hover:brightness-110 transition"
-        >
-          <span>Get Started</span>
-          <ArrowRight className="w-4 h-4" />
-        </TrackedLink>
-      </div>
     </div>
   );
 }

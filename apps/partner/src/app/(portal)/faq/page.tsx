@@ -1,12 +1,10 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowRight, HelpCircle } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
 import {
   InteractiveFAQAccordion,
   type FAQItem,
 } from '@manga/portal-core/components/marketing/InteractiveFAQAccordion';
-import { TrackedLink } from '@manga/portal-core/components/marketing/TrackedLink';
 import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
 
 export const metadata: Metadata = buildMarketingMetadata({
@@ -65,34 +63,6 @@ export default function PartnerFaqPage() {
         title="Operations, accreditation & privacy FAQ"
         faqs={PARTNER_ALL_FAQS}
       />
-
-      <div className="bg-[#0a3922] text-white rounded-[28px] p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal">
-            Need help with facility documents?
-          </h2>
-          <p className="text-xs sm:text-sm text-[#d2f2e3]">
-            Contact Partner Onboarding or submit your application today.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3 shrink-0">
-          <Link
-            href="/contact"
-            className="border border-white/30 text-white px-5 py-3 rounded-full text-xs font-semibold hover:bg-white/10 transition"
-          >
-            Contact Support
-          </Link>
-          <TrackedLink
-            href="/auth?flow=signup"
-            eventName="begin_onboarding"
-            eventProps={{ surface: 'partner', placement: 'faq_cta' }}
-            className="bg-[#4865ff] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5"
-          >
-            <span>Get Started</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </TrackedLink>
-        </div>
-      </div>
     </div>
   );
 }

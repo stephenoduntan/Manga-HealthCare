@@ -22,17 +22,17 @@ export function EcosystemCapsuleNav({ activeSurface }: { activeSurface: Marketin
   return <SubdomainMarketingNavbar activeSurface={activeSurface} />;
 }
 
-export function EcosystemFooter() {
-  return <ComplianceFooter />;
+export function EcosystemFooter({ activeSurface = 'marketing' }: { activeSurface?: MarketingSurface }) {
+  return <ComplianceFooter activeSurface={activeSurface} />;
 }
 
 export function MarketingPageShell({ activeSurface, children }: EcosystemChromeProps) {
   return (
-    <div className="flex flex-col min-h-screen bg-[#f8f3eb] text-[#222326] pb-20">
+    <div className="flex flex-col min-h-screen bg-[#f8f3eb] text-[#222326]">
       {/* <SubdomainMarketingTopBar activeSurface={activeSurface} /> */}
       <SubdomainMarketingNavbar activeSurface={activeSurface} />
       <main className="flex-1 w-full">{children}</main>
-      <ComplianceFooter />
+      <ComplianceFooter activeSurface={activeSurface} />
       {/* <PersistentEmergencyBar
         position="bottom"
         message="Manga Telehealth is for non-emergencies. In crisis, trauma, or acute chest pain, tap to call emergency ambulance:"

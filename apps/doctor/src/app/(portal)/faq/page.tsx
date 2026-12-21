@@ -3,8 +3,6 @@ import {
   InteractiveFAQAccordion,
   type FAQItem,
 } from '@manga/portal-core/components/marketing/InteractiveFAQAccordion';
-import { TrackedLink } from '@manga/portal-core/components/marketing/TrackedLink';
-import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
 
 export const metadata = buildMarketingMetadata({
@@ -65,34 +63,6 @@ export default function DoctorFaqPage() {
         title="Everything clinicians ask before applying"
         faqs={CLINICIAN_ALL_FAQS}
       />
-
-      <div className="bg-[#0a3922] text-white rounded-3xl p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <strong className="font-serif text-2xl font-normal block">
-            Need help with a pending verification or payout?
-          </strong>
-          <span className="text-xs text-[#cfe7d3]">
-            Contact Ops directly via our clinician support desk.
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-3 shrink-0">
-          <TrackedLink
-            href="/auth?mode=apply"
-            eventName="begin_onboarding"
-            eventProps={{ surface: 'doctor', placement: 'faq_page' }}
-            className="bg-[#4865ff] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider"
-          >
-            Apply as a Clinician
-          </TrackedLink>
-          <PortalLink
-            portal="help"
-            path="/doctors"
-            className="border border-white/30 text-white px-5 py-3 rounded-full text-xs font-semibold"
-          >
-            Open Help Centre
-          </PortalLink>
-        </div>
-      </div>
     </div>
   );
 }

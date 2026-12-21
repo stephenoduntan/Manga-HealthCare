@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   Building2,
   CheckCircle2,
   Lock,
@@ -82,7 +83,7 @@ export default function MarketingPage() {
       {/* 1. Open Editorial Dark Hero with Particles & Scattered Floating UI Cards */}
       <section
         data-nav-theme="dark"
-        className="relative overflow-hidden pt-20 pb-16 lg:pb-32 w-full min-h-[760px] lg:min-h-[860px] bg-[#000a05] flex flex-col justify-center"
+        className="relative overflow-hidden pt-20 pb-16 lg:pb-32 w-full min-h-[760px] lg:min-h-[860px] xl:min-h-[960px] bg-[#000a05] flex flex-col justify-center"
       >
         {/* Layer 1: WebGL2 Particles Background */}
         <div className="absolute inset-0 z-[1] pointer-events-none">
@@ -385,96 +386,98 @@ export default function MarketingPage() {
         <NigerianCheckoutMockup />
       </section>
 
-      {/* 6. Cross-Portal Routing for Doctors & Partners */}
-      <section className="max-w-6xl mx-auto px-4 md:px-6 pb-16 w-full grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-        <div data-nav-theme="dark" className="bg-[#0a3922] text-white rounded-[28px] p-7 sm:p-8 flex flex-col justify-between space-y-4">
-          <div className="space-y-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#d2f2e3]">
+      {/* 6. Full-Width Cross-Portal Routing for Doctors & Partners */}
+      <section
+        data-nav-theme="dark"
+        aria-label="Cross-portal routing for doctors and partners"
+        className="w-full grid grid-cols-1 lg:grid-cols-2 gap-0"
+      >
+        {/* Doctor Portal Card */}
+        <div className="group relative overflow-hidden min-h-[420px] sm:min-h-[560px] lg:min-h-[640px] flex items-center bg-[#061f12] text-white">
+          <img
+            src="/images/marketing/doctor-portal-clinician.jpg"
+            alt="Afro-African clinician in blue scrubs sitting at a desk operating a laptop"
+            className="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/25 pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#04150c]/95 via-[#062013]/82 to-[#062013]/35 pointer-events-none"
+          />
+
+          <div className="relative z-10 w-full px-6 sm:px-10 md:px-14 xl:px-20 py-14 sm:py-16 flex flex-col items-start text-left space-y-5 max-w-xl">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#d2f2e3]">
               PRACTICING IN NIGERIA?
             </span>
-            <h3 className="font-serif text-2xl sm:text-3xl font-normal text-white">
+            <h3 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal leading-[1.08] tracking-[-0.025em] text-white">
               Join Manga as a Doctor, Therapist, or Locum
             </h3>
-            <p className="text-[#cfe7d3] text-xs sm:text-sm leading-relaxed">
+            <p className="text-[#dcebe0] text-sm sm:text-[15px] leading-relaxed max-w-md">
               Consult triage-cleared patients on your schedule, chart structured SOAP encounters, and track automated biweekly NGN payouts.
             </p>
-          </div>
-          <div>
-            <PortalLink
-              portal="doctor"
-              path="/"
-              className="bg-white text-[#0a3922] px-5 py-2.5 rounded-full font-semibold inline-flex items-center gap-1.5 hover:bg-[#e1f4df] transition"
-            >
-              <span>Visit doctor.mangahealthcare.com</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </PortalLink>
+            <div className="pt-2">
+              <PortalLink
+                portal="doctor"
+                path="/"
+                className="bg-white/15 text-white px-6 py-3.5 border border-white/25 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:bg-white/95 hover:text-[#080331] transition shadow-[0_10px_24px_rgba(0,0,0,0.25)]"
+              >
+                <span>Learn more</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </PortalLink>
+            </div>
           </div>
         </div>
 
-        <div className="bg-[#b1dbb8] text-[#080331] rounded-[28px] p-7 sm:p-8 border border-[#0f3e17]/15 flex flex-col justify-between space-y-4">
-          <div className="space-y-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17]">
+        {/* Partner Portal Card */}
+        <div className="group relative overflow-hidden min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] flex items-center bg-[#070b1e] text-white border-t lg:border-t-0 lg:border-l border-white/10">
+          <img
+            src="/images/marketing/partner-portal-lab-tech.jpg"
+            alt="Laboratory technician in a white lab coat using a microscope to run diagnostics"
+            className="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/25 pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#060919]/95 via-[#080d24]/82 to-[#080d24]/35 pointer-events-none"
+          />
+
+          <div className="relative z-10 w-full px-6 sm:px-10 md:px-14 xl:px-20 py-14 sm:py-16 flex flex-col items-start text-left space-y-5 max-w-xl">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#cfe7d3]">
               PHARMACY, LAB, RADIOLOGY OR HOSPITAL?
             </span>
-            <h3 className="font-serif text-2xl sm:text-3xl font-normal text-[#080331]">
+            <h3 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal leading-[1.08] tracking-[-0.025em] text-white">
               Verify Digital Orders Using Patient ID
             </h3>
-            <p className="text-[#0f3e17] text-xs sm:text-sm leading-relaxed">
+            <p className="text-[#d7dcef] text-sm sm:text-[15px] leading-relaxed max-w-md">
               Eliminate unreadable handwritten prescriptions with 1-input PAT-XXXX counter lookup, zero Beta software fees, and NDPR audit protection.
             </p>
-          </div>
-          <div>
-            <PortalLink
-              portal="partner"
-              path="/"
-              className="bg-[#0a3922] text-white px-5 py-2.5 rounded-full font-semibold inline-flex items-center gap-1.5 hover:bg-[#0f3e17] transition"
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Visit partner.mangahealthcare.com</span>
-            </PortalLink>
+            <div className="pt-2">
+              <PortalLink
+                portal="partner"
+                path="/"
+                className="bg-white/15 text-white px-6 py-3.5 border border-white/25 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:bg-white/95 hover:text-[#080331] transition shadow-[0_10px_24px_rgba(0,0,0,0.25)]"
+              >
+                <span>Learn more</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </PortalLink>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 7. Objection-Handling Patient FAQ + Closing CTA */}
-      <section className="max-w-5xl py-12 md:py-20 mx-auto px-4 md:px-6 w-full space-y-12">
+      {/* 7. Objection-Handling Patient FAQ (CTA is fused directly with Footer below) */}
+      <section className="max-w-5xl py-16 md:py-24 mx-auto px-4 md:px-6 w-full">
         <InteractiveFAQAccordion
           title="Frequently Asked Questions"
           subtitle="Clear answers to most questions you might have about Manga Healthcare."
           faqs={PATIENT_HOME_FAQS}
         />
-
-        <div data-nav-theme="dark" className="bg-[#0a3922] rounded-[32px] p-8 md:p-14 text-center text-white space-y-5">
-          <div className="inline-flex items-center gap-2 bg-white/10 px-4 py-1.5 rounded-full text-xs text-[#d2f2e3]">
-            <Lock className="w-3.5 h-3.5 text-[#31ce01]" />
-            <span>NDPA / NDPR Encrypted • MDCN Verified Clinicians</span>
-          </div>
-          <h2 className="font-serif text-3xl sm:text-5xl font-normal tracking-[-0.025em]">
-            Speak with a licensed Nigerian clinician today.
-          </h2>
-          <p className="text-sm text-[#cfe7d3] max-w-xl mx-auto leading-relaxed">
-            Sign up with OTP in under a minute, pass the 8-point safety check, and consult directly from your browser anywhere in Nigeria.
-          </p>
-          <div className="pt-2 flex flex-wrap justify-center gap-3">
-            <TrackedLink
-              href="/auth?flow=signup&intent=instant"
-              eventName="begin_onboarding"
-              eventProps={{ surface: 'marketing', intent: 'instant', placement: 'closing_cta' }}
-              className="bg-[#ff643b] text-white px-8 py-4 rounded-full text-xs sm:text-sm font-semibold uppercase tracking-wider hover:brightness-110 transition inline-flex items-center gap-2"
-            >
-              <span>Talk to a Doctor Now</span>
-              <ArrowRight className="w-4 h-4" />
-            </TrackedLink>
-            <TrackedLink
-              href="/getting-started"
-              eventName="cta_click"
-              eventProps={{ surface: 'marketing', action: 'getting_started', placement: 'closing_cta' }}
-              className="border border-white/30 text-white px-7 py-4 rounded-full text-xs sm:text-sm font-semibold hover:bg-white/10 transition"
-            >
-              Review Readiness Checklist
-            </TrackedLink>
-          </div>
-        </div>
       </section>
     </MarketingPageShell>
   );

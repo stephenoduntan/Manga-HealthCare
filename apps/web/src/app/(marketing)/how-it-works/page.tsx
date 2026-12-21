@@ -1,10 +1,8 @@
 import React from 'react';
-import Link from 'next/link';
 import {
   ArrowRight,
   Bell,
   Calendar,
-  CheckCircle2,
   Clock,
   Globe,
   MessageSquare,
@@ -13,7 +11,6 @@ import {
 import { MarketingPageShell } from '@manga/portal-core/components/ecosystem/EcosystemChrome';
 import { PortalLink } from '@manga/portal-core/components/ecosystem/PortalLink';
 import { TriageSafetyMockup } from '@manga/portal-core/components/marketing/ProductScreenMockup';
-import { TrackedLink } from '@manga/portal-core/components/marketing/TrackedLink';
 import {
   InteractiveFAQAccordion,
   type FAQItem,
@@ -195,32 +192,6 @@ export default function PatientHowItWorksPage() {
         <TriageSafetyMockup />
 
         <InteractiveFAQAccordion title="Booking & Consultation Flow FAQs" faqs={faqs} />
-
-        <div className="bg-[#0a3922] rounded-[32px] p-8 sm:p-12 text-center text-white space-y-5">
-          <h2 className="font-serif text-3xl sm:text-4xl font-normal">
-            Ready to start your pre-screened consultation?
-          </h2>
-          <p className="text-xs sm:text-sm text-[#cfe7d3] max-w-xl mx-auto">
-            No downloads, transparent NGN fees, and direct 112 safeguards every step of the way.
-          </p>
-          <div className="pt-1 flex flex-wrap justify-center gap-3">
-            <TrackedLink
-              href="/auth?flow=signup&intent=instant"
-              eventName="begin_onboarding"
-              eventProps={{ surface: 'marketing', intent: 'instant', placement: 'how_it_works' }}
-              className="bg-[#ff643b] text-white px-8 py-4 rounded-full text-xs sm:text-sm font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-110 transition"
-            >
-              <span>Talk to a Doctor Now</span>
-              <ArrowRight className="w-4 h-4" />
-            </TrackedLink>
-            <Link
-              href="/pricing"
-              className="bg-white text-[#080331] px-7 py-4 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#e1f4df] transition"
-            >
-              <CheckCircle2 className="w-4 h-4 text-[#0f3e17]" /> View Transparent Pricing
-            </Link>
-          </div>
-        </div>
       </div>
     </MarketingPageShell>
   );
