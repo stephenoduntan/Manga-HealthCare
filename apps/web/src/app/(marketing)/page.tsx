@@ -393,7 +393,7 @@ export default function MarketingPage() {
         className="w-full grid grid-cols-1 lg:grid-cols-2 gap-0"
       >
         {/* Doctor Portal Card */}
-        <div className="group relative overflow-hidden min-h-[420px] sm:min-h-[560px] lg:min-h-[640px] flex items-center bg-[#061f12] text-white">
+        <div className="group relative overflow-hidden min-h-[420px] sm:min-h-[560px] lg:min-h-[720px] flex items-center justify-start 2xl:justify-center bg-[#061f12] text-white">
           <img
             src="/images/marketing/doctor-portal-clinician.jpg"
             alt="Afro-African clinician in blue scrubs sitting at a desk operating a laptop"
@@ -408,11 +408,11 @@ export default function MarketingPage() {
             className="absolute inset-0 bg-gradient-to-r from-[#04150c]/95 via-[#062013]/82 to-[#062013]/35 pointer-events-none"
           />
 
-          <div className="relative z-10 w-full px-6 sm:px-10 md:px-14 xl:px-20 py-14 sm:py-16 flex flex-col items-start text-left space-y-5 max-w-xl">
+          <div className="relative z-10 w-full px-6 sm:px-10 md:px-14 xl:px-20 py-14 sm:py-16 flex flex-col items-start text-left space-y-8 max-w-xl">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#d2f2e3]">
               PRACTICING IN NIGERIA?
             </span>
-            <h3 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal leading-[1.08] tracking-[-0.025em] text-white">
+            <h3 className="font-serif text-3xl sm:text-3xl lg:text-[42px] font-normal leading-[1.08] tracking-[-0.025em] text-white">
               Join Manga as a Doctor, Therapist, or Locum
             </h3>
             <p className="text-[#dcebe0] text-sm sm:text-[15px] leading-relaxed max-w-md">
@@ -432,7 +432,7 @@ export default function MarketingPage() {
         </div>
 
         {/* Partner Portal Card */}
-        <div className="group relative overflow-hidden min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] flex items-center bg-[#070b1e] text-white border-t lg:border-t-0 lg:border-l border-white/10">
+        <div className="group relative overflow-hidden min-h-[420px] sm:min-h-[480px] lg:min-h-[720px] flex items-center bg-[#070b1e] text-white border-t lg:border-t-0 lg:border-l border-white/10">
           <img
             src="/images/marketing/partner-portal-lab-tech.jpg"
             alt="Laboratory technician in a white lab coat using a microscope to run diagnostics"
@@ -447,11 +447,11 @@ export default function MarketingPage() {
             className="absolute inset-0 bg-gradient-to-r from-[#060919]/95 via-[#080d24]/82 to-[#080d24]/35 pointer-events-none"
           />
 
-          <div className="relative z-10 w-full px-6 sm:px-10 md:px-14 xl:px-20 py-14 sm:py-16 flex flex-col items-start text-left space-y-5 max-w-xl">
+          <div className="relative z-10 w-full px-6 sm:px-10 md:px-14 xl:px-20 py-14 sm:py-16 flex flex-col items-start text-left space-y-8 max-w-xl">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#cfe7d3]">
               PHARMACY, LAB, RADIOLOGY OR HOSPITAL?
             </span>
-            <h3 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal leading-[1.08] tracking-[-0.025em] text-white">
+            <h3 className="font-serif text-3xl sm:text-3xl lg:text-[42px] font-normal leading-[1.08] tracking-[-0.025em] text-white">
               Verify Digital Orders Using Patient ID
             </h3>
             <p className="text-[#d7dcef] text-sm sm:text-[15px] leading-relaxed max-w-md">

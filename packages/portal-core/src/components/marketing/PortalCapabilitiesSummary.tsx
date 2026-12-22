@@ -399,7 +399,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
   switch (visualKey) {
     case 'patient-lobby':
       return (
-        <div className="bg-[#f8f3eb] rounded-2xl p-4 sm:p-6 border border-[#e7e1d5] space-y-3.5 text-xs">
+        <div className="bg-[#f8f3eb] rounded-xl p-4 sm:p-6 border border-[#e7e1d5] space-y-5 text-xs">
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#e7e1d5]">
             <span className="inline-flex items-center gap-2 font-semibold text-[#080331]">
               <span className="w-2 h-2 rounded-full bg-[#31ce01] animate-pulse" />
@@ -468,7 +468,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'patient-triage':
       return (
-        <div className="bg-[#ffede8] rounded-2xl p-4 sm:p-6 border border-[#ff643b]/30 space-y-3.5 text-xs">
+        <div className="bg-[#ffede8] rounded-xl p-4 sm:p-6 border border-[#ff643b]/30 space-y-5 text-xs">
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#ff643b]/20">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#ff643b]">
               <ShieldAlert className="w-4 h-4" />
@@ -534,7 +534,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'patient-room':
       return (
-        <div className="bg-[#080331] rounded-2xl p-4 sm:p-6 text-white space-y-4 text-xs shadow-[0_14px_30px_rgba(8,3,49,0.2)]">
+        <div className="bg-[#080331] rounded-xl p-4 sm:p-6 text-white space-y-4 text-xs shadow-[0_14px_30px_rgba(8,3,49,0.2)]">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
             <div>
               <strong className="text-sm text-white block">Dr. Amina Chika Adesina</strong>
@@ -584,7 +584,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'patient-checkout':
       return (
-        <div className="bg-[#ebf0f8] rounded-2xl p-4 sm:p-6 border border-[#4865ff]/25 space-y-4 text-xs">
+        <div className="bg-[#ebf0f8] rounded-xl p-4 sm:p-6 border border-[#4865ff]/25 space-y-4 text-xs">
           <div className="flex items-center justify-between pb-2.5 border-b border-[#4865ff]/15">
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4865ff] block">
@@ -628,7 +628,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'patient-rx':
       return (
-        <div className="bg-[#e1f4df] rounded-2xl p-4 sm:p-6 border border-[#b1dbb8] space-y-3.5 text-xs">
+        <div className="bg-[#e1f4df] rounded-xl p-4 sm:p-6 border border-[#b1dbb8] space-y-5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#0f3e17]/15">
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block">
@@ -671,7 +671,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'doctor-vetting':
       return (
-        <div className="bg-[#e1f4df] rounded-2xl p-5 border border-[#b1dbb8] space-y-3 text-xs">
+        <div className="bg-[#e1f4df] rounded-xl p-5 border border-[#b1dbb8] space-y-3 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17]">
               Credential Verification
@@ -699,7 +699,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'doctor-schedule':
       return (
-        <div className="bg-[#ebf0f8] rounded-2xl p-5 border border-[#4865ff]/25 space-y-3 text-xs">
+        <div className="bg-[#ebf0f8] rounded-xl p-5 border border-[#4865ff]/25 space-y-3 text-xs">
           <div className="flex items-center justify-between">
             <strong className="font-serif text-lg text-[#080331] font-normal">
               Weekly Shift Controls
@@ -724,7 +724,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'doctor-biodata':
       return (
-        <div className="bg-[#ffede8] rounded-2xl p-5 border border-[#ff643b]/30 space-y-3 text-xs">
+        <div className="bg-[#ffede8] rounded-xl p-5 border border-[#ff643b]/30 space-y-3 text-xs">
           <div className="bg-white rounded-xl p-3.5 border border-[#ff643b] flex items-center gap-2.5">
             <AlertTriangle className="w-4 h-4 text-[#ff643b] shrink-0" />
             <div>
@@ -747,7 +747,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'doctor-soap':
       return (
-        <div className="bg-[#f8f3eb] rounded-2xl p-5 border border-[#e7e1d5] space-y-2.5 text-xs">
+        <div className="bg-[#f8f3eb] rounded-xl p-5 border border-[#e7e1d5] space-y-2.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-[#0f3e17] text-[11px]">Structured SOAP Note</span>
             <span className="font-mono text-[10px] bg-white px-2 py-0.5 rounded-full">PAT-48291</span>
@@ -771,7 +771,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'doctor-payouts':
       return (
-        <div className="bg-[#ebf0f8] rounded-2xl p-5 border border-[#4865ff]/25 space-y-3 text-xs">
+        <div className="bg-[#ebf0f8] rounded-xl p-5 border border-[#4865ff]/25 space-y-3 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4865ff]">
               Biweekly Payout Ledger
@@ -792,7 +792,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'partner-lookup':
       return (
-        <div className="bg-[#f8f3eb] rounded-2xl p-5 border border-[#e7e1d5] space-y-3 text-xs">
+        <div className="bg-[#f8f3eb] rounded-xl p-5 border border-[#e7e1d5] space-y-3 text-xs">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block">
             Browser Counter Lookup
           </span>
@@ -812,7 +812,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'partner-scoped':
       return (
-        <div className="bg-[#ebf0f8] rounded-2xl p-5 border border-[#4865ff]/25 space-y-2.5 text-xs">
+        <div className="bg-[#ebf0f8] rounded-xl p-5 border border-[#4865ff]/25 space-y-2.5 text-xs">
           {[
             { role: 'Pharmacy', scope: 'Active E-Prescriptions only', badge: 'Dispense' },
             { role: 'Diagnostic Lab', scope: 'Lab test requisitions + PDF upload', badge: 'Upload' },
@@ -833,7 +833,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'partner-mdcn':
       return (
-        <div className="bg-[#e1f4df] rounded-2xl p-5 border border-[#b1dbb8] space-y-3 text-xs">
+        <div className="bg-[#e1f4df] rounded-xl p-5 border border-[#b1dbb8] space-y-3 text-xs">
           <div className="bg-white rounded-xl p-4 border border-[#b1dbb8] flex items-center justify-between">
             <div>
               <strong className="text-[#080331] block">Dr. Chidi Sani</strong>
@@ -850,7 +850,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     case 'partner-audit':
       return (
-        <div className="bg-[#f8f3eb] rounded-2xl p-5 border border-[#d8d5ce] space-y-2.5 text-xs">
+        <div className="bg-[#f8f3eb] rounded-xl p-5 border border-[#d8d5ce] space-y-2.5 text-xs">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#080331] block">
             Immutable NDPR audit_log
           </span>
@@ -869,7 +869,7 @@ function CapabilityAppIllustration({ visualKey }: { visualKey: string }) {
 
     default:
       return (
-        <div className="bg-[#f8f3eb] rounded-2xl p-5 border border-[#e7e1d5] space-y-3 text-xs">
+        <div className="bg-[#f8f3eb] rounded-xl p-5 border border-[#e7e1d5] space-y-3 text-xs">
           <div className="flex items-center justify-between">
             <strong className="font-serif text-lg text-[#080331] font-normal">
               Live Operations Telemetry
@@ -1005,7 +1005,7 @@ export function PortalCapabilitiesSummary({
     <section
       ref={sectionRef}
       aria-label={`${portal} portal capabilities summary`}
-      className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 w-full py-8 sm:py-12 space-y-8"
+      className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 w-full py-24"
     >
       <style>{`
         @keyframes manga-cap-progress {
@@ -1016,7 +1016,7 @@ export function PortalCapabilitiesSummary({
 
       {/* Header */}
       <div
-        className={`flex flex-col md:flex-row md:items-end justify-between gap-4 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`flex flex-col md:flex-row md:items-end justify-between pb-4 md:pb-6 lg:pb-12 gap-4 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           inView || reducedMotion ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
         }`}
       >
@@ -1034,7 +1034,7 @@ export function PortalCapabilitiesSummary({
       <div
         role="tablist"
         aria-label={`${portal} capabilities tabs`}
-        className={`flex overflow-x-auto gap-2.5 pb-1 lg:pb-0 lg:grid ${lgGridColsClass}`}
+        className={`flex overflow-x-auto pb-1 lg:pb-0 lg:grid border-b border-[#222326]/25 rounded-t-2xl ${lgGridColsClass}`}
       >
         {config.items.map((item, idx) => {
           const Icon = item.icon;
@@ -1049,7 +1049,7 @@ export function PortalCapabilitiesSummary({
               aria-controls={`capability-panel-${portal}-${idx}`}
               id={`capability-tab-${portal}-${idx}`}
               onClick={() => handleSelect(idx)}
-              className={`relative overflow-hidden shrink-0 min-w-[180px] lg:min-w-0 flex items-center gap-3 px-4 py-3.5 rounded-2xl border text-left transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4865ff]/40 ${
+              className={`relative overflow-hidden shrink-0 min-w-[180px] lg:min-w-0 flex items-center gap-3 px-4 py-3.5 text-left transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4865ff]/40 ${
                 isActive
                   ? 'bg-white border-[#080331]/20 shadow-[0_10px_24px_rgba(75,68,57,0.08)]'
                   : 'bg-white/55 border-[#e6e3dc] hover:bg-white/85'
@@ -1075,7 +1075,7 @@ export function PortalCapabilitiesSummary({
               {/* Active Left-to-Right Progress Track */}
               <span
                 aria-hidden="true"
-                className={`absolute left-0 right-0 bottom-0 h-[3px] bg-[#080331]/8 transition-opacity duration-200 ${
+                className={`absolute left-0 right-0 top-0 h-[3px] bg-[#080331]/8 transition-opacity duration-200 ${
                   isActive ? 'opacity-100' : 'opacity-0'
                 }`}
               >
@@ -1104,19 +1104,19 @@ export function PortalCapabilitiesSummary({
         id={`capability-panel-${portal}-${activeIndex}`}
         aria-labelledby={`capability-tab-${portal}-${activeIndex}`}
         key={`${portal}-panel-${activeIndex}`}
-        className="rounded-[28px] border border-[#efeeeb] bg-white p-6 sm:p-8 lg:p-10 shadow-[0_14px_34px_rgba(75,68,57,0.06)] transition-all duration-300"
+        className="bg-white p-6 sm:p-8 lg:p-10 shadow-[0_14px_34px_rgba(75,68,57,0.06)] rounded-b-2xl content-center min-h-[360px] lg:min-h-[440px] transition-all duration-300"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
           {/* Left: Title, Description & Highlights */}
           <div className="lg:col-span-6 space-y-5">
-            <span
+            {/* <span
               className={`inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] px-3.5 py-1.5 rounded-full border ${activeItem.surfaceClass} ${activeItem.accentText}`}
             >
               <ActiveIcon className="w-3.5 h-3.5" />
               <span>{activeItem.badge}</span>
-            </span>
+            </span> */}
 
-            <div className="space-y-3">
+            <div className="space-y-8">
               <h3 className="font-serif text-2xl sm:text-3xl lg:text-[36px] text-[#080331] font-normal tracking-[-0.025em] leading-[1.12]">
                 {activeItem.title}
               </h3>
@@ -1125,7 +1125,7 @@ export function PortalCapabilitiesSummary({
               </p>
             </div>
 
-            <ul className="space-y-2.5 pt-2 border-t border-[#efeeeb]">
+            <ul className="space-y-4 pt-4 border-t border-[#efeeeb]">
               {activeItem.highlights.map((point) => (
                 <li
                   key={point}

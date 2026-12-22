@@ -191,11 +191,11 @@ export function ComplianceFooter({
       {/* Band 1: Fused Miter-Style Architectural CTA Block */}
       <div className="mx-auto w-full flex border-b border-[#d8d5ce]">
         {/* Left Diagonal Hatch Rail */}
-        <div
+        {/* <div
           aria-hidden="true"
           className="w-4 sm:w-6 md:w-8 flex-none border-r border-[#d8d5ce]"
           style={HATCH_RAIL_STYLE}
-        />
+        /> */}
 
         {/* Center Off-White CTA Stage with Isometric Geometric Corner Accents */}
         <div className="relative flex-1 overflow-hidden px-5 pt-16 pb-24 md:px-10 md:py-24 lg:py-28">
@@ -219,12 +219,12 @@ export function ComplianceFooter({
                   width="12"
                   height="12"
                 >
-                  <circle cx="2" cy="2" r="1.1" fill="#080331" fillOpacity="0.08" />
+                  <circle cx="2" cy="2" r="1.1" fill="#f5f5f5" fillOpacity="0.35" />
                 </pattern>
               </defs>
               <path
                 d="M305 360V80L106 190L-8 253L134 332L134 480L305 360Z"
-                fill="#FFFFFF"
+                fill="#080331"
               />
               <path
                 d="M305 360V80L106 190L-8 253L134 332L134 480L305 360Z"
@@ -238,14 +238,14 @@ export function ComplianceFooter({
               />
               <path
                 d="M-240 205L134 6L305 80L-8 253L134 332L21 395L-64 348L-240 205Z"
-                fill="#FFFFFF"
+                fill="#f7f7f7"
                 stroke="#D4CFC4"
                 strokeWidth="1.35"
                 strokeMiterlimit="10"
               />
               <path
                 d="M134 332L134 500L21 560L21 395L134 332Z"
-                fill="#F2ECE1"
+                fill="#f5f5f5"
                 stroke="#D4CFC4"
                 strokeWidth="1.35"
                 strokeMiterlimit="10"
@@ -273,12 +273,12 @@ export function ComplianceFooter({
                   width="12"
                   height="12"
                 >
-                  <circle cx="2" cy="2" r="1.1" fill="#080331" fillOpacity="0.08" />
+                  <circle cx="2" cy="2" r="1.1" fill="#f5f5f5" fillOpacity="0.35" />
                 </pattern>
               </defs>
               <path
                 d="M2 365V105L201 215L315 278L173 357L173 495L2 365Z"
-                fill="#F2ECE1"
+                fill="#080331"
               />
               <path
                 d="M2 365V105L201 215L315 278L173 357L173 495L2 365Z"
@@ -292,14 +292,14 @@ export function ComplianceFooter({
               />
               <path
                 d="M540 240L173 16L2 105L315 278L173 357L286 420L372 372L540 240Z"
-                fill="#FFFFFF"
+                fill="#f7f7f7"
                 stroke="#D4CFC4"
                 strokeWidth="1.35"
                 strokeMiterlimit="10"
               />
               <path
                 d="M173 357L173 510L286 570L286 420L173 357Z"
-                fill="#FFFFFF"
+                fill="#f5f5f5"
                 stroke="#D4CFC4"
                 strokeWidth="1.35"
                 strokeMiterlimit="10"
@@ -348,16 +348,16 @@ export function ComplianceFooter({
         </div>
 
         {/* Right Diagonal Hatch Rail */}
-        <div
+        {/* <div
           aria-hidden="true"
           className="w-4 sm:w-6 md:w-8 flex-none border-l border-[#d8d5ce]"
           style={HATCH_RAIL_STYLE}
-        />
+        /> */}
       </div>
 
       {/* Band 2: Brand & Social Squares */}
-      <div className="max-w- w-full mx-auto border-x border-dashed border-[#d8d5ce] border-b border-solid border-b-[#d8d5ce] px-6 sm:px-8 lg:px-12 py-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="border-b border-solid border-b-[#d8d5ce] px-6 sm:px-8 lg:px-12 py-6">
+        <div className="max-w-[1380px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           {/* Left Column: Logo & 2x2 Governance Trust Badges */}
           <div className="flex flex-col justify-between gap-10">
             <Link
@@ -441,15 +441,16 @@ export function ComplianceFooter({
             ))}
           </div>
         </div>
+
       </div>
 
       {/* Band 3: Clinical Dispatch Newsletter Row & Multi-Column Navigation Grid */}
-      <div className="max-w-[1380px] mx-auto border-b border-solid border-b-[#d8d5ce]">
-        <div className="grid grid-cols-1 lg:grid-cols-12">
+      <div className="border-b border-solid border-b-[#d8d5ce]">
+        <div className="max-w-[1380px] mx-auto grid grid-cols-1 lg:grid-cols-12">
           {/* Left Column: 4-Column Multi-Subdomain Navigation */}
           <nav
             aria-label="Footer Navigation"
-            className="lg:col-span-8 p-6 sm:p-8 lg:p-12 grid grid-cols-2 sm:grid-cols-4 gap-8 text-[14px] border-x border-dashed border-[#d8d5ce]"
+            className="lg:col-span-8 p-6 sm:p-8 lg:p-12 2xl:px-0 grid grid-cols-2 sm:grid-cols-4 gap-8 text-[14px] border-r border-dashed border-[#d8d5ce]"
           >
             {/* Col 1: Portals & Platform */}
             <div className="space-y-4">
@@ -620,7 +621,7 @@ export function ComplianceFooter({
           </nav>
           
           {/* Right Column: Clinical Dispatch Newsletter Row */}
-          <div className=" flex flex-col sm:items-start gap-4 flex-1 lg:col-span-4 p-6 sm:px-6 lp:py-8 lg:px-8 lg:py-12 gap-4"
+          <div className=" flex flex-col sm:items-start gap-4 flex-1 lg:col-span-4 p-6 sm:px-6 lp:py-8 lg:px-10 lg:py-12 gap-4"
             >
               <span className="font-serif text-lg text-[#080331] font-normal whitespace-nowrap">
                 Get clinical &amp; health updates from Manga
@@ -673,11 +674,11 @@ export function ComplianceFooter({
       </div>
 
       {/* Band 4: Mandatory Emergency & Regulatory Disclosures + Bottom Copyright Bar */}
-      <div className="max-w-[1380px] mx-auto border-x border-dashed border-[#d8d5ce] px-6 sm:px-8 lg:px-12 py-7 space-y-6">
+      <div className="px-6 sm:px-8 lg:px-12 py-7 space-y-6">
         <div
           role="region"
           aria-label="Emergency Medical Care Disclaimer"
-          className="flex flex-col lg:flex-row lg:items-start justify-between gap-6 pb-6 border-b border-dashed border-[#d8d5ce]"
+          className="max-w-[1380px] mx-auto flex flex-col lg:flex-row lg:items-start justify-between gap-6 pb-6 border-b border-dashed border-[#d8d5ce]"
         >
           <div className="space-y-2.5 text-xs text-[#222326]/75 leading-relaxed">
             <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#ff643b] block">
@@ -726,7 +727,7 @@ export function ComplianceFooter({
         </div>
 
         {/* Bottom Copyright & Legal Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px] text-[#080331]/60">
+        <div className="max-w-[1380px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px] text-[#080331]/60">
           <div>© {new Date().getFullYear()} Manga Healthcare. All rights reserved.</div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link
