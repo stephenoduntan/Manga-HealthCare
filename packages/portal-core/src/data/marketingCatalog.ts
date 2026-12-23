@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { PortalSurface } from '@manga/portal-core/lib/domains';
 import {
+  Compass,
   Headset,
   HelpCircle,
   Info,
@@ -70,11 +71,11 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
   {
     slug: 'emergency-triage',
     surface: 'marketing',
-    badge: 'Pre-Payment Safety Gate',
+    badge: 'Safety Gate',
     title: '8-Symptom Emergency Triage Gate',
     shortTitle: 'Emergency Triage Gate',
     tagline:
-      'Mandatory red-flag screening runs before checkout so acute emergencies go straight to real-world hospital care at ₦0 cost.',
+      'Mandatory red-flag screening runs before checkout so acute emergencies go straight to real-world hospital care.',
     summary:
       'Before entering the Instant Lobby or confirming a calendar booking, every patient completes a fast 8-point emergency red-flag check covering chest pain, breathing distress, stroke signs, uncontrolled bleeding, seizures, severe allergic swelling, self-harm crisis, and severe pregnancy pain.',
     problemSolved:
@@ -142,7 +143,7 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
       },
     ],
     cta: {
-      primaryLabel: 'Start Safety-Screened Visit',
+      primaryLabel: 'Start Screening',
       primaryHref: '/auth?flow=signup&intent=instant',
       secondaryLabel: 'See How Care Works',
       secondaryHref: '/how-it-works',
@@ -1456,7 +1457,7 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
   {
     slug: 'general-practitioner',
     category: 'clinician',
-    title: 'General Practitioner / Family Doctor',
+    title: 'General Practitioner',
     shortTitle: 'General Practitioner (GP)',
     badge: 'MDCN Verified',
     regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN)',
@@ -1855,6 +1856,14 @@ export type ResourceLinkItem =
     };
 
 export const RESOURCE_LINKS: ResourceLinkItem[] = [
+  {
+    key: 'how-it-works',
+    label: 'How it works',
+    desc: 'Step-by-step walkthrough from safety triage to prescription fulfillment.',
+    kind: 'local',
+    subPath: '/how-it-works',
+    icon: Compass,
+  },
   {
     key: 'about',
     label: 'About Us',

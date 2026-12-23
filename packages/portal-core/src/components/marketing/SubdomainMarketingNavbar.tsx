@@ -673,6 +673,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     onClick={() => setOpenMenu((cur) => (cur === 'resources' ? null : 'resources'))}
                     className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors duration-200 cursor-pointer ${navItemTone(
                       openMenu === 'resources' ||
+                        pathname === '/how-it-works' ||
                         pathname === '/about' ||
                         pathname === '/faq' ||
                         pathname === '/contact',

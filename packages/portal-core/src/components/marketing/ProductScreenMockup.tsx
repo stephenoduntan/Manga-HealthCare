@@ -54,7 +54,7 @@ export function TriageSafetyMockup() {
   const isHalted = Boolean(selectedCode);
 
   return (
-    <div className="bg-white rounded-[24px] p-5 sm:p-7 border border-[#efeeeb] shadow-[0_14px_34px_rgba(75,68,57,0.09)] space-y-5">
+    <div className="bg-white rounded-xl p-5 sm:p-7 border border-[#efeeeb] shadow-[0_14px_34px_rgba(75,68,57,0.09)] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#efeeeb]">
         <div>
           <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#ff643b] block">
@@ -697,7 +697,7 @@ export function PatientDashboardPreviewMockup() {
   return (
     <div
       aria-label="Manga Healthcare Patient Portal Dashboard Preview"
-      className="w-full max-w-6xl mx-auto rounded-[24px] bg-[#f8f3eb] border border-[#e3ddd2] shadow-[0_24px_60px_rgba(75,68,57,0.12)] overflow-hidden text-left"
+      className="w-full max-w-6xl mx-auto rounded-xl bg-[#f8f3eb] shadow-[0_24px_60px_rgba(75,68,57,0.12)] overflow-hidden text-left"
     >
       <div className="flex min-h-[500px]">
         {/* Left Collapsed Navigation Rail */}

@@ -325,7 +325,7 @@ export function ComplianceFooter({
                     placement: 'footer_cta',
                   })
                 }
-                className={`inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg text-sm font-semibold transition shadow-[0_10px_24px_rgba(8,3,49,0.1)] ${cta.primaryBtnClass}`}
+                className={`inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl text-sm font-semibold transition shadow-[0_10px_24px_rgba(8,3,49,0.1)] ${cta.primaryBtnClass}`}
               >
                 <span>{cta.primaryLabel}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -641,12 +641,12 @@ export function ComplianceFooter({
                     placeholder="Enter your email address"
                     aria-label="Email address for clinical updates"
                     required
-                    className="flex-1 min-w-0 px-3.5 py-2.5 text-sm bg-[#f8f3eb]/60 border border-[#d8d5ce] text-[#080331] placeholder:text-[#747679] focus:outline-none focus:border-[#0a3922]"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 text-sm bg-[#f8f3eb]/60 border border-[#d8d5ce] text-[#080331] placeholder:text-[#747679] focus:outline-none focus:border-[#0a3922] rounded-l-lg"
                   />
                   <button
                     type="submit"
                     disabled={newsletterStatus === 'loading'}
-                    className="px-5 py-2.5 bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition disabled:opacity-60 cursor-pointer shrink-0"
+                    className="px-5 py-2.5 bg-[#0a3922] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition disabled:opacity-60 cursor-pointer shrink-0 rounded-r-lg"
                   >
                     {newsletterStatus === 'loading' ? 'Sending...' : 'Subscribe'}
                   </button>

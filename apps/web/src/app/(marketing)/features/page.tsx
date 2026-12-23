@@ -42,56 +42,56 @@ const PATIENT_PRODUCT_DIRECTORY = [
   {
     slug: 'instant-and-scheduled-care',
     icon: Stethoscope,
-    tileBg: 'bg-[#e1f4df] border-[#b1dbb8] text-[#0a3922]',
+    tileBg: 'bg-[#2B7AE9]/10 border-[#2B7AE9]/25 text-[#2B7AE9]',
     title: 'Instant GP Lobby',
     desc: 'Join the live "Talk to Doctor Now" queue with real-time wait times for everyday symptoms.',
   },
   {
     slug: 'instant-and-scheduled-care',
     icon: Calendar,
-    tileBg: 'bg-[#ebf0f8] border-[#4865ff]/25 text-[#4865ff]',
+    tileBg: 'bg-[#EA2A50]/10 border-[#EA2A50]/25 text-[#EA2A50]',
     title: 'Therapy Calendar Slots',
     desc: 'Reserve protected 45-minute slots with Psychiatrists, Counsellors & Clinical Psychologists.',
   },
   {
     slug: 'medical-biodata-vault',
     icon: HeartPulse,
-    tileBg: 'bg-[#f8f3eb] border-[#e3ddd2] text-[#0a3922]',
+    tileBg: 'bg-[#4FD043]/10 border-[#4FD043]/25 text-[#4FD043]',
     title: 'Medical Bio-Data Vault',
     desc: 'Save blood group, genotype, chronic conditions, and severe allergies once for every visit.',
   },
   {
     slug: 'multi-modal-consultations',
     icon: Video,
-    tileBg: 'bg-[#080331] border-[#080331] text-white',
+    tileBg: 'bg-[#5E33E1]/10 border-[#5E33E1]/25 text-[#5E33E1]',
     title: '3G Video, Audio & Chat',
     desc: 'Browser-ready rooms that adapt seamlessly from HD video to voice or encrypted text chat.',
   },
   {
     slug: 'multi-modal-consultations',
     icon: Camera,
-    tileBg: 'bg-[#b6ced5]/45 border-[#b6ced5] text-[#080331]',
+    tileBg: 'bg-[#09B973]/10 border-[#09B973]/25 text-[#09B973]',
     title: 'Clinical Photo Capture',
     desc: 'Upload clear skin rash photos or paper lab slips securely inside your live session.',
   },
   {
     slug: 'digital-prescriptions',
     icon: FileText,
-    tileBg: 'bg-[#0a3922] border-[#0a3922] text-[#e1f4df]',
+    tileBg: 'bg-[#B8CB10]/10 border-[#B8CB10]/25 text-[#B8CB10]',
     title: 'PDF E-Prescriptions',
     desc: 'Download signed, MDCN-stamped prescriptions alongside structured SOAP care summaries.',
   },
   {
     slug: 'digital-prescriptions',
     icon: QrCode,
-    tileBg: 'bg-[#b1dbb8]/55 border-[#0f3e17]/15 text-[#0f3e17]',
+    tileBg: 'bg-[#006F45]/10 border-[#006F45]/25 text-[#006F45]',
     title: 'PAT-XXXX Counter Pass',
     desc: 'Fulfill medications, lab orders & referrals smoothly at accredited partner facilities.',
   },
   {
     slug: 'local-ngn-payments',
     icon: CreditCard,
-    tileBg: 'bg-[#ebf0f8] border-[#4865ff]/25 text-[#4865ff]',
+    tileBg: 'bg-[#D85F03]/10 border-[#D85F03]/25 text-[#D85F03]',
     title: 'Paystack & USSD Checkout',
     desc: 'Pay in Naira via Card, Transfer, or USSD with automatic 50% 14-day follow-up savings.',
   },
@@ -101,8 +101,8 @@ export default function PatientProductsPage() {
   return (
     <MarketingPageShell activeSurface="marketing">
       {/* 1. Soft Top Gradient Hero + Populated Patient Dashboard Preview */}
-      <section className="w-full bg-gradient-to-b from-[#f8f3eb] via-white/75 to-[#f8f3eb] pt-36 sm:pt-44 pb-16 sm:pb-24 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto space-y-12 sm:space-y-16">
+      <section className="w-full bg-white pt-36 sm:pt-44 pb-16 sm:pb-20 px-4 md:px-8">
+        <div className="max-w-7xl flex flex-col items-center mx-auto space-y-12 sm:space-y-16">
           <div className="max-w-4xl mx-auto text-center space-y-5">
             {/* <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
               MANGA PATIENT PRODUCTS
@@ -111,15 +111,17 @@ export default function PatientProductsPage() {
               Built-in clinical tools for calm, safe care from any browser.
             </h1>
             <p className="text-base sm:text-lg text-[#5a5c63] max-w-2xl mx-auto leading-relaxed">
-              Everything you need—from pre-payment emergency screening and low-data consultation rooms to your portable allergy vault and pharmacy-verifiable prescriptions—works seamlessly inside one workspace.
+              Everything you need from pre-payment emergency screening and low-data consultation rooms to your portable allergy vault and pharmacy-verifiable prescriptions works seamlessly inside one workspace.
             </p>
           </div>
-
-          <PatientDashboardPreviewMockup />
+          
+          <div className="max-w-max p-2.5 rounded-2xl bg-[#747679]/10">
+            <PatientDashboardPreviewMockup />
+          </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pb-24 space-y-20 sm:space-y-28">
+      <div className="max-w-7xl mx-auto pt-12 sm:pt-20 px-4 md:px-8 xl:px-0 pb-24 space-y-20 sm:space-y-28">
         {/* 2. Doxy.me-Style Products Listing Directory */}
         <section aria-labelledby="patient-products-heading" className="space-y-10 sm:space-y-12">
           <div className="flex flex-col md:flex-row md:justify-between md:items-end space-y-3 gap-8">
@@ -147,7 +149,7 @@ export default function PatientProductsPage() {
                   className="group bg-white rounded-xl p-4 sm:p-5 border border-[#efeeeb] hover:border-[#0a3922]/30 shadow-[0_6px_20px_rgba(75,68,57,0.05)] hover:shadow-[0_14px_32px_rgba(75,68,57,0.10)] hover:-translate-y-0.5 transition-all duration-300 flex items-start gap-4"
                 >
                   <div
-                    className={`w-16 h-16 rounded-2xl shrink-0 flex items-center justify-center border transition-transform duration-300 group-hover:scale-105 ${item.tileBg}`}
+                    className={`w-16 h-16 rounded-lg shrink-0 flex items-center justify-center border transition-transform duration-300 group-hover:scale-105 ${item.tileBg}`}
                   >
                     <Icon className="w-7 h-7" />
                   </div>
@@ -170,7 +172,7 @@ export default function PatientProductsPage() {
         </section>
 
         {/* 3. Asymmetric Editorial Product Deep-Dive Spread */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <section className="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left: Portable Medical Bio-Data & Allergy Vault */}
           <div className="lg:col-span-7 bg-[#ffffff] rounded-2xl p-7 sm:p-10 border border-[#222326]/15 flex flex-col justify-between gap-3">
             <div className="space-y-3 max-w-xl">
@@ -278,7 +280,7 @@ export default function PatientProductsPage() {
             <p className="text-xs sm:text-lg text-[#cfe7d3] leading-relaxed">
               Consult licensed doctors via video, audio, or chat on iOS and Android. Faster consultations & instant prescription alerts
             </p>
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="md:hidden pt-2 flex flex-wrap gap-3">
               <TrackedLink
                 href="/auth?flow=signup&intent=instant"
                 eventName="begin_onboarding"
@@ -298,7 +300,7 @@ export default function PatientProductsPage() {
               </PortalLink>
             </div>
           </div>
-          <div className="bg-white text-[#080331] p-5 rounded-3xl text-center space-y-2 shrink-0 self-start md:self-auto">
+          <div className="hidden md:block bg-white text-[#080331] p-5 rounded-3xl text-center space-y-2 shrink-0 self-start md:self-auto">
             <QrCode className="w-40 h-40 mx-auto text-[#0a3922]" />
             <span className="text-[11px] font-mono font-bold block">scan to download mobile app</span>
           </div>

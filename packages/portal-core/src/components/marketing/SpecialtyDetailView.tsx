@@ -82,7 +82,7 @@ export function SpecialtyDetailView({
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pt-28 sm:pt-32 pb-20 space-y-14">
-      <div className="flex items-center gap-2 text-xs text-[#747679]">
+      {/* <div className="flex items-center gap-2 text-xs text-[#747679]">
         <Link
           href="/specialties"
           className="inline-flex items-center gap-1.5 font-semibold text-[#080331] hover:text-[#0f3e17]"
@@ -92,7 +92,7 @@ export function SpecialtyDetailView({
         </Link>
         <span>/</span>
         <span className="text-[#0f3e17] font-medium">{specialty.title}</span>
-      </div>
+      </div> */}
 
       {/* Hero */}
       <section className={`rounded-[32px] p-8 sm:p-12 lg:p-14 ${heroTone} space-y-6`}>
@@ -255,15 +255,19 @@ export function SpecialtyDetailView({
           </div>
         </div>
       </section>
-
-      <InteractiveFAQAccordion
+      
+      <section className="max-w-5xl py-16 md:py-24 mx-auto px-4 md:px-6 w-full">
+        <InteractiveFAQAccordion
         eyebrow="SPECIALTY QUESTIONS"
         title={`Questions about ${specialty.title}`}
+        subtitle={`Clear answers to common questions about ${specialty.title}s on Manga Healthcare.`}
         faqs={specialty.faqs}
       />
+      </section>
+      
 
       {/* Sibling Specialties */}
-      <section className="space-y-5">
+      <section className="hidden space-y-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal">
             Explore other verified specialties
