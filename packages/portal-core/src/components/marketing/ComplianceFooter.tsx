@@ -106,7 +106,7 @@ const SURFACE_CTAS: Record<MarketingSurface, FooterCtaConfig> = {
     primaryPath: '/auth?flow=signup&intent=instant',
     primaryAction: 'blog_talk_to_doctor_footer',
     primaryBtnClass: 'bg-[#ff643b] hover:bg-[#e8532c] text-white',
-    secondaryLabel: 'Explore Patient Features',
+    secondaryLabel: 'Explore Patient Products',
     secondarySurface: 'marketing',
     secondaryPath: '/features',
   },
@@ -455,7 +455,7 @@ export function ComplianceFooter({
             {/* Col 1: Portals & Platform */}
             <div className="space-y-4">
               <strong className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#080331]/45 block">
-                Platform
+                Platforms
               </strong>
               <ul className="space-y-3 text-[#080331]/85">
                 {/* <li>
@@ -475,7 +475,7 @@ export function ComplianceFooter({
                 </li>
                 <li>
                   <Link href={resolveLink('marketing', '/features')} className="hover:text-[#ff643b] transition-colors">
-                    Features
+                    Products
                   </Link>
                 </li>
                 <li>

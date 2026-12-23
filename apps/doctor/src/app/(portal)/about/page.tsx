@@ -12,7 +12,7 @@ export const metadata = buildMarketingMetadata({
 
 export default function DoctorAboutPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 pt-32 sm:pt-36 pb-20 space-y-8">
       <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full">
         doctor.mangahealthcare.com/about
       </span>

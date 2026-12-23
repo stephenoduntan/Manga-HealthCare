@@ -13,7 +13,7 @@ export const metadata: Metadata = buildMarketingMetadata({
 
 export default function PartnerAboutPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 space-y-6">
+    <div className="max-w-4xl mx-auto px-4 pt-32 sm:pt-36 pb-20 space-y-6">
       <h1 className="font-serif text-4xl text-[#080331] font-normal">
         Closing the Last Mile of Telemedicine
       </h1>

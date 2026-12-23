@@ -81,7 +81,7 @@ export function SpecialtyDetailView({
         };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-6 pt-8 pb-20 space-y-14">
+    <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pt-28 sm:pt-32 pb-20 space-y-14">
       <div className="flex items-center gap-2 text-xs text-[#747679]">
         <Link
           href="/specialties"

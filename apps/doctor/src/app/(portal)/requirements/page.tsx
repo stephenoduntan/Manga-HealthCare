@@ -15,7 +15,7 @@ export const metadata = buildMarketingMetadata({
 export default function DoctorRequirementsPage() {
   const tracks = [
     {
-      title: '1. General Practitioners (MDCN)',
+      title: 'General Practitioners (MDCN)',
       bg: 'bg-white border-[#efeeeb]',
       badge: 'Instant Lobby + Scheduled',
       bullets: [
@@ -25,7 +25,7 @@ export default function DoctorRequirementsPage() {
       ],
     },
     {
-      title: '2. Psychiatrists (MDCN)',
+      title: 'Psychiatrists (MDCN)',
       bg: 'bg-[#ebf0f8] border-[#4865ff]/25',
       badge: 'Protected 45m Slots Only',
       bullets: [
@@ -35,7 +35,7 @@ export default function DoctorRequirementsPage() {
       ],
     },
     {
-      title: '3. Counsellors (CPCN / CASSON)',
+      title: 'Counsellors (CPCN / CASSON)',
       bg: 'bg-[#e1f4df] border-[#b1dbb8]',
       badge: 'Protected 45m Slots Only',
       bullets: [
@@ -45,8 +45,8 @@ export default function DoctorRequirementsPage() {
       ],
     },
     {
-      title: '4. Clinical Psychologists (NACP / NPA)',
-      bg: 'bg-white border-[#efeeeb]',
+      title: 'Clinical Psychologists (NACP / NPA)',
+      bg: 'bg-[#f8f3eb] border-[#e3ddd2]',
       badge: 'Protected 45m Slots Only',
       bullets: [
         'Valid NACP or NPA license / practicing registration.',
@@ -57,37 +57,61 @@ export default function DoctorRequirementsPage() {
   ];
 
   const onboardingSteps = [
-    'Step 1 — Profession & Regulatory License: Select clinical field (auto-maps MDCN, CPCN/CASSON, or NACP/NPA certificate upload).',
-    'Step 2 — Medical Degrees & Platform Fees: Enter qualifications, languages spoken, and review Admin-governed consultation rates.',
-    'Step 3 — Weekly Availability & Slot Duration: Configure Start/End shift times globally or per weekday with 25–30m or 40–45m durations.',
-    'Step 4 — Nigerian NUBAN Payout Account: Select Nigerian bank and verify account holder name via instant Paystack lookup.',
-    'Step 5 — Clinician NDPR & Telemedicine Consent: Review governance rules and submit for Admin Operations vetting.',
+    {
+      step: '01',
+      title: 'Profession & Regulatory License',
+      desc: 'Select your clinical track—automatically maps MDCN, CPCN/CASSON, or NACP/NPA certificate upload fields.',
+    },
+    {
+      step: '02',
+      title: 'Degrees, Languages & Platform Rates',
+      desc: 'Add academic qualifications, spoken Nigerian languages, and review Admin-governed consultation fees.',
+    },
+    {
+      step: '03',
+      title: 'Weekly Availability & Slot Duration',
+      desc: 'Set shared or per-day Start/End hours with 25–30m GP or 40–45m therapy slot durations synced to your calendar.',
+    },
+    {
+      step: '04',
+      title: 'Nigerian NUBAN Payout Account',
+      desc: 'Choose your bank and verify account holder name via instant Paystack NUBAN lookup.',
+    },
+    {
+      step: '05',
+      title: 'NDPR & Telemedicine Consent',
+      desc: 'Confirm clinical governance rules and submit for Admin Compliance vetting when all sections are complete.',
+    },
   ];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-6 py-12 space-y-12">
-      <div className="space-y-3 max-w-3xl">
-        <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
-          CREDENTIALING &amp; ONBOARDING REQUIREMENTS
+    <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pt-32 sm:pt-36 pb-24 space-y-20">
+      {/* 1. Editorial Hero */}
+      <section className="max-w-4xl space-y-5">
+        <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
+          CREDENTIALING &amp; VETTING REQUIREMENTS
         </span>
-        <h1 className="font-serif text-4xl sm:text-5xl text-[#080331] font-normal leading-tight">
-          Licensing &amp; onboarding tracks across 4 verified clinical disciplines.
+        <h1 className="font-serif text-4xl sm:text-5xl lg:text-[56px] text-[#080331] font-normal leading-[1.05] tracking-[-0.03em]">
+          Licensing standards across four verified clinical disciplines.
         </h1>
-        <p className="text-sm sm:text-base text-[#747679] leading-relaxed">
-          Save onboarding progress anytime and return later—final submission unlocks once all five required sections are complete so Ops can verify your license swiftly.
+        <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed max-w-2xl">
+          Save onboarding drafts progressively and return anytime—Admin vetting unlocks live bookings only once every required license and bank detail is verified.
         </p>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs sm:text-sm">
+      {/* 2. 4 Clinical Disciplines Matrix */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs sm:text-sm">
         {tracks.map((track) => (
-          <div key={track.title} className={`rounded-3xl p-7 border space-y-3 ${track.bg}`}>
-            <span className="inline-block text-[10px] font-semibold uppercase tracking-wider bg-[#f8f3eb] text-[#080331] px-3 py-1 rounded-full">
+          <div key={track.title} className={`rounded-[28px] p-7 sm:p-8 border space-y-4 ${track.bg}`}>
+            <span className="inline-block text-[10px] font-semibold uppercase tracking-wider bg-white text-[#080331] px-3 py-1 rounded-full border border-[#e6e3dc]">
               {track.badge}
             </span>
-            <h2 className="font-serif text-2xl text-[#080331] font-normal">{track.title}</h2>
-            <ul className="space-y-2 text-[#222326]">
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal">
+              {track.title}
+            </h2>
+            <ul className="space-y-2.5 text-[#222326]/90">
               {track.bullets.map((b) => (
-                <li key={b} className="flex gap-2">
+                <li key={b} className="flex gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#0f3e17] shrink-0 mt-0.5" />
                   <span>{b}</span>
                 </li>
@@ -95,66 +119,111 @@ export default function DoctorRequirementsPage() {
             </ul>
           </div>
         ))}
-      </div>
+      </section>
 
-      {/* Dedicated 5-Section Onboarding Overview */}
-      <div className="bg-white rounded-[28px] p-7 sm:p-9 border border-[#efeeeb] space-y-5">
-        <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal">
-          Inside the 5-Section Clinician Onboarding Setup
-        </h2>
-        <div className="space-y-3 text-xs sm:text-sm">
-          {onboardingSteps.map((step) => (
-            <div key={step} className="p-4 rounded-2xl bg-[#f8f3eb] text-[#222326]">
-              {step}
-            </div>
-          ))}
+      {/* 3. Progressive 5-Step Onboarding Preview with Authentic Mini-Form */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-7 bg-white rounded-[28px] p-7 sm:p-10 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.06)] space-y-6">
+          <h2 className="font-serif text-3xl text-[#080331] font-normal">
+            Inside the 5-section clinician setup
+          </h2>
+          <div className="space-y-3">
+            {onboardingSteps.map((item) => (
+              <div
+                key={item.step}
+                className="flex gap-4 p-4 rounded-2xl bg-[#f8f3eb]/75 border border-[#e7e1d5]"
+              >
+                <span className="font-mono text-xs font-bold bg-white text-[#0a3922] px-2.5 py-1 rounded-full h-fit border border-[#e3ddd2] shrink-0">
+                  {item.step}
+                </span>
+                <div className="space-y-0.5">
+                  <strong className="text-sm text-[#080331] block">{item.title}</strong>
+                  <span className="text-xs sm:text-[13px] text-[#5a5c63] leading-relaxed">
+                    {item.desc}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* Locum Track */}
-      <div
+        <div className="lg:col-span-5 bg-[#f8f3eb] rounded-[28px] p-6 sm:p-8 border border-[#e3ddd2] space-y-5 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17]">
+              Verification Field Preview
+            </span>
+            <span className="font-mono text-[10px] bg-white px-2.5 py-0.5 rounded-full text-[#4865ff] font-bold">
+              Step 1 of 5
+            </span>
+          </div>
+          <div className="bg-white rounded-2xl p-5 border border-[#efeeeb] space-y-3.5">
+            <div>
+              <span className="text-[10px] uppercase font-semibold text-[#747679] block mb-1">
+                Active License Identifier
+              </span>
+              <div className="font-mono text-sm font-bold text-[#080331] bg-[#f8f3eb] border border-[#e3ddd2] rounded-xl px-3.5 py-2.5">
+                mdcn_license_number: MDCN-84102
+              </div>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-semibold text-[#747679] block mb-1">
+                Practicing Certificate Upload
+              </span>
+              <div className="bg-[#e1f4df]/60 border border-[#b1dbb8] rounded-xl px-3.5 py-2.5 flex items-center justify-between text-[#0f3e17] font-semibold">
+                <span>mdcn-annual-2026.pdf</span>
+                <CheckCircle2 className="w-4 h-4 text-[#0f3e17]" />
+              </div>
+            </div>
+            <div className="pt-1 text-[11px] text-[#5a5c63]">
+              Unverified accounts remain shielded from patient search pickers until approved by Manga Compliance.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Dedicated Locum Track (LOC-XXXX) Spotlight */}
+      <section
         id="locum-track"
-        className="bg-[#0a3922] text-white rounded-[28px] p-7 sm:p-10 space-y-4"
+        className="bg-[#0a3922] text-white rounded-[32px] p-8 sm:p-12 space-y-5"
       >
         <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#31ce01]">
           <ShieldCheck className="w-4 h-4" /> Rapid Surge Coverage
         </div>
-        <h2 className="font-serif text-3xl font-normal text-white">
+        <h2 className="font-serif text-3xl sm:text-4xl font-normal text-white">
           Locum Practitioner Verification &amp; Locum ID (LOC-XXXX)
         </h2>
-        <p className="text-xs sm:text-sm text-[#d2f2e3] leading-relaxed max-w-3xl">
-          Approved on-call locums receive an Admin-issued <span className="font-mono font-bold">LOC-XXXX</span> credential for instant OTP sign-in during peak lobby surges (when waiting times exceed clinical safety thresholds). Unverified accounts remain blocked from claiming patients or appearing in patient booking pickers until cleared.
+        <p className="text-sm text-[#d2f2e3] leading-relaxed max-w-3xl">
+          Approved on-call locum physicians receive an Admin-issued <span className="font-mono font-bold bg-white/10 px-1.5 py-0.5 rounded">LOC-XXXX</span> credential for instant OTP sign-in during peak lobby surges when average wait times approach safety thresholds.
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs text-[#cfe7d3]">
-          <div className="bg-white/10 rounded-xl p-3.5 flex items-center gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs text-[#cfe7d3] max-w-2xl">
+          <div className="bg-white/10 rounded-xl p-4 flex items-center gap-2.5">
             <Clock className="w-4 h-4 text-[#31ce01] shrink-0" />
             <span>Instant Queue Access + Peak Surge Dispatch</span>
           </div>
-          <div className="bg-white/10 rounded-xl p-3.5 flex items-center gap-2">
+          <div className="bg-white/10 rounded-xl p-4 flex items-center gap-2.5">
             <Wallet className="w-4 h-4 text-[#31ce01] shrink-0" />
-            <span>Same Biweekly Ledger &amp; Attendance Protections</span>
+            <span>Same Biweekly Ledger &amp; +2% Wait Protections</span>
           </div>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <TrackedLink
-          href="/auth?mode=apply"
-          eventName="begin_onboarding"
-          eventProps={{ surface: 'doctor', placement: 'requirements_page' }}
-          className="bg-[#4865ff] text-white px-8 py-4 rounded-full text-xs sm:text-sm font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-110 transition"
-        >
-          <span>Start Clinician Verification</span>
-          <ArrowRight className="w-4 h-4" />
-        </TrackedLink>
-        <PortalLink
-          portal="legal"
-          path="/clinician-compliance"
-          className="text-xs font-semibold text-[#4865ff] hover:underline"
-        >
-          Read Full MDCN Clinician Compliance Policy →
-        </PortalLink>
-      </div>
+        <div className="pt-3 flex flex-wrap items-center gap-4">
+          <TrackedLink
+            href="/auth?mode=apply"
+            eventName="begin_onboarding"
+            eventProps={{ surface: 'doctor', placement: 'requirements_page' }}
+            className="bg-[#4865ff] text-white px-7 py-3.5 rounded-full text-xs sm:text-sm font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-110 transition"
+          >
+            <span>Start Clinician Verification</span>
+            <ArrowRight className="w-4 h-4" />
+          </TrackedLink>
+          <PortalLink
+            portal="legal"
+            path="/clinician-compliance"
+            className="text-xs font-semibold text-[#e1f4df] hover:underline"
+          >
+            Read Full MDCN Clinician Compliance Policy →
+          </PortalLink>
+        </div>
+      </section>
     </div>
   );
 }

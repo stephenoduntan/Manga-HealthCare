@@ -23,14 +23,14 @@ export async function generateMetadata({
     return buildMarketingMetadata({
       surface: 'doctor',
       path: `/features/${slug}`,
-      title: 'Feature Not Found — Manga Healthcare Clinicians',
-      description: 'Clinician EHR, scheduling, and biweekly payout features on Manga Healthcare.',
+      title: 'Product Not Found — Manga Healthcare Clinicians',
+      description: 'Clinician EHR, scheduling, and biweekly payout products on Manga Healthcare.',
     });
   }
   return buildMarketingMetadata({
     surface: 'doctor',
     path: `/features/${feature.slug}`,
-    title: `${feature.title} — Clinician Features`,
+    title: `${feature.title} — Clinician Products`,
     description: feature.tagline,
   });
 }

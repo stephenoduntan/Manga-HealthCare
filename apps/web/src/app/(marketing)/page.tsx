@@ -435,7 +435,7 @@ export default function MarketingPage() {
         <div className="group relative overflow-hidden min-h-[420px] sm:min-h-[480px] lg:min-h-[720px] flex items-center bg-[#070b1e] text-white border-t lg:border-t-0 lg:border-l border-white/10">
           <img
             src="/images/marketing/partner-portal-lab-tech.jpg"
-            alt="Laboratory technician in a white lab coat using a microscope to run diagnostics"
+            alt="Afro-African female laboratory scientist in a white lab coat using a microscope to run diagnostics"
             className="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
           <div

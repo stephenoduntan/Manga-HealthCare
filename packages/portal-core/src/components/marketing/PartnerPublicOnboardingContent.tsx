@@ -136,9 +136,9 @@ export function PartnerPublicOnboardingContent() {
   const ActiveIcon = activeFacility.icon;
 
   return (
-    <div className="space-y-14 sm:space-y-20 pb-20">
+    <div className="pt-28 sm:pt-32 space-y-14 sm:space-y-20 pb-20">
       {/* Hero */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
+      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0">
         <div className="rounded-[32px] bg-[#b1dbb8] p-8 sm:p-12 lg:p-14 grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/85 text-[#0a3922] text-[11px] font-bold tracking-[0.14em] uppercase">

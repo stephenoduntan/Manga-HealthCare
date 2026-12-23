@@ -44,7 +44,7 @@ export function SpecialtiesDirectoryView({
   const showPartners = viewerSurface === 'marketing' || viewerSurface === 'partner';
 
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-6 pt-10 pb-20 space-y-14">
+    <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pt-32 sm:pt-36 pb-20 space-y-14">
       <div className="max-w-3xl space-y-4">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
           <ShieldCheck className="w-3.5 h-3.5" />

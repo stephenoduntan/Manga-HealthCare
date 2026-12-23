@@ -45,7 +45,7 @@ const PARTNER_ALL_FAQS: FAQItem[] = [
 
 export default function PartnerFaqPage() {
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-6 pt-10 pb-20 space-y-12">
+    <div className="max-w-5xl mx-auto px-4 md:px-6 pt-32 sm:pt-36 pb-20 space-y-12">
       <div className="max-w-3xl space-y-4">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
           <HelpCircle className="w-3.5 h-3.5" /> PARTNER PORTAL FAQS

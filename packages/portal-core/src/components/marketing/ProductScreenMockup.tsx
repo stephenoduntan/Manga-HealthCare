@@ -3,13 +3,20 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
+  Bell,
   Building2,
+  Calendar,
   CheckCircle2,
+  ClipboardList,
   CreditCard,
+  Download,
   FileText,
   FlaskConical,
   HeartPulse,
+  Home,
   Lock,
+  MapPin,
   MessageSquare,
   PhoneCall,
   Pill,
@@ -17,7 +24,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Sparkles,
+  Stethoscope,
   Upload,
+  User,
   Video,
   Wallet,
 } from 'lucide-react';
@@ -673,6 +683,501 @@ export function PartnerLookupMockup() {
             Private mental health therapy notes remain strictly shielded under NDPR need-to-know rules.
           </span>
           <span className="font-mono text-[10px] text-[#747679]">Logged to audit_log</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 6. Populated Patient App Dashboard Preview (models real PortalAppShell + /home/page.tsx)
+ * Zero empty states — shows active upcoming appointment, live lobby, active Rx, follow-up, and PAT-ID.
+ */
+export function PatientDashboardPreviewMockup() {
+  return (
+    <div
+      aria-label="Manga Healthcare Patient Portal Dashboard Preview"
+      className="w-full max-w-6xl mx-auto rounded-[24px] bg-[#f8f3eb] border border-[#e3ddd2] shadow-[0_24px_60px_rgba(75,68,57,0.12)] overflow-hidden text-left"
+    >
+      <div className="flex min-h-[500px]">
+        {/* Left Collapsed Navigation Rail */}
+        <aside
+          aria-hidden="true"
+          className="hidden sm:flex flex-col justify-between w-[64px] bg-white border-r border-[#efeeeb] py-4 items-center shrink-0"
+        >
+          <div className="flex flex-col items-center gap-5">
+            <div className="w-9 h-9 rounded-full bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-lg">
+              M
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <span className="w-10 h-10 rounded-xl bg-[#0a3922] text-white flex items-center justify-center shadow-xs">
+                <Home className="w-4 h-4" />
+              </span>
+              <span className="w-10 h-10 rounded-xl text-[#747679] flex items-center justify-center">
+                <Calendar className="w-4 h-4" />
+              </span>
+              <span className="w-10 h-10 rounded-xl text-[#747679] flex items-center justify-center">
+                <FileText className="w-4 h-4" />
+              </span>
+              <span className="w-10 h-10 rounded-xl text-[#747679] flex items-center justify-center">
+                <User className="w-4 h-4" />
+              </span>
+            </div>
+          </div>
+
+          <div className="w-9 h-9 rounded-full bg-[#e1f4df] text-[#0f3e17] text-[11px] font-bold flex items-center justify-center border border-[#b1dbb8]">
+            AA
+          </div>
+        </aside>
+
+        {/* Right Main Workspace Column */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Sticky-Style Top Portal Bar */}
+          <div className="h-14 bg-white/95 border-b border-[#efeeeb] px-4 sm:px-6 flex items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="w-3.5 h-3.5 text-[#747679] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <div className="w-full h-8 rounded-full border border-[#efeeeb] bg-[#f8f3eb] pl-8 pr-11 flex items-center text-[11px] text-[#747679] truncate">
+                Search doctors, bookings, prescriptions...
+              </div>
+              <span className="hidden md:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-mono text-[#747679] border border-[#e3ddd2] px-1.5 py-0.5 rounded bg-white">
+                ⌘K
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden md:inline-flex items-center gap-1.5 bg-[#ff643b] text-white px-3.5 py-1.5 rounded-full text-[11px] font-semibold">
+                <Stethoscope className="w-3 h-3" />
+                <span>Talk to Doctor</span>
+              </span>
+              <span className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f8f3eb] border border-[#efeeeb] text-[11px] font-medium text-[#080331]">
+                <MapPin className="w-3 h-3 text-[#ff643b]" />
+                <span>Lagos, Lagos</span>
+              </span>
+              <span className="relative w-8 h-8 rounded-full bg-[#f8f3eb] border border-[#efeeeb] flex items-center justify-center text-[#080331]">
+                <Bell className="w-3.5 h-3.5" />
+                <span className="w-2 h-2 rounded-full bg-[#ff643b] absolute top-1.5 right-1.5" />
+              </span>
+            </div>
+          </div>
+
+          {/* Populated Dashboard Content */}
+          <div className="p-4 sm:p-6 space-y-4">
+            {/* Welcome Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs font-semibold text-[#0f3e17]">
+                  Welcome, Amaka Fatima Adeleke (PAT-48291)
+                </span>
+                <span className="text-[10px] font-medium text-[#080331] bg-white px-2.5 py-0.5 rounded-full border border-[#efeeeb]">
+                  O+ / AA • Penicillin Allergy Pinned
+                </span>
+              </div>
+              <span className="text-[11px] font-semibold text-[#4865ff]">
+                NDPR Consent Active
+              </span>
+            </div>
+
+            {/* Upcoming Consultation Banner */}
+            <div className="bg-[#ebf0f8] rounded-xl p-4 sm:p-5 border border-[#4865ff]/25 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-lg bg-[#4865ff] text-white flex items-center justify-center shrink-0">
+                  <Calendar className="w-4 h-4" />
+                </div>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider bg-white text-[#4865ff] px-2.5 py-0.5 rounded-full">
+                      Upcoming Consultation (CONFIRMED)
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#0f3e17] bg-[#e1f4df] px-2 py-0.5 rounded-full">
+                      45m Reminder Set
+                    </span>
+                  </div>
+                  <p className="font-serif text-lg sm:text-xl text-[#080331] font-normal leading-snug">
+                    Dr. Chidi Sani (DOC-7832) • General Practitioner
+                  </p>
+                  <p className="text-[11px] text-[#5a5c63]">
+                    Today, 14:30 WAT • Scheduled Video / Audio / Chat Slot
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <span className="bg-white text-[#080331] border border-[#d6ddec] px-3.5 py-2 rounded-full text-[11px] font-semibold">
+                  Manage
+                </span>
+                <span className="bg-[#080331] text-white px-4 py-2 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5">
+                  <span>Enter Waiting Room</span>
+                  <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
+            </div>
+
+            {/* Action Cards Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-7 bg-[#0a3922] rounded-xl p-5 sm:p-6 text-white flex flex-col justify-between gap-4 border border-[#0f3e17]">
+                <div className="space-y-2.5">
+                  <div className="inline-flex items-center gap-2 bg-white/10 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider text-[#d2f2e3]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#31ce01]" />
+                    <span>Instant Lobby Active • 6 Online • 1 Waiting • ~3 min wait</span>
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-normal leading-tight text-white">
+                    Talk to Doctor Now
+                  </h3>
+                  <p className="text-xs text-[#cfe7d3] leading-relaxed max-w-md">
+                    Enter the live triage queue for everyday symptoms. Mandatory 8-point safety check runs before payment.
+                  </p>
+                </div>
+                <div>
+                  <span className="bg-[#ff643b] text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-wider inline-flex items-center gap-1.5">
+                    <PhoneCall className="w-3.5 h-3.5" />
+                    <span>Start Safety Triage &amp; Join Lobby</span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 bg-white rounded-xl p-5 border border-[#efeeeb] flex flex-col justify-between gap-4">
+                <div className="space-y-2.5">
+                  <h3 className="font-serif text-xl sm:text-2xl text-[#080331] font-normal leading-snug">
+                    Book Clinical / Therapy Session
+                  </h3>
+                  <p className="text-[11px] text-[#747679] leading-relaxed">
+                    Browse MDCN, CPCN, and NACP verified specialists filtered by language and protected slots.
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-semibold">
+                    <span className="px-2.5 py-1 rounded-full bg-[#ebf0f8] text-[#4865ff]">Psychiatry</span>
+                    <span className="px-2.5 py-1 rounded-full bg-[#e1f4df] text-[#0f3e17]">Counselling</span>
+                    <span className="px-2.5 py-1 rounded-full bg-[#f8f3eb] text-[#080331]">English / Yoruba</span>
+                  </div>
+                </div>
+                <div className="w-full bg-[#f8f3eb] text-[#080331] border border-[#080331]/15 px-4 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#0f3e17]" />
+                  <span>Book a Session</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Active Prescriptions, Follow-Up & Patient ID Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-8 bg-white rounded-xl p-5 border border-[#efeeeb] space-y-3.5">
+                <div className="flex items-center justify-between pb-2.5 border-b border-neutral-100">
+                  <h4 className="font-serif text-lg sm:text-xl text-[#080331] font-normal">
+                    Active Medications &amp; Clinical Reviews
+                  </h4>
+                  <span className="text-[11px] font-semibold text-[#4865ff]">
+                    All Records →
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-lg bg-[#f8f3eb]/55 border border-[#efeeeb] space-y-2">
+                    <div className="flex items-center justify-between text-[10px]">
+                      <span className="font-mono font-bold text-[#080331] bg-white px-2 py-0.5 rounded border border-neutral-200">
+                        RX-99041BD2
+                      </span>
+                      <span className="font-semibold text-[#0f3e17] bg-[#e1f4df] px-2 py-0.5 rounded-full">
+                        Active Rx
+                      </span>
+                    </div>
+                    <strong className="block font-serif text-base text-[#080331] font-normal leading-snug">
+                      Loratadine 10mg, Hydrocortisone 1%
+                    </strong>
+                    <span className="text-[10px] text-[#747679] block">
+                      Signed by Dr. Chidi Sani (MDCN-78320)
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0a3922]">
+                      <Download className="w-3 h-3" />
+                      <span>Download Signed PDF</span>
+                    </span>
+                  </div>
+
+                  <div className="p-3.5 rounded-lg bg-[#e1f4df]/55 border border-[#b1dbb8] flex flex-col justify-between gap-2">
+                    <div className="space-y-1">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17]">
+                        <Sparkles className="w-3 h-3 text-[#31ce01]" />
+                        <span>14-Day Follow-Up Eligible (₦5,000)</span>
+                      </span>
+                      <strong className="block font-serif text-base text-[#080331] font-normal leading-snug">
+                        Follow up with Dr. Chidi Sani
+                      </strong>
+                      <span className="text-[10px] text-[#5a5c63] block">
+                        Completed 4 days ago • 50% continuity discount
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0a3922]">
+                      <span>Book Follow-Up Visit</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-4 bg-white rounded-xl p-5 border border-[#efeeeb] flex flex-col justify-between gap-3">
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#31ce01]" />
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#080331]">
+                      Your Patient ID
+                    </span>
+                  </div>
+                  <div className="font-mono text-2xl font-bold text-[#080331] bg-[#f8f3eb] px-3 py-2.5 rounded-lg border border-neutral-200 text-center">
+                    PAT-48291
+                  </div>
+                  <p className="text-[11px] text-[#747679] leading-relaxed">
+                    Verified for instant counter lookup at accredited Manga Pharmacies &amp; Labs.
+                  </p>
+                </div>
+                <span className="text-[11px] font-semibold text-[#4865ff]">
+                  Manage Bio-Data &amp; Allergies →
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 7. Populated Clinician Workspace Dashboard Preview (Doctor Portal /features)
+ */
+export function DoctorWorkspacePreviewMockup() {
+  return (
+    <div
+      aria-label="Manga Healthcare Clinician Workspace Preview"
+      className="w-full max-w-6xl mx-auto rounded-[24px] bg-[#f8f3eb] border border-[#e3ddd2] shadow-[0_24px_60px_rgba(75,68,57,0.12)] overflow-hidden text-left"
+    >
+      <div className="flex min-h-[430px]">
+        <aside
+          aria-hidden="true"
+          className="hidden sm:flex flex-col justify-between w-[64px] bg-white border-r border-[#efeeeb] py-4 items-center shrink-0"
+        >
+          <div className="flex flex-col items-center gap-5">
+            <div className="w-9 h-9 rounded-full bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-lg">
+              M
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <span className="w-10 h-10 rounded-xl bg-[#0a3922] text-white flex items-center justify-center">
+                <Stethoscope className="w-4 h-4" />
+              </span>
+              <span className="w-10 h-10 rounded-xl text-[#747679] flex items-center justify-center">
+                <Calendar className="w-4 h-4" />
+              </span>
+              <span className="w-10 h-10 rounded-xl text-[#747679] flex items-center justify-center">
+                <ClipboardList className="w-4 h-4" />
+              </span>
+              <span className="w-10 h-10 rounded-xl text-[#747679] flex items-center justify-center">
+                <Wallet className="w-4 h-4" />
+              </span>
+            </div>
+          </div>
+          <div className="w-9 h-9 rounded-full bg-[#ebf0f8] text-[#4865ff] text-[11px] font-bold flex items-center justify-center border border-[#4865ff]/20">
+            CS
+          </div>
+        </aside>
+
+        <div className="flex-1 min-w-0 flex flex-col">
+          <div className="h-14 bg-white border-b border-[#efeeeb] px-4 sm:px-6 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs">
+              <strong className="font-serif text-lg text-[#080331] font-normal">
+                Dr. Chidi Sani
+              </strong>
+              <span className="font-mono text-[10px] bg-[#e1f4df] text-[#0f3e17] px-2.5 py-0.5 rounded-full font-bold border border-[#b1dbb8]">
+                DOC-7832 • VERIFIED
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px]">
+              <span className="hidden md:inline-flex items-center gap-2 bg-[#f8f3eb] px-3 py-1 rounded-full border border-[#e3ddd2] font-semibold text-[#080331]">
+                <span>Pause Consultation</span>
+                <span className="w-6 h-3.5 rounded-full bg-[#cbd5e1] p-0.5 flex items-center justify-start">
+                  <span className="w-2.5 h-2.5 rounded-full bg-white" />
+                </span>
+              </span>
+              <span className="w-2 h-2 rounded-full bg-[#31ce01]" />
+              <span className="font-semibold text-[#0f3e17]">Live</span>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-6 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="bg-[#0a3922] text-white rounded-xl p-4 space-y-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#d2f2e3]">
+                  Instant Lobby Queue
+                </span>
+                <div className="font-serif text-2xl font-normal">2 Waiting (Cleared)</div>
+                <span className="text-[10px] text-[#cfe7d3]">All passed 8-point safety gate</span>
+              </div>
+              <div className="bg-white rounded-xl p-4 border border-[#efeeeb] space-y-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#4865ff] font-semibold">
+                  Next Scheduled Visit
+                </span>
+                <div className="font-serif text-2xl text-[#080331] font-normal">14:30 WAT</div>
+                <span className="text-[10px] text-[#747679]">PAT-48291 • Follow-up Review</span>
+              </div>
+              <div className="bg-[#ebf0f8] rounded-xl p-4 border border-[#4865ff]/25 space-y-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#4865ff] font-semibold">
+                  Current Biweekly Ledger
+                </span>
+                <div className="font-serif text-2xl text-[#080331] font-normal">₦210,000</div>
+                <span className="font-mono text-[10px] text-[#0f3e17] font-bold">
+                  ACCRUED • 28 encounters
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+              <div className="lg:col-span-5 bg-white rounded-xl p-4 border border-[#efeeeb] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <strong className="text-[#080331]">Pinned Patient Snapshot</strong>
+                  <span className="font-mono text-[10px] bg-[#f8f3eb] px-2 py-0.5 rounded-full">
+                    PAT-48291
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-[#ffede8] border border-[#ff643b]/35 text-[11px] flex items-center gap-2">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#ff643b] shrink-0" />
+                  <span><strong>Severe Allergy:</strong> Penicillin (Anaphylaxis)</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[10px]">
+                  <div className="bg-[#f8f3eb] p-2 rounded-lg">
+                    <span className="text-[#747679] block">Blood / Genotype</span>
+                    <strong className="text-[#080331]">O+ / AA</strong>
+                  </div>
+                  <div className="bg-[#f8f3eb] p-2 rounded-lg">
+                    <span className="text-[#747679] block">Condition</span>
+                    <strong className="text-[#080331]">Mild Asthma</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 bg-[#b6ced5]/45 rounded-xl p-4 border border-[#080331]/10 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <strong className="text-[#080331]">Split-Screen SOAP Consultation EHR</strong>
+                  <span className="bg-[#e1f4df] text-[#0f3e17] px-2 py-0.5 rounded-full text-[10px] font-semibold">
+                    MDCN Audit Ready
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="bg-white p-2.5 rounded-lg border border-white">
+                    <strong className="block text-[10px] text-[#747679] uppercase">Chief Complaint</strong>
+                    <span>Pruritic forearm rash × 3 days</span>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-lg border border-white">
+                    <strong className="block text-[10px] text-[#747679] uppercase">Assessment &amp; Plan</strong>
+                    <span>Acute contact dermatitis • PDF E-Rx</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span className="text-[10px] text-[#080331]/75 font-mono">
+                    start_time logged • 30s heartbeat active
+                  </span>
+                  <span className="bg-[#0a3922] text-white px-3.5 py-1.5 rounded-full text-[10px] font-semibold">
+                    Generate PDF E-Rx &amp; Referral
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 8. Populated Partner Counter Workspace Preview (Partner Portal /features)
+ */
+export function PartnerWorkspacePreviewMockup() {
+  return (
+    <div
+      aria-label="Manga Healthcare Partner Counter Workspace Preview"
+      className="w-full max-w-6xl mx-auto rounded-[24px] bg-[#f8f3eb] border border-[#e3ddd2] shadow-[0_24px_60px_rgba(75,68,57,0.12)] overflow-hidden text-left"
+    >
+      <div className="h-14 bg-white border-b border-[#efeeeb] px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-base">
+            M
+          </div>
+          <div className="leading-tight">
+            <strong className="text-xs text-[#080331] block">MedPlus Pharmacy Lekki</strong>
+            <span className="font-mono text-[10px] text-[#747679]">PRT-2041 • PCN Accredited</span>
+          </div>
+        </div>
+        <span className="bg-[#e1f4df] text-[#0f3e17] border border-[#b1dbb8] px-3 py-1 rounded-full text-[10px] font-semibold">
+          VERIFIED
+        </span>
+      </div>
+
+      <div className="p-4 sm:p-6 space-y-4 text-xs">
+        <div className="bg-white rounded-xl p-4 border border-[#efeeeb] flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex-1 flex items-center gap-2.5 bg-[#f8f3eb] border border-[#0a3922]/25 rounded-xl px-3.5 py-2.5 font-mono font-bold text-[#080331]">
+            <Search className="w-4 h-4 text-[#0f3e17]" />
+            <span>PAT-48291</span>
+          </div>
+          <span className="bg-[#0a3922] text-white px-5 py-2.5 rounded-xl font-semibold text-center shrink-0">
+            Verify Active Orders
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-7 bg-white rounded-xl p-5 border border-[#b1dbb8] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-neutral-100">
+              <div>
+                <strong className="font-serif text-lg text-[#080331] font-normal block">
+                  Amaka Fatima Adeleke (PAT-48291)
+                </strong>
+                <span className="text-[10px] text-[#0f3e17] font-semibold">
+                  Prescriber: Dr. Chidi Sani • MDCN-78320
+                </span>
+              </div>
+              <span className="bg-[#ebf0f8] text-[#4865ff] px-2.5 py-0.5 rounded-full text-[10px] font-semibold">
+                E-Rx Scope Only
+              </span>
+            </div>
+            <div className="space-y-2">
+              <div className="p-3 rounded-lg bg-[#f8f3eb] flex items-center justify-between">
+                <div>
+                  <strong className="text-[#080331] block">1. Loratadine 10mg Tablet</strong>
+                  <span className="text-[10px] text-[#747679]">1 tab Once Daily (OD) • 7 Days</span>
+                </div>
+                <span className="text-[10px] font-semibold text-[#0f3e17]">Dispense Ready</span>
+              </div>
+              <div className="p-3 rounded-lg bg-[#f8f3eb] flex items-center justify-between">
+                <div>
+                  <strong className="text-[#080331] block">2. Hydrocortisone 1% Cream</strong>
+                  <span className="text-[10px] text-[#747679]">Apply thinly Twice Daily (BD) • 5 Days</span>
+                </div>
+                <span className="text-[10px] font-semibold text-[#0f3e17]">Dispense Ready</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-[10px] text-[#0f3e17] inline-flex items-center gap-1">
+                <Lock className="w-3 h-3" /> Therapy notes shielded under NDPR
+              </span>
+              <span className="bg-[#4865ff] text-white px-4 py-1.5 rounded-full text-[10px] font-semibold">
+                Confirm Dispensed
+              </span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-[#0a3922] text-white rounded-xl p-5 space-y-3">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#b1dbb8] block">
+              Immutable NDPR audit_log
+            </span>
+            <div className="space-y-2 font-mono text-[10px]">
+              <div className="bg-white/10 rounded-lg p-2.5 flex items-center justify-between">
+                <span className="text-[#31ce01]">LOOKUP_VERIFIED</span>
+                <span>PAT-48291</span>
+              </div>
+              <div className="bg-white/10 rounded-lg p-2.5 flex items-center justify-between">
+                <span className="text-[#e1f4df]">SCOPE_ENFORCED</span>
+                <span>E_RX_ONLY</span>
+              </div>
+              <div className="bg-white/10 rounded-lg p-2.5 flex items-center justify-between">
+                <span className="text-[#cfe7d3]">COUNTER_FEE</span>
+                <span>₦0 BETA</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

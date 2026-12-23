@@ -47,9 +47,9 @@ export function FeatureDetailView({
       : 'border border-[#080331]/25 bg-white/80 text-[#080331] hover:bg-white';
 
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-6 pt-8 pb-20 space-y-14">
+    <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pt-20 pb-20 space-y-14">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-[#747679]">
+      {/* <div className="flex items-center gap-2 text-xs text-[#747679]">
         <Link
           href="/features"
           className="inline-flex items-center gap-1.5 font-semibold text-[#080331] hover:text-[#0f3e17] transition"
@@ -59,11 +59,22 @@ export function FeatureDetailView({
         </Link>
         <span>/</span>
         <span className="text-[#0f3e17] font-medium">{feature.shortTitle}</span>
-      </div>
+      </div> */}
 
       {/* Hero Banner */}
-      <section className={`rounded-[32px] p-8 sm:p-12 lg:p-14 ${heroBg} space-y-6`}>
-        <div className="flex flex-wrap items-center gap-2">
+      <section className={`rounded-[32px] p-8 pt-14 sm:p-12 lg:p-14 ${heroBg} space-y-6`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/features"
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold transition ${
+              surface === 'doctor'
+                ? 'text-[#d2f2e3] hover:text-white'
+                : 'text-[#0f3e17] hover:text-[#080331]'
+            }`}
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Products Overview</span>
+          </Link>
           <span
             className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] px-3.5 py-1.5 rounded-full ${
               surface === 'doctor'
@@ -198,20 +209,24 @@ export function FeatureDetailView({
       </section>
 
       {/* FAQs */}
-      <InteractiveFAQAccordion
-        eyebrow="FEATURE QUESTIONS"
-        title={`Questions about ${feature.shortTitle}`}
-        faqs={feature.faqs}
-      />
+      <section className="max-w-5xl py-16 md:py-24 mx-auto px-4 md:px-6 w-full">
+        <InteractiveFAQAccordion
+          eyebrow="PRODUCT QUESTIONS"
+          title={`Questions about ${feature.shortTitle}`}
+          subtitle={`Clear answers to common questions about ${feature.shortTitle} on Manga Healthcare.`}
+          faqs={feature.faqs}
+        />
+      </section>
+      
 
       {/* Sibling Features on Active Domain */}
-      <section className="space-y-5">
+      <section className="hidden space-y-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-serif text-2xl sm:text-3xl text-[#080331] font-normal">
-            Explore more features on this portal
+            Explore more products on this portal
           </h2>
           <Link href="/features" className="text-xs font-semibold text-[#4865ff] hover:underline">
-            All features →
+            All products →
           </Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

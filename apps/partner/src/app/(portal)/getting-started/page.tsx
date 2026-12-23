@@ -42,7 +42,7 @@ export default function PartnerGettingStartedPage() {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-6 pt-10 pb-20 space-y-14">
+    <div className="max-w-6xl mx-auto px-4 md:px-6 pt-32 sm:pt-36 pb-20 space-y-14">
       <section className="bg-[#b1dbb8] text-[#080331] rounded-[32px] p-8 sm:p-12 lg:p-14 space-y-6">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0a3922] bg-white/85 px-3.5 py-1.5 rounded-full">
           <ShieldCheck className="w-3.5 h-3.5" /> HOW IT WORKS • GETTING STARTED

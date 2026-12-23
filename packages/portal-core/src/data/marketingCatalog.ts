@@ -306,7 +306,7 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
     cta: {
       primaryLabel: 'Create Your Health Profile',
       primaryHref: '/auth?flow=signup',
-      secondaryLabel: 'See Patient Features',
+      secondaryLabel: 'Explore Products',
       secondaryHref: '/features',
     },
   },
@@ -468,7 +468,7 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
     cta: {
       primaryLabel: 'Explore Partner Specialties',
       primaryHref: '/specialties/retail-pharmacy',
-      secondaryLabel: 'See All Features',
+      secondaryLabel: 'Explore All Products',
       secondaryHref: '/features',
     },
   },
@@ -477,7 +477,7 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
     surface: 'marketing',
     badge: 'Paystack & Flutterwave',
     title: 'Paystack, Bank Transfer & USSD + Follow-Up Savings',
-    shortTitle: 'NGN & Follow-Up Payments',
+    shortTitle: 'Secure Payment Gateway',
     tagline:
       'Zero Beta subscriptions. Pay per consultation cleanly in Naira using Debit Card, Bank Transfer, or USSD—with 50% off 14-day follow-ups.',
     summary:

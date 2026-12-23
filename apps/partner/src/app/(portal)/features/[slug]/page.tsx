@@ -23,14 +23,14 @@ export async function generateMetadata({
     return buildMarketingMetadata({
       surface: 'partner',
       path: `/features/${slug}`,
-      title: 'Feature Not Found — Manga Healthcare Partners',
-      description: 'Explore digital order lookup and fulfillment tools on Manga Healthcare.',
+      title: 'Product Not Found — Manga Healthcare Partners',
+      description: 'Explore digital order lookup and fulfillment products on Manga Healthcare.',
     });
   }
   return buildMarketingMetadata({
     surface: 'partner',
     path: `/features/${feature.slug}`,
-    title: `${feature.title} — Partner Portal Features`,
+    title: `${feature.title} — Partner Portal Products`,
     description: feature.tagline,
   });
 }

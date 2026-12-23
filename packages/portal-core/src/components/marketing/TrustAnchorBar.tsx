@@ -90,32 +90,72 @@ export function TrustAnchorBar({
           },
         ];
 
+  const renderItem = (item: (typeof items)[number], keyPrefix: string) => {
+    const Icon = item.icon;
+    return (
+      <div key={`${keyPrefix}-${item.title}`} className="flex items-center gap-3 shrink-0">
+        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 text-[#222326]/85 bg-[#222326]/5">
+          <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
+        </div>
+        <div className="min-w-0 w-max">
+          <strong className="text-xs font-semibold text-[#222326] block whitespace-nowrap">
+            {item.title}
+          </strong>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section
       aria-label="Clinical Trust and Compliance Anchors"
-      className="max-w-6xl mx-auto px-4 md:px-6 w-full"
+      className="max-w-6xl mx-auto px-0 lg:px-6 w-full"
     >
-      <div className="p-4 sm:p-5 flex flex-row gap-8 overflow-hidden justify-center items-center">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div key={item.title} className="flex items-center gap-3">
-              <div
-                className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-[#222326]/85 bg-[#222326]/5`}
-              >
-                <Icon className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 w-max">
-                <strong className="text-xs font-semibold text-[#222326] block">
-                  {item.title}
-                </strong>
-                {/* <span className="text-[11px] text-[#747679] leading-snug block mt-0.5">
-                  {item.desc}
-                </span> */}
-              </div>
-            </div>
-          );
-        })}
+      <style>{`
+        @keyframes manga-trust-marquee {
+          from { transform: translateX(0); }
+          to { transform: translateX(-50%); }
+        }
+        .manga-trust-marquee-track {
+          animation: manga-trust-marquee 24s linear infinite;
+        }
+        .manga-trust-marquee-viewport:hover .manga-trust-marquee-track,
+        .manga-trust-marquee-viewport:active .manga-trust-marquee-track {
+          animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .manga-trust-marquee-viewport {
+            overflow-x: auto;
+          }
+          .manga-trust-marquee-track {
+            animation: none;
+          }
+        }
+      `}</style>
+
+      {/* Mobile / Small Screen Auto-Scrolling Horizontal Marquee */}
+      <div
+        className="lg:hidden manga-trust-marquee-viewport relative overflow-hidden py-4"
+        style={{
+          maskImage:
+            'linear-gradient(to right, transparent, black 8%, black 92%, transparent)',
+          WebkitMaskImage:
+            'linear-gradient(to right, transparent, black 8%, black 92%, transparent)',
+        }}
+      >
+        <div className="manga-trust-marquee-track flex w-max items-center will-change-transform">
+          <div className="flex items-center gap-7 pr-7">
+            {items.map((item) => renderItem(item, 'primary'))}
+          </div>
+          <div aria-hidden="true" className="flex items-center gap-7 pr-7">
+            {items.map((item) => renderItem(item, 'clone'))}
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Static Centered Row */}
+      <div className="hidden lg:flex p-4 sm:p-5 flex-row gap-8 overflow-hidden justify-center items-center">
+        {items.map((item) => renderItem(item, 'desktop'))}
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock } from 'lucide-react';
 import { DoctorEhrLedgerMockup } from '@manga/portal-core/components/marketing/ProductScreenMockup';
 import { TrackedLink } from '@manga/portal-core/components/marketing/TrackedLink';
 import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
@@ -48,32 +48,62 @@ export default function DoctorHowItWorksPage() {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-6 py-12 space-y-10">
-      <div className="max-w-3xl space-y-2">
-        <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
+    <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pt-32 sm:pt-36 pb-24 space-y-16 sm:space-y-20">
+      <section className="max-w-4xl space-y-5">
+        <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
           CLINICIAN OPERATIONAL WORKFLOW
         </span>
-        <h1 className="font-serif text-4xl sm:text-5xl text-[#080331] font-normal">
+        <h1 className="font-serif text-4xl sm:text-5xl lg:text-[56px] text-[#080331] font-normal leading-[1.05] tracking-[-0.03em]">
           From MDCN verification to structured SOAP charting and payout.
         </h1>
-      </div>
+        <p className="text-base sm:text-lg text-[#5a5c63] max-w-2xl leading-relaxed">
+          Automatic session timestamping, objective attendance protections, and structured charting keep remote Nigerian practice dignified and dispute-free.
+        </p>
+      </section>
 
-      <div className="space-y-4">
+      {/* Timestamp & Heartbeat Guardrails Mini-UI */}
+      <section className="bg-[#080331] text-white rounded-[28px] p-6 sm:p-9 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#b6ced5] inline-flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-[#31ce01]" /> Automated Session Timestamp Log
+          </span>
+          <span className="font-mono text-[10px] bg-white/10 px-3 py-1 rounded-full text-[#e1f4df]">
+            +1h grace window protected
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          {[
+            { label: 'Slot Entry Lock', value: 'Opens @ 14:30 WAT', note: 'Zero early interruptions' },
+            { label: 'start_time Logged', value: '14:30:12 WAT', note: '30s heartbeat active' },
+            { label: 'Wrap Warnings', value: '10m • 5m • 30s', note: 'Shown to both parties' },
+            { label: 'end_time & Accrual', value: '14:58:40 WAT', note: 'Moves to ACCRUED ledger' },
+          ].map((item) => (
+            <div key={item.label} className="bg-white/10 border border-white/10 rounded-2xl p-4 space-y-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#b6ced5] block">{item.label}</span>
+              <strong className="font-mono text-sm text-white block">{item.value}</strong>
+              <span className="text-[11px] text-[#dce1f0] block">{item.note}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Workflow Steps */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {steps.map((s) => (
           <div
             key={s.num}
-            className="bg-white rounded-3xl p-6 sm:p-7 border border-[#efeeeb] flex items-start gap-5 shadow-xs"
+            className="bg-white rounded-[24px] p-6 sm:p-7 border border-[#efeeeb] flex items-start gap-5 shadow-[0_8px_20px_rgba(75,68,57,0.05)]"
           >
-            <span className="font-serif text-3xl text-[#0a3922] bg-[#e1f4df] w-14 h-14 rounded-2xl flex items-center justify-center shrink-0">
+            <span className="font-serif text-3xl text-[#0a3922] bg-[#e1f4df] w-13 h-13 rounded-2xl flex items-center justify-center shrink-0">
               {s.num}
             </span>
-            <div className="space-y-1">
-              <h2 className="font-serif text-2xl text-[#080331] font-normal">{s.title}</h2>
-              <p className="text-xs sm:text-sm text-[#747679] leading-relaxed">{s.desc}</p>
+            <div className="space-y-1.5">
+              <h2 className="font-serif text-2xl text-[#080331] font-normal leading-snug">{s.title}</h2>
+              <p className="text-xs sm:text-sm text-[#5a5c63] leading-relaxed">{s.desc}</p>
             </div>
           </div>
         ))}
-      </div>
+      </section>
 
       <DoctorEhrLedgerMockup />
 
@@ -82,16 +112,17 @@ export default function DoctorHowItWorksPage() {
           href="/auth?mode=apply"
           eventName="begin_onboarding"
           eventProps={{ surface: 'doctor', placement: 'how_it_works' }}
-          className="bg-[#4865ff] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2"
+          className="bg-[#4865ff] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-110 transition"
         >
           <span>Apply as a Clinician</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </TrackedLink>
         <Link
           href="/requirements"
-          className="bg-[#0f3e17] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-block"
+          className="bg-[#0a3922] text-white px-7 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#0f3e17] transition"
         >
-          Review Credential Requirements →
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span>Review Credential Requirements</span>
         </Link>
       </div>
     </div>

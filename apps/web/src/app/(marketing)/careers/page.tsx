@@ -16,7 +16,7 @@ export const metadata = buildMarketingMetadata({
 export default function MarketingCareersPage() {
   return (
     <MarketingPageShell activeSurface="marketing">
-      <div className="max-w-5xl mx-auto px-4 md:px-6 py-12 space-y-10">
+      <div className="max-w-5xl mx-auto px-4 md:px-6 pt-32 sm:pt-36 pb-20 space-y-10">
         <div className="max-w-2xl space-y-3">
           <span className="eyebrow-label text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1 rounded-full border border-[#b1dbb8]">
             mangahealthcare.com/careers

@@ -30,7 +30,7 @@ type DropdownKey = 'features' | 'solution' | 'how-it-works' | 'resources';
 
 const SUBTITLE_MAP: Record<MarketingSurface, string> = {
   marketing: 'Patient Care',
-  doctor: 'Doctors & Locums',
+  doctor: 'Clinician',
   partner: 'Partner Network',
   help: 'Help Centre',
   blog: 'Clinical Journal',
@@ -41,7 +41,7 @@ const SUPPORTING_NAV: Record<'help' | 'blog' | 'legal', Array<{ label: string; s
   help: [
     { label: 'Help Hub', subPath: '/' },
     { label: 'Patients', subPath: '/patients' },
-    { label: 'Doctors & Locums', subPath: '/doctors' },
+    { label: 'Clinician', subPath: '/doctors' },
     { label: 'Partners', subPath: '/partners' },
   ],
   blog: [
@@ -75,7 +75,7 @@ function getAlternateProducts(activeSurface: MarketingSurface) {
     },
     {
       surface: 'doctor',
-      title: 'Doctors & Locums',
+      title: 'Clinicians',
       desc: 'MDCN/CPCN/NACP care workspace',
       badge: 'doctor.mangahealthcare.com',
       icon: Stethoscope,
@@ -402,7 +402,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       openMenu === 'features' || pathname.startsWith('/features'),
                     )}`}
                   >
-                    <span>Features</span>
+                    <span>Products</span>
                     <ChevronDown
                       className={`w-4 h-4 transition-transform duration-200 ${
                         openMenu === 'features' ? 'rotate-180' : ''
@@ -414,6 +414,26 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     <div className="absolute left-0 top-full pt-3 w-[580px] xl:w-[640px] z-50">
                       <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-5 space-y-4">
                         <div className="grid grid-cols-2 gap-2.5">
+                          <Link
+                            href={resolvePortalHref(activeSurface, '/features', activeSurface, mounted)}
+                            onClick={() => {
+                              setOpenMenu(null);
+                              trackMarketingEvent('cta_click', {
+                                surface: activeSurface,
+                                nav_item: 'products',
+                                feature: 'overview',
+                              });
+                            }}
+                            className={`p-3 rounded-xl border transition block ${
+                              pathname === '/features'
+                                ? 'bg-[#e1f4df]/60 border-[#0f3e17]/30'
+                                : 'border-transparent hover:bg-[#f8f3eb] hover:border-[#efeeeb]'
+                            }`}
+                          >
+                            <strong className="text-xs font-semibold text-[#0e0f10] block">
+                              Overview
+                            </strong>
+                          </Link>
                           {activeFeatures.map((feat) => (
                             <Link
                               key={feat.slug}
@@ -427,7 +447,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                 setOpenMenu(null);
                                 trackMarketingEvent('cta_click', {
                                   surface: activeSurface,
-                                  nav_item: 'features',
+                                  nav_item: 'products',
                                   feature: feat.slug,
                                 });
                               }}
@@ -445,24 +465,6 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                               </span> */}
                             </Link>
                           ))}
-                        </div>
-
-                        <div className="flex items-center justify-start border-t border-[#efeeeb] pt-3">
-                          {/* <div>
-                            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
-                              {SUBTITLE_MAP[activeSurface]} Features
-                            </span>
-                            <p className="text-xs text-[#747679]">
-                              Inspect dedicated workflows available on this domain.
-                            </p>
-                          </div> */}
-                          <Link
-                            href={resolvePortalHref(activeSurface, '/features', activeSurface, mounted)}
-                            onClick={() => setOpenMenu(null)}
-                            className="text-xs font-semibold text-[#4865ff] hover:underline inline-flex items-center gap-1 shrink-0"
-                          >
-                            All features <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
                         </div>
                       </div>
                     </div>
@@ -484,7 +486,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                         openMenu === 'solution' || pathname.startsWith('/specialties'),
                       )}`}
                     >
-                      <span>Solution</span>
+                      <span>Solutions</span>
                       <ChevronDown
                         className={`w-4 h-4 transition-transform duration-200 ${
                           openMenu === 'solution' ? 'rotate-180' : ''
@@ -499,7 +501,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                           <div className="col-span-5 border-r border-[#efeeeb] pr-5 space-y-3">
                             <div className="space-y-0.5">
                               <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#4865ff] block">
-                                Products
+                                Platforms
                               </span>
                               {/* <p className="text-[11px] text-[#747679]">
                                 Switch to dedicated provider &amp; facility portals.
@@ -818,7 +820,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           <div className="lg:hidden mt-2 bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_18px_40px_rgba(75,68,57,0.14)] p-4 sm:p-5 space-y-3 max-h-[80vh] overflow-y-auto">
             {isCorePortal ? (
               <>
-                {/* Features accordion */}
+                {/* Products accordion */}
                 <div className="border-b border-[#efeeeb] pb-2">
                   <button
                     type="button"
@@ -827,7 +829,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     }
                     className="w-full flex items-center justify-between py-2 text-sm font-semibold text-[#080331]"
                   >
-                    <span>Features</span>
+                    <span>Products</span>
                     <ChevronDown
                       className={`w-4 h-4 transition-transform ${
                         mobileExpanded === 'features' ? 'rotate-180' : ''
@@ -836,6 +838,12 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   </button>
                   {mobileExpanded === 'features' && (
                     <div className="grid grid-cols-1 gap-1.5 pt-2 pb-2">
+                      <Link
+                        href={resolvePortalHref(activeSurface, '/features', activeSurface, mounted)}
+                        className="px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-semibold text-[#080331]"
+                      >
+                        Overview
+                      </Link>
                       {activeFeatures.map((feat) => (
                         <Link
                           key={feat.slug}
@@ -850,17 +858,11 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                           {feat.shortTitle}
                         </Link>
                       ))}
-                      <Link
-                        href={resolvePortalHref(activeSurface, '/features', activeSurface, mounted)}
-                        className="px-3 py-1.5 text-xs font-semibold text-[#4865ff]"
-                      >
-                        View all features →
-                      </Link>
                     </div>
                   )}
                 </div>
 
-                {/* Solution accordion (Patient Only) */}
+                {/* Solutions accordion (Patient Only) */}
                 {activeSurface === 'marketing' && (
                   <div className="border-b border-[#efeeeb] pb-2">
                     <button
@@ -870,7 +872,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       }
                       className="w-full flex items-center justify-between py-2 text-sm font-semibold text-[#080331]"
                     >
-                      <span>Solution</span>
+                      <span>Solutions</span>
                       <ChevronDown
                         className={`w-4 h-4 transition-transform ${
                           mobileExpanded === 'solution' ? 'rotate-180' : ''
@@ -881,7 +883,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       <div className="space-y-3 pt-2 pb-2">
                         <div className="space-y-1.5">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4865ff] block">
-                            Products
+                            Platforms
                           </span>
                           {alternateProducts.map((prod) => (
                             <Link
@@ -895,7 +897,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                         </div>
                         <div className="space-y-1.5">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block">
-                            Specialty
+                            Specialties
                           </span>
                           <div className="grid grid-cols-1 gap-1">
                             {[...CLINICIAN_SPECIALTIES, ...PARTNER_SPECIALTIES].map((spec) => (

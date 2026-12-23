@@ -1005,7 +1005,7 @@ export function PortalCapabilitiesSummary({
     <section
       ref={sectionRef}
       aria-label={`${portal} portal capabilities summary`}
-      className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 w-full py-24"
+      className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 w-full py-12"
     >
       <style>{`
         @keyframes manga-cap-progress {

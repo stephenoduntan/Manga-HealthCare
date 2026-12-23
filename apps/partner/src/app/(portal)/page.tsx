@@ -96,25 +96,25 @@ const FACILITY_TIERS = [
 
 export default function PartnerPortalHomePage() {
   return (
-    <div className="space-y-16 sm:space-y-24 pb-20">
+    <div className="pt-28 sm:pt-32 pb-24 space-y-20 sm:space-y-24">
       <JsonLdSchema data={buildMedicalOrganizationJsonLd('partner')} />
       <JsonLdSchema data={buildFaqPageJsonLd(PARTNER_HOME_FAQS)} />
 
       {/* 1. Botanical Sage Mist Hero */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
-        <div className="rounded-[32px] bg-[#b1dbb8] p-7 sm:p-12 lg:p-14 grid lg:grid-cols-12 gap-10 items-center">
+      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0">
+        <div className="rounded-[32px] bg-[#b1dbb8] p-7 sm:p-12 lg:p-14 grid lg:grid-cols-12 gap-10 items-center shadow-[0_20px_48px_rgba(75,68,57,0.08)]">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/85 text-[#0a3922] text-[11px] font-bold tracking-[0.14em] uppercase">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/85 text-[#0a3922] text-[11px] font-semibold tracking-[0.12em] uppercase">
               <Building2 className="w-3.5 h-3.5" />
               Partner Fulfillment Portal
             </div>
 
-            <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[54px] text-[#080331] leading-[1.06] tracking-tight">
+            <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[56px] text-[#080331] leading-[1.04] tracking-[-0.03em]">
               Verify digital prescriptions &amp; lab orders with one Patient ID.
             </h1>
 
             <p className="text-base sm:text-lg text-[#0f3e17] leading-relaxed max-w-xl">
-              Connect your pharmacy, diagnostic lab, radiology center, or referral hospital to MDCN-verified clinicians across Nigeria. Look up <span className="font-mono font-semibold bg-white/75 px-1.5 py-0.5 rounded">PAT-XXXX</span> in seconds—zero extra hardware and zero Beta subscription fees.
+              Connect your pharmacy, diagnostic lab, radiology center, or referral hospital to MDCN-verified clinicians across Nigeria. Look up <span className="font-mono font-semibold bg-white/80 px-1.5 py-0.5 rounded">PAT-XXXX</span> in seconds—zero POS hardware changes and zero Beta software fees.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -122,7 +122,7 @@ export default function PartnerPortalHomePage() {
                 href="/auth?flow=signup"
                 eventName="begin_onboarding"
                 eventProps={{ surface: 'partner', location: 'hero_primary' }}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#4865ff] text-white text-sm font-semibold hover:bg-[#3552eb] transition shadow-sm"
+                className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-[#0a3922] text-white text-xs sm:text-sm font-semibold uppercase tracking-wider hover:bg-[#0f3e17] transition shadow-sm"
               >
                 Partner With Us
                 <ArrowRight className="w-4 h-4" />
@@ -131,7 +131,7 @@ export default function PartnerPortalHomePage() {
                 href="/auth"
                 eventName="cta_click"
                 eventProps={{ surface: 'partner', action: 'partner_portal_login' }}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[#0a3922]/30 bg-white/85 text-[#080331] text-sm font-semibold hover:bg-white transition"
+                className="inline-flex items-center gap-2 px-6 py-4 rounded-full border border-[#0a3922]/25 bg-white/85 text-[#080331] text-xs sm:text-sm font-semibold hover:bg-white transition"
               >
                 Partner Portal Login
               </TrackedLink>
@@ -155,19 +155,20 @@ export default function PartnerPortalHomePage() {
         </div>
       </section>
 
-      {/* 2. Pre-transaction Trust Bar & Partner Core Feature Summary */}
-      <TrustAnchorBar role="partner" />
-
-      <PortalCapabilitiesSummary portal="partner" />
+      {/* 2. Pre-transaction Trust Bar & Tabbed Capabilities */}
+      <div className="space-y-12">
+        <TrustAnchorBar role="partner" />
+        <PortalCapabilitiesSummary portal="partner" />
+      </div>
 
       {/* 3. Four Partner Categories */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 space-y-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="max-w-2xl space-y-2">
-            <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#4865ff]">
+          <div className="max-w-2xl space-y-2.5">
+            <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#4865ff]">
               SCOPED BY FACILITY LICENSE
             </p>
-            <h2 className="font-serif font-normal text-3xl sm:text-4xl text-[#080331]">
+            <h2 className="font-serif font-normal text-3xl sm:text-4xl lg:text-[42px] text-[#080331] leading-[1.08] tracking-[-0.025em]">
               Built for every fulfillment point in Nigerian care
             </h2>
           </div>
@@ -188,7 +189,7 @@ export default function PartnerPortalHomePage() {
             return (
               <div
                 key={tier.title}
-                className="bg-white rounded-[24px] p-6 border border-[#efeeeb] shadow-[0_10px_24px_rgba(75,68,57,0.06)] flex flex-col justify-between space-y-4"
+                className="bg-white rounded-[24px] p-6 border border-[#efeeeb] shadow-[0_10px_24px_rgba(75,68,57,0.05)] flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-3">
                   <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${tier.tone}`}>
@@ -197,10 +198,10 @@ export default function PartnerPortalHomePage() {
                   <h3 className="font-serif font-normal text-xl text-[#080331] leading-snug">
                     {tier.title}
                   </h3>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#4c4b5a]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#5a5c63]">
                     {tier.reg}
                   </p>
-                  <p className="text-xs sm:text-sm text-[#4c4b5a] leading-relaxed">{tier.desc}</p>
+                  <p className="text-xs sm:text-[13px] text-[#5a5c63] leading-relaxed">{tier.desc}</p>
                 </div>
               </div>
             );
@@ -208,12 +209,12 @@ export default function PartnerPortalHomePage() {
         </div>
       </section>
 
-      {/* 4. Zero-Integration Lookup + Why Join Network */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-7 bg-white rounded-[28px] p-7 sm:p-10 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.06)] space-y-6">
+      {/* 4. Zero-Integration Lookup + Why Join Network & Audit Preview */}
+      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0">
+        <div className="grid lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-7 bg-white rounded-[28px] p-7 sm:p-10 border border-[#efeeeb] shadow-[0_12px_28px_rgba(75,68,57,0.05)] space-y-6">
             <div className="space-y-2">
-              <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#0f3e17]">
+              <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#0f3e17]">
                 HOW FULFILLMENT WORKS AT THE COUNTER
               </p>
               <h2 className="font-serif font-normal text-3xl text-[#080331]">
@@ -221,7 +222,7 @@ export default function PartnerPortalHomePage() {
               </h2>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {[
                 {
                   num: '1',
@@ -248,16 +249,16 @@ export default function PartnerPortalHomePage() {
                   </span>
                   <div className="space-y-1">
                     <h3 className="text-sm font-semibold text-[#080331]">{step.title}</h3>
-                    <p className="text-xs text-[#4c4b5a] leading-relaxed">{step.body}</p>
+                    <p className="text-xs text-[#5a5c63] leading-relaxed">{step.body}</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-5 rounded-[28px] bg-[#0a3922] text-white p-7 sm:p-10 flex flex-col justify-between space-y-6">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-[#e1f4df] text-[11px] font-bold tracking-[0.14em] uppercase">
+          <div className="lg:col-span-5 rounded-[28px] bg-[#0a3922] text-white p-7 sm:p-10 flex flex-col justify-between gap-6">
+            <div className="space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-[#e1f4df] text-[11px] font-semibold tracking-[0.12em] uppercase">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Why Join the Network
               </div>
@@ -278,25 +279,34 @@ export default function PartnerPortalHomePage() {
                   <span>Immutable <code className="font-mono text-xs bg-white/10 px-1.5 py-0.5 rounded">audit_log</code> protection verifies authorized Patient ID access under Nigeria&apos;s NDPA.</span>
                 </li>
               </ul>
+
+              <div className="bg-white/10 border border-white/15 rounded-2xl p-3.5 font-mono text-[10px] space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-[#31ce01]">LOOKUP_VERIFIED</span>
+                  <span>PRT-2041 → PAT-48291</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#b1dbb8]">THERAPY_NOTES</span>
+                  <span>SHIELDED</span>
+                </div>
+              </div>
             </div>
 
-            <div className="pt-2 flex flex-wrap gap-3">
-              <TrackedLink
-                href="/compliance"
-                eventName="cta_click"
-                eventProps={{ surface: 'partner', destination: 'compliance' }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white text-[#080331] text-xs sm:text-sm font-semibold hover:bg-[#e1f4df] transition"
-              >
-                Explore NDPR &amp; PCN/MLSCN Compliance
-                <ArrowRight className="w-4 h-4" />
-              </TrackedLink>
-            </div>
+            <TrackedLink
+              href="/compliance"
+              eventName="cta_click"
+              eventProps={{ surface: 'partner', destination: 'compliance' }}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white text-[#080331] text-xs sm:text-sm font-semibold hover:bg-[#e1f4df] transition w-fit"
+            >
+              Explore NDPR &amp; PCN/MLSCN Compliance
+              <ArrowRight className="w-4 h-4" />
+            </TrackedLink>
           </div>
         </div>
       </section>
 
       {/* 5. Cross-Portal Routing & FAQs */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <section className="max-w-5xl mx-auto px-4 md:px-6 space-y-10">
         <InteractiveFAQAccordion
           eyebrow="PARTNER FULFILLMENT FAQ"
           title="Answers for Pharmacy Superintendents & Lab Directors"

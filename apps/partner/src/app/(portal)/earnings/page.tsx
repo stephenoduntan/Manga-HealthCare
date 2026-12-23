@@ -13,7 +13,7 @@ export const metadata: Metadata = buildMarketingMetadata({
 
 export default function PartnerEarningsPage() {
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-6 pt-10 pb-20 space-y-12">
+    <div className="max-w-6xl mx-auto px-4 md:px-6 pt-32 sm:pt-36 pb-20 space-y-12">
       <div className="max-w-3xl space-y-4">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4865ff] bg-[#ebf0f8] px-3.5 py-1.5 rounded-full">
           <Wallet className="w-3.5 h-3.5" /> PARTNER SETTLEMENT &amp; FEES

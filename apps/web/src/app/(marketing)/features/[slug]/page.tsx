@@ -24,14 +24,14 @@ export async function generateMetadata({
     return buildMarketingMetadata({
       surface: 'marketing',
       path: `/features/${slug}`,
-      title: 'Feature Not Found — Manga Healthcare',
-      description: 'Explore Manga Healthcare Nigerian telemedicine features.',
+      title: 'Product Not Found — Manga Healthcare',
+      description: 'Explore Manga Healthcare Nigerian telemedicine products.',
     });
   }
   return buildMarketingMetadata({
     surface: 'marketing',
     path: `/features/${feature.slug}`,
-    title: `${feature.title} — Manga Healthcare Features`,
+    title: `${feature.title} — Manga Healthcare Products`,
     description: feature.tagline,
   });
 }

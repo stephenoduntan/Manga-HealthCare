@@ -437,7 +437,7 @@ export function OhMdPatientBentoGrid() {
   return (
     <section
       ref={sectionRef}
-      className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 w-full pb-24 space-y-8 xl:space-y-16"
+      className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 w-full pb-24 space-y-8 xl:space-y-10"
     >
       {/* OhMD-Inspired Section Header */}
       <div
