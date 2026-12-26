@@ -48,10 +48,16 @@ export interface FeatureCatalogItem {
 }
 
 export type SpecialtyCategory = 'clinician' | 'partner';
+export type SpecialtySectionKey = 'mental-behavioral' | 'medical' | 'partner-fulfillment';
 
 export interface SpecialtyCatalogItem {
   slug: string;
   category: SpecialtyCategory;
+  section: SpecialtySectionKey;
+  iconName: string;
+  heroImageUrl: string;
+  heroImageAlt: string;
+  clinicalFocusLabel: string;
   title: string;
   shortTitle: string;
   badge: string;
@@ -65,6 +71,13 @@ export interface SpecialtyCatalogItem {
   requirementsForProviders: string[];
   experienceContribution: string;
   faqs: FeatureFaq[];
+}
+
+export interface SpecialtySectionGroup {
+  key: SpecialtySectionKey;
+  title: string;
+  subtitle: string;
+  items: SpecialtyCatalogItem[];
 }
 
 export const PATIENT_FEATURES: FeatureCatalogItem[] = [
@@ -314,8 +327,8 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
   {
     slug: 'multi-modal-consultations',
     surface: 'marketing',
-    badge: '3G-Resilient Care Room',
-    title: 'Video, Audio & 3G Chat + Clinical Photo Uploads',
+    badge: 'Resilient Care Room',
+    title: 'Video, Audio & Chat + Clinical Photo Uploads',
     shortTitle: 'Video, Audio & Chat Rooms',
     tagline:
       'Consult directly in any browser over HD video, switch seamlessly to voice or text chat on slow data, and attach rash or lab photos.',
@@ -324,7 +337,7 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
     problemSolved:
       'Video-only telehealth apps freeze or fail mid-sentence when mobile network signal fluctuates, forcing patients to forfeit paid appointments.',
     experienceContribution:
-      'Keeps every consultation moving reliably from greeting to prescription—whether on high-speed fiber or low-bandwidth 3G—complete with 10m, 5m, and 30s closing prompts.',
+      'Keeps every consultation moving reliably from greeting to prescription—whether on high-speed fiber or low-bandwidth, complete with 10m, 5m, and 30s closing prompts.',
     highlights: [
       {
         title: 'Zero App Download Required',
@@ -480,9 +493,9 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
     title: 'Paystack, Bank Transfer & USSD + Follow-Up Savings',
     shortTitle: 'Secure Payment Gateway',
     tagline:
-      'Zero Beta subscriptions. Pay per consultation cleanly in Naira using Debit Card, Bank Transfer, or USSD—with 50% off 14-day follow-ups.',
+      'Zero Beta subscriptions. Pay per consultation cleanly in Naira using Debit Card, Bank Transfer, or USSD with 50% off 14-day follow-ups.',
     summary:
-      'Healthcare pricing should never surprise you. Manga Healthcare runs transparent pay-per-consultation pricing in Naira (₦10,000 GP / ₦15,000 Mental Health) with local Paystack and Flutterwave channels and automatic 50% follow-up savings.',
+      'Healthcare pricing should never surprise you. Manga Healthcare runs transparent pay-per-consultation pricing with local Paystack gateway channels and automatic 50% follow-up savings.',
     problemSolved:
       'Removes international dollar-card failures and unnecessary monthly subscription lock-ins while encouraging medically safe follow-up reviews.',
     experienceContribution:
@@ -1454,19 +1467,377 @@ export const PARTNER_FEATURES: FeatureCatalogItem[] = [
 ];
 
 export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
+  /* ------------------------------------------------------------------------ */
+  /* Section 1: Mental & Behavioral Health (6 specialties)                    */
+  /* ------------------------------------------------------------------------ */
+  {
+    slug: 'clinical-psychologist',
+    category: 'clinician',
+    section: 'mental-behavioral',
+    iconName: 'brain',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1573497620053-ea5300f94f21?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Clinical psychologist seated in a calm one-on-one therapy session with a patient',
+    clinicalFocusLabel: 'Structured CBT & Psychotherapy Session',
+    title: 'Evidence-based psychological therapy tailored to your long-term wellbeing.',
+    shortTitle: 'Clinical Psychology',
+    badge: 'Clinical Psychology',
+    regulatoryBody: 'Nigerian Association of Clinical Psychologists (NACP / NPA)',
+    careMode: 'Protected 45-Min Scheduled Calendar Slots Only',
+    pricingNote: 'Scheduled 45-Minute Specialist Visit',
+    tagline:
+      'Work through anxiety, depression, trauma, and behavioral health goals with licensed clinical psychologists through structured, scheduled calendar sessions with private continuity.',
+    summary:
+      'Clinical Psychologists verified under NACP / NPA deliver structured psychological assessment and ongoing therapy over scheduled 45-minute slots—paired with continuity follow-ups and strict session privacy.',
+    conditionsOrServices: [
+      'Cognitive Behavioural Therapy (CBT) & structured psychotherapy plans',
+      'Psychological assessment & behavioural formulation',
+      'Panic, trauma, sleep & chronic-illness coping support',
+      'Ongoing multi-session continuity with the same therapist',
+      'Collaborative psychiatric or medical referral when warranted',
+    ],
+    howItWorksForPatients: [
+      'Pass pre-booking safety triage and confirm NDPR & Telemedicine consent.',
+      'Select a verified Clinical Psychologist and reserve a protected 45-minute calendar window.',
+      'Receive 45m & 5m reminders and join via Video, Audio, or Chat directly in your browser.',
+      'Continue ongoing therapy seamlessly with recurring follow-up bookings.',
+    ],
+    requirementsForProviders: [
+      'Valid NACP / NPA registration number and clinical psychology graduate credentials.',
+      'Dedicated weekly scheduled availability and vacation date-block management.',
+      'Structured session note continuity while protecting therapy privacy.',
+      'Verified Nigerian bank account for automated biweekly settlement.',
+    ],
+    experienceContribution:
+      'Connects patients anywhere in Nigeria with specialist clinical psychologists through predictable scheduled slots, multi-modal access, and NDPR privacy.',
+    faqs: [
+      {
+        question: 'Can I book the same Clinical Psychologist for recurring sessions?',
+        answer:
+          'Yes. You can browse that psychologist’s live weekly calendar slots and rebook follow-up sessions directly after each consultation.',
+      },
+      {
+        question: 'Can I use Audio or Chat if my home isn’t private for Video?',
+        answer:
+          'Yes. Inside every scheduled room, you can switch cleanly between Video, Audio-only, and encrypted Text Chat.',
+      },
+      {
+        question: 'Are therapy session notes visible to partner pharmacies or labs?',
+        answer:
+          'Never. Confidential psychotherapy notes remain strictly shielded under NDPA / NDPR rules.',
+      },
+    ],
+  },
+  {
+    slug: 'counsellor',
+    category: 'clinician',
+    section: 'mental-behavioral',
+    iconName: 'heart-handshake',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Licensed counsellor speaking warmly with a client across a desk in a quiet room',
+    clinicalFocusLabel: 'Confidential 1-on-1 Counselling Support',
+    title: 'Practical, compassionate support to help you navigate life’s challenges.',
+    shortTitle: 'Counselling',
+    badge: 'Counselling',
+    regulatoryBody: 'Counsellors Registration Board (CPCN / CASSON)',
+    careMode: 'Protected 45-Min Scheduled Calendar Slots Only',
+    pricingNote: 'Scheduled 45-Minute Counselling Visit',
+    tagline:
+      'Schedule dedicated one-on-one video or audio sessions with verified counsellors for stress, burnout, grief, and relationship guidance in a safe, confidential space.',
+    summary:
+      'Counsellors accredited under CPCN / CASSON conduct structured, confidential 45-minute calendar appointments—helping individuals navigate stress, burnout, life transitions, grief, and family challenges without travel stigma.',
+    conditionsOrServices: [
+      'Workplace burnout, acute stress & life transition counselling',
+      'Grief, bereavement & emotional adjustment support',
+      'Relationship, family & caregiving strain guidance',
+      'Structured continuity check-ins with your preferred counsellor',
+      'Escalation referral to Psychiatry when medical prescribing is needed',
+    ],
+    howItWorksForPatients: [
+      'Clear pre-booking safety triage (acute self-harm crisis surfaces immediate emergency help).',
+      'Browse Counsellors by spoken Nigerian languages and real open calendar slots.',
+      'Consult privately via browser Video, Audio, or quiet Text Chat from home.',
+      'Schedule continuity follow-up sessions in 1 tap at the close of your visit.',
+    ],
+    requirementsForProviders: [
+      'Valid CPCN or CASSON registration number & uploaded credential.',
+      'Counselling degree & practice background verified by Admin/Ops.',
+      'Weekly calendar slot configuration (40–45 minute scheduled format).',
+      'Non-prescribing scope alignment with clean Psychiatry/GP referral paths.',
+    ],
+    experienceContribution:
+      'Makes accredited Nigerian counselling private, culturally fluent (supporting local languages), and dependable on 3G audio or chat.',
+    faqs: [
+      {
+        question: 'Do Counsellors issue medication prescriptions on Manga Healthcare?',
+        answer:
+          'No. Counsellors focus on structured therapeutic support and refer seamlessly to MDCN-licensed Psychiatrists or GPs when medication evaluation is needed.',
+      },
+      {
+        question: 'Are Counselling notes shared with employers or pharmacies?',
+        answer:
+          'Never. Counselling records remain strictly confidential under NDPA / NDPR patient consent rules.',
+      },
+      {
+        question: 'Can I choose a counsellor who speaks my preferred Nigerian language?',
+        answer:
+          'Yes. You can filter verified counsellors by spoken languages such as English, Yoruba, Igbo, Hausa, and Pidgin.',
+      },
+    ],
+  },
+  {
+    slug: 'psychiatrist',
+    category: 'clinician',
+    section: 'mental-behavioral',
+    iconName: 'sparkles',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Licensed psychiatrist listening attentively to a patient during a consultation',
+    clinicalFocusLabel: 'Medical Mental Health & Medication Review',
+    title: 'Specialized psychiatric evaluation, diagnosis, and medical management, privately from home.',
+    shortTitle: 'Psychiatry',
+    badge: 'Psychiatry',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Psychiatry',
+    careMode: 'Protected 45-Min Scheduled Calendar Slots Only',
+    pricingNote: 'Scheduled 45-Minute Psychiatric Visit',
+    tagline:
+      'Book confidential, scheduled sessions with licensed psychiatrists for comprehensive mental health assessments, treatment planning, and structured medication care.',
+    summary:
+      'Licensed Nigerian Psychiatrists on Manga Healthcare consult strictly via protected 45-minute scheduled calendar appointments so every evaluation receives unhurried preparation, privacy, and continuity with the same specialist.',
+    conditionsOrServices: [
+      'Clinical mood, anxiety, sleep & trauma-related psychiatric evaluation',
+      'Psychiatric medication initiation, titration & follow-up reviews',
+      'Physical-mental health comorbidity coordination & lab monitoring',
+      'Structured PDF E-Prescriptions where clinically indicated',
+      'Private psychiatric documentation strictly excluded from pharmacy/lab views',
+    ],
+    howItWorksForPatients: [
+      'Clear the 8-point safety check (acute self-harm crisis halts booking cleanly with 112 crisis routing).',
+      'Filter verified Psychiatrists and book a protected 45-minute date & time slot.',
+      'Attend privately from your browser over Video, Audio, or Text Chat with 45m & 5m reminders.',
+      'Return for structured medication review follow-ups with your same psychiatrist.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License Number + Psychiatry specialist qualification.',
+      'Dedicated weekly calendar availability (40–45 minute scheduled slot duration).',
+      'Strict NDPR mental health confidentiality & consent attestation.',
+      'NUBAN bank details for 14-day ACCRUED → PAID_BIWEEKLY settlement.',
+    ],
+    experienceContribution:
+      'Brings discreet, stigma-free specialist psychiatric care to Nigerians nationwide while protecting private therapy records from unauthorized third-party exposure.',
+    faqs: [
+      {
+        question: 'Why must Psychiatry sessions be scheduled in advance?',
+        answer:
+          'Mental health evaluation requires uninterrupted 45-minute blocks and preparation, so Instant Lobby drop-ins are intentionally disabled for Psychiatry.',
+      },
+      {
+        question: 'Can a partner pharmacy see psychiatric consultation notes on my prescription?',
+        answer:
+          'Never. Partner pharmacies only retrieve authorized medication lines, while private mental health notes remain locked.',
+      },
+      {
+        question: 'Can a psychiatrist coordinate lab checks before adjusting medication?',
+        answer:
+          'Yes. Psychiatrists can issue scoped diagnostic lab orders verifiable via PAT-XXXX at MLSCN-accredited partner labs.',
+      },
+    ],
+  },
+  {
+    slug: 'cardiology',
+    category: 'clinician',
+    section: 'mental-behavioral',
+    iconName: 'heart-pulse',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1631815588090-d4bfec5b1ccb?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Cardiology clinician measuring a patient blood pressure during heart health follow-up',
+    clinicalFocusLabel: 'Blood Pressure & Cardiovascular Risk Review',
+    title: 'Ongoing heart health guidance and blood pressure management with specialist cardiologists.',
+    shortTitle: 'Cardiology',
+    badge: 'Cardiology',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Cardiology',
+    careMode: 'Scheduled Specialist Calendar Slots',
+    pricingNote: 'Scheduled Cardiology Consultation',
+    tagline:
+      'Review home blood pressure logs, lipid panels, ECG results, and cardiovascular medication plans remotely with MDCN-licensed cardiologists—with emergencies safely screened out first.',
+    summary:
+      'Manga Healthcare cardiologists help patients manage chronic hypertension, cholesterol, arrhythmia follow-ups, and preventive heart-health goals remotely. Acute chest pain or severe breathlessness always halts booking pre-payment for immediate 112 / 767 emergency care.',
+    conditionsOrServices: [
+      'Chronic hypertension monitoring & medication optimization',
+      'Review of ECG, echocardiography & lipid profile PDF reports',
+      'Preventive cardiovascular risk assessment & lifestyle coaching',
+      'Non-emergency palpitation & post-hospital cardiology follow-ups',
+      'Structured diagnostic lab orders & referral hospital coordination',
+    ],
+    howItWorksForPatients: [
+      'Complete our 8-point triage screen (acute chest pain immediately routes to 112 / 767).',
+      'Book an open scheduled slot with a verified Cardiologist.',
+      'Share recent BP readings, ECG PDFs, or lab slips directly inside your browser room.',
+      'Receive updated e-prescriptions, lab orders, or in-person cardiology referrals.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Cardiology specialist fellowship/training.',
+      'Uploaded specialist credentials verified prior to activation.',
+      'Configured weekly calendar hours for non-emergency specialist reviews.',
+    ],
+    experienceContribution:
+      'Makes ongoing heart-health and hypertension continuity accessible without frequent cross-city hospital queues while keeping emergency chest-pain red flags strictly routed offline.',
+    faqs: [
+      {
+        question: 'Can I consult Cardiology online for active chest pain?',
+        answer:
+          'No. Chest pain or shortness of breath triggers our pre-payment emergency halt instructing immediate hospital evaluation or calling 112 / 767.',
+      },
+      {
+        question: 'Can I upload my ECG or echocardiogram PDF before or during the call?',
+        answer:
+          'Yes. You can attach diagnostic PDF reports securely right inside the consultation room for your cardiologist to review.',
+      },
+      {
+        question: 'Can cardiologists renew my blood pressure medications?',
+        answer:
+          'Yes, when clinically appropriate following review of your current readings and allergies, issued as a signed PDF e-prescription.',
+      },
+    ],
+  },
+  {
+    slug: 'pediatrics',
+    category: 'clinician',
+    section: 'mental-behavioral',
+    iconName: 'baby',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1609220136736-443140cffec6?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Parent smiling with two young children ready for a pediatric wellness consultation',
+    clinicalFocusLabel: 'Parent-Guided Child Health Consultation',
+    title: 'Calm, trusted pediatric guidance for parents and growing families.',
+    shortTitle: 'Pediatrics',
+    badge: 'Pediatrics',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Paediatrics',
+    careMode: 'Scheduled Pediatric Calendar Slots',
+    pricingNote: 'Scheduled Pediatric Consultation',
+    tagline:
+      'Connect quickly with licensed pediatricians for childhood fevers, rashes, nutrition questions, growth milestones, and immunization scheduling—guided directly from home.',
+    summary:
+      'Our verified pediatricians partner with parents and caregivers to evaluate everyday non-emergency childhood symptoms, review skin rashes via photo uploads, answer feeding and developmental questions, and guide when hands-on hospital examination is needed.',
+    conditionsOrServices: [
+      'Mild childhood fevers, coughs, ear discomfort & stomach upset guidance',
+      'Childhood skin rash & allergy photo inspection inside chat',
+      'Growth milestones, infant feeding & developmental Q&A',
+      'Routine immunization schedule counselling & catch-up planning',
+      'Signed pediatric-dosed e-prescriptions & timely hospital referrals',
+    ],
+    howItWorksForPatients: [
+      'Parent/guardian clears the 8-point pediatric emergency safety check (breathing distress routes to ER immediately).',
+      'Reserve a convenient slot with an MDCN-verified Pediatrician.',
+      'Join via Video, Audio, or Chat and share clear symptom photos or temperature logs.',
+      'Receive clear written dosing guidance, PDF prescriptions, or referral instructions.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Paediatrics qualification.',
+      'Verified clinical background and pediatric safety-escalation protocol alignment.',
+      'Structured weekly calendar schedule with clear parent communication.',
+    ],
+    experienceContribution:
+      'Saves parents stressful late-night clinic trips for non-urgent childhood concerns while giving fast clarity on when physical emergency care is genuinely needed.',
+    faqs: [
+      {
+        question: 'Must a parent or legal guardian join the pediatric consultation?',
+        answer:
+          'Yes. All consultations for minors require the parent or legal guardian to complete consent and attend the session.',
+      },
+      {
+        question: 'Can pediatricians review a rash or throat photo during the visit?',
+        answer:
+          'Yes. Caregivers can upload clear photos securely inside the browser chat room during the consultation.',
+      },
+      {
+        question: 'What if my child has trouble breathing or a seizure?',
+        answer:
+          'Seek emergency in-person pediatric care immediately or call 112 / 767—those symptoms trigger our pre-payment safety halt.',
+      },
+    ],
+  },
+  {
+    slug: 'ent-and-allergy',
+    category: 'clinician',
+    section: 'mental-behavioral',
+    iconName: 'ear',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Clinician performing an allergy evaluation and care check with a patient',
+    clinicalFocusLabel: 'Sinus, Ear, Throat & Allergy Care',
+    title: 'Targeted relief for ear, nose, throat, and seasonal allergy concerns.',
+    shortTitle: 'ENT & Allergy',
+    badge: 'ENT & Allergy',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Otorhinolaryngology',
+    careMode: 'Scheduled Specialist Calendar Slots',
+    pricingNote: 'Scheduled ENT & Allergy Consultation',
+    tagline:
+      'Get specialist evaluation for stubborn sinus congestion, allergic rhinitis, sore throats, ear discomfort, and recurring environmental allergy triggers.',
+    summary:
+      'ENT & Allergy specialists on Manga Healthcare evaluate chronic sinusitis, seasonal and dust allergies, recurring throat irritation, and hearing/ear complaints—referencing your pinned allergy vault automatically before prescribing.',
+    conditionsOrServices: [
+      'Allergic rhinitis, dust/harmattan congestion & recurring sinusitis',
+      'Throat pain, tonsillitis follow-up & persistent hoarseness review',
+      'Non-emergency ear fullness, mild earache & tinnitus assessment',
+      'Allergy trigger mapping, antihistamine plans & pinned allergy vault updates',
+      'Lab IgE/allergy panel requisitions & in-person ENT procedure referrals',
+    ],
+    howItWorksForPatients: [
+      'Complete quick safety triage (severe throat swelling or breathing distress halts booking for 112).',
+      'Select an open calendar window with an ENT & Allergy specialist.',
+      'Share symptom timelines, medication history, and throat/skin photos in-session.',
+      'Download signed e-prescriptions or scoped diagnostic lab requests via PAT-XXXX.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with ENT / Otorhinolaryngology or Allergy credentials.',
+      'Credential verification completed prior to patient-facing listing.',
+      'Weekly scheduled slot availability and holiday date-block controls.',
+      'Verified Nigerian NUBAN account for biweekly payouts.',
+    ],
+    experienceContribution:
+      'Helps patients manage chronic harmattan allergies, sinus flare-ups, and recurring ENT issues quickly with specialist-guided plans backed by persistent allergy alerts.',
+    faqs: [
+      {
+        question: 'Can severe facial or throat swelling from an allergic reaction be treated online?',
+        answer:
+          'No. Signs of anaphylaxis or airway swelling immediately halt booking and instruct calling 112 / 767 or visiting the nearest emergency room.',
+      },
+      {
+        question: 'Will my ENT specialist see my previously recorded drug allergies?',
+        answer:
+          'Yes. Any allergies saved in your Medical Bio-Data Vault appear automatically in the clinician’s consultation sidebar.',
+      },
+      {
+        question: 'Can I receive a referral for physical ear endoscopy or audiology testing?',
+        answer:
+          'Yes. Specialists issue structured referral notes accessible via PAT-XXXX at accredited partner hospitals.',
+      },
+    ],
+  },
+
+  /* ------------------------------------------------------------------------ */
+  /* Section 2: Medical (11 specialties)                                      */
+  /* ------------------------------------------------------------------------ */
   {
     slug: 'general-practitioner',
     category: 'clinician',
-    title: 'General Practitioner',
-    shortTitle: 'General Practitioner (GP)',
-    badge: 'MDCN Verified',
+    section: 'medical',
+    iconName: 'stethoscope',
+    heroImageUrl: '/images/marketing/ongoing-consultation-call.jpg',
+    heroImageAlt: 'Afro-African female general practitioner attending warmly to a patient on a live consultation',
+    clinicalFocusLabel: 'Live Primary Care & Acute Symptom Review',
+    title: 'Everyday medical guidance from licensed doctors, whenever you need it.',
+    shortTitle: 'General Practice',
+    badge: 'General Practice (GP)',
     regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN)',
     careMode: 'Instant Lobby ("Talk to Doctor Now") & Scheduled Slots',
-    pricingNote: '₦10,000 Standard • ₦5,000 14-Day Follow-Up',
+    pricingNote: 'Instant Lobby & Scheduled GP Visits',
     tagline:
-      'First-line Nigerian physicians diagnosing everyday acute illness, chronic disease reviews, infections, and skin complaints via Video, Audio, or 3G Chat.',
+      'Connect with an MDCN-verified General Practitioner via video, audio, or chat for acute illnesses, preventive health reviews, and ongoing care with instant PDF e-prescriptions.',
     summary:
-      'General Practitioners form the core of Manga Healthcare—serving both the live "Talk to Doctor Now" instant waiting lobby (30-min sessions) and scheduled calendar consultations. Every patient passes an 8-point emergency red-flag check before reaching a GP.',
+      'General Practitioners form the core of Manga Healthcare, serving both the live "Talk to Doctor Now" instant waiting lobby (30-min sessions) and scheduled calendar consultations. Every patient passes an 8-point emergency red-flag check before reaching a GP.',
     conditionsOrServices: [
       'Uncomplicated malaria symptoms, typhoid workup & acute fevers',
       'Upper respiratory coughs, sinusitis & uncomplicated infections',
@@ -1499,148 +1870,610 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
         answer:
           'Yes. Verified GPs configure weekly calendar slots AND can claim waiting patients from the Instant Lobby (or work surge shifts via Locum ID LOC-XXXX).',
       },
-    ],
-  },
-  {
-    slug: 'psychiatrist',
-    category: 'clinician',
-    title: 'Psychiatrist',
-    shortTitle: 'Psychiatrist',
-    badge: 'MDCN Psychiatry Verified',
-    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Psychiatry',
-    careMode: 'Protected 45-Min Scheduled Calendar Slots Only',
-    pricingNote: '₦15,000 Standard • ₦7,500 14-Day Follow-Up',
-    tagline:
-      'Specialist medical psychiatric evaluations, medication management, and private scheduled care—shielded by strict NDPR confidentiality.',
-    summary:
-      'Licensed Nigerian Psychiatrists on Manga Healthcare consult strictly via protected 45-minute scheduled calendar appointments so every evaluation receives unhurried preparation, privacy, and continuity with the same specialist.',
-    conditionsOrServices: [
-      'Clinical mood, anxiety, sleep & trauma-related psychiatric evaluation',
-      'Psychiatric medication initiation, titration & follow-up reviews',
-      'Physical-mental health comorbidity coordination & lab monitoring',
-      'Structured PDF E-Prescriptions where clinically indicated',
-      'Private psychiatric documentation strictly excluded from pharmacy/lab views',
-    ],
-    howItWorksForPatients: [
-      'Clear the 8-point safety check (acute self-harm crisis halts booking cleanly with 112 crisis routing).',
-      'Filter verified Psychiatrists and book a protected 45-minute date & time slot.',
-      'Attend privately from your browser over Video, Audio, or Text Chat with 45m & 5m reminders.',
-      'Return within 14 days at the discounted ₦7,500 follow-up rate for medication review.',
-    ],
-    requirementsForProviders: [
-      'Active MDCN Practicing License Number + Psychiatry specialist qualification.',
-      'Dedicated weekly calendar availability (40–45 minute scheduled slot duration).',
-      'Strict NDPR mental health confidentiality & consent attestation.',
-      'NUBAN bank details for 14-day ACCRUED → PAID_BIWEEKLY settlement.',
-    ],
-    experienceContribution:
-      'Brings discreet, stigma-free specialist psychiatric care to Nigerians nationwide while protecting private therapy records from unauthorized third-party exposure.',
-    faqs: [
       {
-        question: 'Why must Psychiatry sessions be scheduled in advance?',
+        question: 'Do I need to download an app before talking to a GP?',
         answer:
-          'Mental health evaluation requires uninterrupted 45-minute blocks and preparation, so Instant Lobby drop-ins are intentionally disabled for Psychiatry.',
-      },
-      {
-        question: 'Can a partner pharmacy see psychiatric consultation notes on my prescription?',
-        answer:
-          'Never. Partner pharmacies only retrieve authorized medication lines, while private mental health notes remain locked.',
+          'No. Consultations run smoothly inside any mobile or desktop browser over Video, Audio, or low-data Chat.',
       },
     ],
   },
   {
-    slug: 'counsellor',
+    slug: 'dentistry',
     category: 'clinician',
-    title: 'Counsellor',
-    shortTitle: 'Counsellor',
-    badge: 'CPCN / CASSON Verified',
-    regulatoryBody: 'Counsellors Registration Board (CPCN / CASSON)',
-    careMode: 'Protected 45-Min Scheduled Calendar Slots Only',
-    pricingNote: '₦15,000 Standard • ₦7,500 14-Day Follow-Up',
+    section: 'medical',
+    iconName: 'smile',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Dentist examining a patient in a bright modern dental consultation clinic',
+    clinicalFocusLabel: 'Oral Health Triage & Dental Guidance',
+    title: 'Fast dental triage, pain relief guidance, and specialist care referrals online.',
+    shortTitle: 'Dentistry',
+    badge: 'Dentistry',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Dental',
+    careMode: 'Scheduled Dental Calendar Slots',
+    pricingNote: 'Scheduled Dental Triage Visit',
     tagline:
-      'Verified Nigerian guidance, grief, burnout, relationship, and behavioural counsellors offering calm scheduled sessions from anywhere.',
+      'Consult licensed Nigerian dentists for toothaches, gum irritation, sensitivity, oral photo reviews, safe short-term prescriptions, and coordinated in-chair dental referrals.',
     summary:
-      'Counsellors accredited under CPCN / CASSON conduct structured, confidential 45-minute calendar appointments—helping individuals navigate stress, burnout, life transitions, grief, and family challenges without travel stigma.',
+      'Our MDCN-registered dentists assess non-emergency oral health issues remotely, inspect clear tooth or gum photos uploaded in chat, recommend safe relief and preventive hygiene plans, and refer smoothly for physical dental procedures when required.',
     conditionsOrServices: [
-      'Workplace burnout, acute stress & life transition counselling',
-      'Grief, bereavement & emotional adjustment support',
-      'Relationship, family & caregiving strain guidance',
-      'Structured continuity check-ins with discounted 14-day follow-ups',
-      'Escalation referral to Psychiatry when medical prescribing is needed',
+      'Toothache, sensitivity & mild gum inflammation triage',
+      'Oral photo review for mouth ulcers, lesions & post-extraction healing',
+      'Analgesic & appropriate antimicrobial e-prescription management',
+      'Pediatric & adult oral hygiene prevention counselling',
+      'Structured referrals to physical dental clinics for fillings or X-rays',
     ],
     howItWorksForPatients: [
-      'Clear pre-booking safety triage (acute self-harm crisis surfaces immediate emergency help).',
-      'Browse Counsellors by spoken Nigerian languages and real open calendar slots.',
-      'Consult privately via browser Video, Audio, or quiet Text Chat from home.',
-      'Schedule continuity follow-up sessions in 1 tap at close.',
+      'Clear safety triage (rapid facial swelling or breathing difficulty routes to ER care).',
+      'Book an open slot with a verified Dental Surgeon.',
+      'Upload clear well-lit photos of the affected area inside your encrypted room.',
+      'Receive signed PDF prescriptions or a structured referral summary via PAT-XXXX.',
     ],
     requirementsForProviders: [
-      'Valid CPCN or CASSON registration number & uploaded credential.',
-      'Counselling degree & practice background verified by Admin/Ops.',
-      'Weekly calendar slot configuration (40–45 minute scheduled format).',
-      'Non-prescribing scope alignment with clean Psychiatry/GP referral paths.',
+      'Active MDCN Dental Practicing License (BDS) & uploaded certificate.',
+      'Verified practice background and clinical prescribing governance.',
+      'Weekly calendar slot setup for remote oral triage visits.',
+      '',
     ],
     experienceContribution:
-      'Makes accredited Nigerian counselling private, culturally fluent (supporting local languages), and dependable on 3G audio or chat.',
+      'Gives patients rapid professional clarity on painful dental symptoms before taking time off work for an in-chair clinic visit.',
     faqs: [
       {
-        question: 'Do Counsellors issue medication prescriptions on Manga Healthcare?',
+        question: 'Can a dentist perform fillings or extractions online?',
         answer:
-          'No. Counsellors focus on structured therapeutic support and refer seamlessly to MDCN-licensed Psychiatrists or GPs when medication evaluation is needed.',
+          'No. Physical procedures require an in-chair visit; our dentists triage severity, relieve pain safely, and issue clear referrals when hands-on treatment is needed.',
       },
       {
-        question: 'Are Counselling notes shared with employers or pharmacies?',
+        question: 'Can I attach a photo of a mouth ulcer or swollen gum during my session?',
         answer:
-          'Never. Counselling records remain strictly confidential under NDPA / NDPR patient consent rules.',
+          'Yes. Clear photos uploaded in chat help the dentist assess irritation and guide next steps accurately.',
+      },
+      {
+        question: 'What if swelling spreads rapidly to my eye or neck?',
+        answer:
+          'Rapidly spreading facial swelling or fever with difficulty swallowing requires urgent in-person emergency care immediately.',
       },
     ],
   },
   {
-    slug: 'clinical-psychologist',
+    slug: 'dietitian',
     category: 'clinician',
-    title: 'Clinical Psychologist',
-    shortTitle: 'Clinical Psychologist',
-    badge: 'NACP / NPA Verified',
-    regulatoryBody: 'Nigerian Association of Clinical Psychologists (NACP / NPA)',
-    careMode: 'Protected 45-Min Scheduled Calendar Slots Only',
-    pricingNote: '₦15,000 Standard • ₦7,500 14-Day Follow-Up',
+    section: 'medical',
+    iconName: 'apple',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Balanced fresh whole-food meal plan prepared for clinical nutrition guidance',
+    clinicalFocusLabel: 'Medical Nutrition & Meal Planning',
+    title: 'Practical, Nigerian-food-friendly nutrition plans built around your health goals.',
+    shortTitle: 'Dietitian',
+    badge: 'Clinical Dietetics & Nutrition',
+    regulatoryBody: 'Institute for Dietetics in Nigeria (IDN) / Dietitians Association of Nigeria',
+    careMode: 'Scheduled 45-Min Nutrition Consultations',
+    pricingNote: 'Scheduled Nutrition Consultation',
     tagline:
-      'Evidence-based psychotherapy, CBT, behavioural assessment, and structured mental health continuity led by NACP/NPA psychologists.',
+      'Work with registered clinical dietitians on realistic meal plans using everyday Nigerian foods for diabetes, hypertension, PCOS, gut health, and sustainable weight management.',
     summary:
-      'Clinical Psychologists verified under NACP / NPA deliver structured psychological assessment and ongoing therapy over scheduled 45-minute slots—paired with discounted 14-day continuity follow-ups and strict session privacy.',
+      'Accredited dietitians translate clinical diagnoses and lab results into realistic, culturally familiar eating plans—helping patients build sustainable nutrition habits without extreme fad diets.',
     conditionsOrServices: [
-      'Cognitive Behavioural Therapy (CBT) & structured psychotherapy plans',
-      'Psychological assessment & behavioural formulation',
-      'Panic, trauma, sleep & chronic-illness coping support',
-      'Ongoing multi-session continuity via discounted follow-up slots',
-      'Collaborative psychiatric or medical referral when warranted',
+      'Blood-sugar & diabetes medical nutrition therapy using local foods',
+      'Low-sodium DASH eating plans for blood pressure & heart health',
+      'Weight management, metabolic health & PCOS nutrition coaching',
+      'Digestive, ulcer-friendly & food-sensitivity meal planning',
+      'Maternal, postpartum & pediatric nutrition guidance',
     ],
     howItWorksForPatients: [
-      'Pass pre-booking safety triage and confirm NDPR & Telemedicine consent.',
-      'Select a verified Clinical Psychologist and reserve a protected 45-minute calendar window.',
-      'Receive 45m & 5m reminders and join via Video, Audio, or Chat directly in your browser.',
-      'Continue ongoing therapy cleanly with recurring 14-day follow-up savings.',
+      'Complete bio-data & food-allergy intake so dietitians tailor every recommendation safely.',
+      'Select an open scheduled window with a verified Clinical Dietitian.',
+      'Review daily meals, lab trends, and lifestyle goals in your browser session.',
+      'Follow up regularly to track progress and refine your nutrition plan.',
     ],
     requirementsForProviders: [
-      'Valid NACP / NPA registration number and clinical psychology graduate credentials.',
-      'Dedicated weekly scheduled availability and vacation date-block management.',
-      'Structured session note continuity while protecting therapy privacy.',
-      'Verified Nigerian bank account for automated biweekly settlement.',
+      'Registered Dietitian credentials verified under IDN / Dietitians Association of Nigeria.',
+      'Degree in Nutrition & Dietetics plus active practice documentation.',
+      'Structured weekly scheduled calendar availability.',
+      '',
     ],
     experienceContribution:
-      'Connects patients anywhere in Nigeria with specialist clinical psychologists through predictable scheduled slots, multi-modal access, and NDPR privacy.',
+      'Delivers actionable dietary guidance tailored to Nigerian markets and kitchens—integrated cleanly alongside doctors’ lab reports and allergies.',
     faqs: [
       {
-        question: 'Can I book the same Clinical Psychologist for recurring sessions?',
+        question: 'Will meal plans rely on expensive imported ingredients?',
         answer:
-          'Yes. You can browse that psychologist’s live weekly calendar slots and rebook follow-up sessions directly after each consultation.',
+          'No. Dietitians design realistic plans around accessible local Nigerian staples, proteins, vegetables, and home cooking habits.',
       },
       {
-        question: 'Can I use Audio or Chat if my home isn’t private for Video?',
+        question: 'Can a dietitian review my HbA1c or cholesterol lab PDF?',
         answer:
-          'Yes. Inside every scheduled room, you can switch cleanly between Video, Audio-only, and encrypted Text Chat.',
+          'Yes. You can attach lab results in chat ahead of your session so dietary guidance aligns directly with your numbers.',
+      },
+      {
+        question: 'Can dietitians prescribe medications?',
+        answer:
+          'No. Registered Dietitians focus on medical nutrition therapy and collaborate with physicians if medication adjustments are needed.',
       },
     ],
+  },
+  {
+    slug: 'family-care',
+    category: 'clinician',
+    section: 'medical',
+    iconName: 'users',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1584516150909-c43483ee7932?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Family medicine physician consulting warmly with a seated patient in a clinic',
+    clinicalFocusLabel: 'Long-Term Household & Preventive Care',
+    title: 'Continuous primary care for every stage of life, from one trusted physician.',
+    shortTitle: 'Family Care',
+    badge: 'Family Medicine',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Family Medicine',
+    careMode: 'Scheduled Family Care Calendar Slots',
+    pricingNote: 'Scheduled Family Medicine Visit',
+    tagline:
+      'Build a lasting relationship with a Family Physician who understands your medical history, preventive screening timeline, and chronic care goals across adulthood and aging.',
+    summary:
+      'Family Medicine specialists take a holistic view of patient health—coordinating routine check-ups, chronic illness follow-ups, preventive labs, lifestyle risk reduction, and specialist referrals seamlessly inside one longitudinal record.',
+    conditionsOrServices: [
+      'Annual preventive health reviews & age-appropriate screening panels',
+      'Coordinated management of hypertension, diabetes & thyroid conditions',
+      'Acute everyday illnesses, fever workups & minor infections',
+      'Older-adult medication reconciliation & wellness check-ins',
+      'Centralized specialist referral coordination & lab PDF follow-up',
+    ],
+    howItWorksForPatients: [
+      'Enter your medical bio-data, medications, and allergies once in your Health Vault.',
+      'Choose a Family Physician and reserve an open calendar appointment.',
+      'Consult via Video, Audio, or 3G Chat for comprehensive, unhurried review.',
+      'Keep ongoing prescriptions, labs, and follow-ups tied to one continuous record.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Family Medicine training/fellowship.',
+      'Longitudinal SOAP charting alignment and referral network familiarity.',
+      'Configured weekly calendar slots and holiday blocking.',
+    ],
+    experienceContribution:
+      'Replaces fragmented one-off clinic visits with steady, preventive continuity from a physician who actually knows your history.',
+    faqs: [
+      {
+        question: 'What is the difference between Family Care and Instant GP?',
+        answer:
+          'Instant GP connects you quickly to the next available doctor for acute issues, while Family Care lets you book ongoing continuity visits with the same specialist.',
+      },
+      {
+        question: 'Can my Family Physician order comprehensive annual check-up labs?',
+        answer:
+          'Yes. Lab requisitions are issued digitally and verified cleanly at MLSCN-accredited partner labs using PAT-XXXX.',
+      },
+      {
+        question: 'Can elderly parents consult on Audio if video feels hard?',
+        answer:
+          'Yes. Every consultation room supports clear Audio-only and Chat modes alongside HD Video.',
+      },
+    ],
+  },
+  {
+    slug: 'neurology',
+    category: 'clinician',
+    section: 'medical',
+    iconName: 'activity',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Neurology clinicians reviewing detailed brain and spine imaging scans together',
+    clinicalFocusLabel: 'Migraine, Nerve & Imaging Review',
+    title: 'Specialist neurological consultations for headaches, nerve symptoms, and scan reviews.',
+    shortTitle: 'Neurology',
+    badge: 'Neurology',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Neurology',
+    careMode: 'Scheduled Specialist Calendar Slots',
+    pricingNote: 'Scheduled Neurology Consultation',
+    tagline:
+      'Discuss recurring migraines, dizziness, nerve tingling, seizure follow-ups, and brain/spine imaging findings remotely with MDCN-licensed neurologists.',
+    summary:
+      'Manga Healthcare neurologists deliver structured follow-up care and specialist second opinions for non-emergency neurological conditions. Acute stroke signs, sudden weakness, or active seizures halt booking immediately at ₦0 for urgent 112 / 767 care.',
+    conditionsOrServices: [
+      'Chronic migraine & tension headache prevention & treatment plans',
+      'Peripheral neuropathy, numbness & nerve-related symptom review',
+      'Established epilepsy/seizure continuity & medication adherence checks',
+      'Brain/spine MRI & CT radiologist report walkthroughs',
+      'Coordinated imaging requisitions & referral hospital handoffs',
+    ],
+    howItWorksForPatients: [
+      'Clear pre-booking 8-point safety check (acute stroke or seizure halts immediately for 112).',
+      'Book a scheduled Neurology appointment slot.',
+      'Share headache logs, current medications, and prior MRI/CT PDF reports in chat.',
+      'Receive structured care plans, follow-up labs, or imaging referrals via PAT-XXXX.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Neurology specialist credential.',
+      'Uploaded specialist documentation verified by Clinical Compliance.',
+      'Scheduled weekly consultation availability for specialist reviews.',
+      'Verified Nigerian NUBAN account for biweekly payouts.',
+    ],
+    experienceContribution:
+      'Expands access to scarce Nigerian neurology specialists nationwide—eliminating long interstate travel for chronic headache reviews and imaging walkthroughs.',
+    faqs: [
+      {
+        question: 'Can sudden face drooping, slurred speech, or arm weakness be seen online?',
+        answer:
+          'No. Those are medical emergencies that immediately halt booking and instruct calling 112 / 767 or going straight to the nearest emergency department.',
+      },
+      {
+        question: 'Can a neurologist review my MRI or CT scan report PDF?',
+        answer:
+          'Yes. You can attach radiologist PDF reports securely during your session for detailed specialist explanation.',
+      },
+      {
+        question: 'Can I book follow-up visits for ongoing migraine prevention?',
+        answer:
+          'Yes. Continuous follow-up sessions let you track triggers and refine preventive treatments safely over time.',
+      },
+    ],
+  },
+  {
+    slug: 'womens-health',
+    category: 'clinician',
+    section: 'medical',
+    iconName: 'flower',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Warm female specialist physician consulting in women health and wellness care',
+    clinicalFocusLabel: 'Discreet Hormonal & Reproductive Care',
+    title: 'Private, compassionate healthcare designed around women’s everyday needs.',
+    shortTitle: "Woman's Health",
+    badge: "Woman's Health",
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Gynaecology & Women’s Health',
+    careMode: 'Scheduled Specialist Calendar Slots',
+    pricingNote: "Scheduled Woman's Health Visit",
+    tagline:
+      'Access respectful, confidential guidance for menstrual health, PCOS, contraception, urinary/vaginal infections, fertility questions, and non-emergency antenatal support.',
+    summary:
+      "Women's Health specialists provide judgment-free remote consultations across every life stage—helping patients evaluate hormonal patterns, review pelvic/lab reports, receive discreet prescriptions, and coordinate physical exams when needed.",
+    conditionsOrServices: [
+      'Menstrual pain, cycle irregularity, fibroid & PCOS consultations',
+      'Contraception counselling, family planning & reproductive wellness',
+      'UTIs, vaginal discomfort & discreet signed e-prescriptions',
+      'Non-emergency antenatal Q&A, nutrition & postpartum recovery support',
+      'Hormonal blood panel, pelvic ultrasound & OB/GYN referral coordination',
+    ],
+    howItWorksForPatients: [
+      'Pass pre-booking safety triage (severe pregnancy pain or heavy bleeding routes to ER care).',
+      'Choose a verified Women’s Health physician and book a private time slot.',
+      'Join via Video, Audio, or discreet Text Chat from the comfort of home.',
+      'Receive signed PDF prescriptions, lab/scan requests, and clear next steps.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Obstetrics/Gynaecology or Women’s Health credentials.',
+      'Strict NDPR confidentiality and respectful patient-consent alignment.',
+      'Weekly scheduled slot availability and holiday date blocking.',
+      'Verified Nigerian NUBAN account for biweekly payouts.',
+    ],
+    experienceContribution:
+      'Delivers private, convenient women’s specialist care without stigma or crowded waiting rooms, backed by discreet encrypted browser consultations.',
+    faqs: [
+      {
+        question: 'Can severe pregnancy bleeding or sharp abdominal pain be handled remotely?',
+        answer:
+          'No. Obstetric red flags immediately halt booking before payment and direct you to emergency hospital care or calling 112 / 767.',
+      },
+      {
+        question: 'Can I request pelvic ultrasound or hormonal lab tests through a visit?',
+        answer:
+          'Yes. Your doctor can issue scoped lab and imaging orders verifiable at accredited partner centers using PAT-XXXX.',
+      },
+      {
+        question: 'Is Audio or Chat available if I prefer extra privacy?',
+        answer:
+          'Yes. You can switch cleanly between Video, Audio-only, and encrypted Text Chat at any point.',
+      },
+    ],
+  },
+  {
+    slug: 'pain-management',
+    category: 'clinician',
+    section: 'medical',
+    iconName: 'flame',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1576765608866-5b51046452be?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Clinician gently assessing a patient arm and shoulder discomfort during consultation',
+    clinicalFocusLabel: 'Musculoskeletal & Chronic Pain Review',
+    title: 'Structured, responsible pain relief plans to help you move comfortably again.',
+    shortTitle: 'Pain Management',
+    badge: 'Pain Management',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Pain & Musculoskeletal Care',
+    careMode: 'Scheduled Specialist Calendar Slots',
+    pricingNote: 'Scheduled Pain Management Visit',
+    tagline:
+      'Evaluate recurring back, neck, joint, or musculoskeletal discomfort with licensed physicians focused on safe non-controlled plans, mobility guidance, and targeted referrals.',
+    summary:
+      'Pain Management specialists help patients identify root triggers of persistent musculoskeletal or nerve discomfort, establish safe anti-inflammatory and non-pharmacologic regimens, review X-ray/MRI reports, and coordinate physiotherapy or orthopedic referrals.',
+    conditionsOrServices: [
+      'Lower back, neck & desk-posture musculoskeletal pain evaluation',
+      'Osteoarthritis, joint stiffness & sports-strain recovery plans',
+      'Safe, non-controlled analgesic & topical relief e-prescriptions',
+      'Physiotherapy coordination & diagnostic X-ray/MRI referrals',
+      'Pain diary review & chronic condition mobility continuity',
+    ],
+    howItWorksForPatients: [
+      'Clear safety triage (acute trauma, paralysis, or severe sudden pain directs to hospital care).',
+      'Book an open consultation slot with a Pain Management clinician.',
+      'Walk through pain location, triggers, prior imaging, and mobility goals live.',
+      'Receive written rehab guidance, safe prescriptions, or imaging/physio referrals.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Pain, Rheumatology, or Musculoskeletal experience.',
+      'Strict adherence to responsible non-controlled telemedicine prescribing guidelines.',
+      'Configured weekly scheduled slot availability.',
+    ],
+    experienceContribution:
+      'Brings calm, evidence-led pain care planning without unnecessary emergency room queues or fragmented self-medication.',
+    faqs: [
+      {
+        question: 'Can controlled opioid pain medications be prescribed via telemedicine?',
+        answer:
+          'No. Clinicians prescribe safe, non-controlled relief options and coordinate physical hospital evaluation where stronger supervised care is required.',
+      },
+      {
+        question: 'Can I upload a spine or knee X-ray report for review?',
+        answer:
+          'Yes. Radiologist PDF findings can be attached directly inside the consultation room.',
+      },
+      {
+        question: 'Can I get referred to physiotherapy or imaging centers?',
+        answer:
+          'Yes. Structured referrals and imaging requisitions work seamlessly via PAT-XXXX at accredited partners.',
+      },
+    ],
+  },
+  {
+    slug: 'urology',
+    category: 'clinician',
+    section: 'medical',
+    iconName: 'droplets',
+    heroImageUrl: '/images/marketing/doctor-portal-clinician.jpg',
+    heroImageAlt: 'Afro-African male urology clinician consulting thoughtfully from his clinical desk',
+    clinicalFocusLabel: 'Discreet Urinary & Prostate Care',
+    title: 'Private, specialist care for urinary, kidney, and men’s health concerns.',
+    shortTitle: 'Urology',
+    badge: 'Urology',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Urology',
+    careMode: 'Scheduled Specialist Calendar Slots',
+    pricingNote: 'Scheduled Urology Consultation',
+    tagline:
+      'Speak confidentially with MDCN-verified urologists about recurrent UTIs, prostate screening, PSA lab reviews, kidney stone follow-ups, and sensitive men’s health questions.',
+    summary:
+      'Urology consultations on Manga Healthcare remove awkward clinic waits for sensitive urinary and reproductive concerns. Specialists review urine cultures, PSA reports, and renal ultrasound PDFs securely with discreet pharmacy-ready e-prescriptions.',
+    conditionsOrServices: [
+      'Recurrent urinary tract infections (UTIs) & urine culture lab review',
+      'Prostate health screening counselling & PSA result interpretation',
+      'Non-emergency kidney stone prevention & post-treatment follow-ups',
+      'Confidential men’s reproductive & bladder-function consultations',
+      'Hospital referral coordination for imaging or physical urologic procedures',
+    ],
+    howItWorksForPatients: [
+      'Pass pre-booking safety triage (inability to pass urine or severe acute flank pain routes to ER).',
+      'Select an open confidential slot with a verified Urologist.',
+      'Join discreetly via Video, Audio, or quiet Text Chat and attach prior lab PDFs.',
+      'Receive targeted e-prescriptions, lab requests, or specialist referrals via PAT-XXXX.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Urology specialist credential.',
+      'Uploaded specialist documentation vetted prior to patient listing.',
+      'Structured weekly calendar slot availability.',
+      'Verified Nigerian NUBAN account for automated biweekly settlement.',
+    ],
+    experienceContribution:
+      'Encourages earlier, stigma-free specialist evaluation for urinary, prostate, and men’s health concerns across Nigeria.',
+    faqs: [
+      {
+        question: 'Can I share prior PSA or urine microscopy lab results during the visit?',
+        answer:
+          'Yes. Upload PDF lab reports securely right inside your encrypted browser consultation room.',
+      },
+      {
+        question: 'Is sudden inability to pass urine treated online?',
+        answer:
+          'No. Acute urinary retention is an urgent condition requiring immediate in-person hospital care.',
+      },
+      {
+        question: 'Are sensitive urology records protected from unauthorized viewing?',
+        answer:
+          'Yes. All records remain strictly NDPA / NDPR encrypted with immutable access audit logging.',
+      },
+    ],
+  },
+  {
+    slug: 'dermatology',
+    category: 'clinician',
+    section: 'medical',
+    iconName: 'sun',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Dermatology clinician wearing medical gloves carefully examining a patient skin',
+    clinicalFocusLabel: 'Visual Skin, Hair & Rash Assessment',
+    title: 'Clear, expert dermatology care for skin, scalp, and nail concerns from home.',
+    shortTitle: 'Dermatology',
+    badge: 'Dermatology',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Dermatology',
+    careMode: 'Scheduled Specialist Calendar Slots',
+    pricingNote: 'Scheduled Dermatology Consultation',
+    tagline:
+      'Share high-resolution photos of rashes, eczema, acne, fungal infections, or pigmentation changes for personalized diagnosis and prescription routines from licensed dermatologists.',
+    summary:
+      'Visual skin assessment translates naturally to telemedicine. Dermatologists inspect well-lit clinical photos uploaded inside your encrypted chat room, review allergic triggers in your bio-data vault, and issue clear topical and oral e-prescriptions.',
+    conditionsOrServices: [
+      'Acne, hyperpigmentation & dark-spot skincare treatment routines',
+      'Eczema, dermatitis, hives & itchy rash photo evaluation',
+      'Fungal, bacterial & viral skin/nail infection diagnosis & follow-up',
+      'Hair loss, scalp irritation & dandruff treatment plans',
+      'Signed topical/oral e-prescriptions verifiable via PAT-XXXX',
+    ],
+    howItWorksForPatients: [
+      'Complete quick safety triage (rapidly spreading allergic rash with airway swelling routes to 112).',
+      'Reserve a scheduled consultation with a verified Dermatologist.',
+      'Upload clear, daylight photos of the skin or scalp concern directly in chat.',
+      'Follow your structured routine and book follow-ups to track improvement.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Dermatology specialist qualification.',
+      'Clinical photo-review fluency and safe topical/systemic prescribing practice.',
+      'Configured weekly calendar slots and holiday blocking.',
+    ],
+    experienceContribution:
+      'Ends trial-and-error over-the-counter creams by putting licensed Nigerian dermatologists a few well-lit photos away.',
+    faqs: [
+      {
+        question: 'How should I take skin photos for my dermatologist?',
+        answer:
+          'Take one close-up and one wider shot in soft natural daylight without filters, and attach them securely inside your consultation chat.',
+      },
+      {
+        question: 'Can dermatologists prescribe custom topical creams or oral treatments?',
+        answer:
+          'Yes, when clinically appropriate, issued as legible MDCN-stamped PDF e-prescriptions ready for partner pharmacies.',
+      },
+      {
+        question: 'What if a skin lesion needs an in-person biopsy?',
+        answer:
+          'Your dermatologist will issue a structured referral summary via PAT-XXXX to an accredited hospital or dermatology clinic.',
+      },
+    ],
+  },
+  {
+    slug: 'gastroenterology',
+    category: 'clinician',
+    section: 'medical',
+    iconName: 'pill',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1666214280391-8ff5bd3c0bf0?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Gastroenterology clinicians analyzing clinical diagnostics and digestive health results',
+    clinicalFocusLabel: 'Digestive, Ulcer & Liver Care Review',
+    title: 'Specialist digestive care for reflux, ulcer symptoms, IBS, and liver health.',
+    shortTitle: 'Gastroenterology',
+    badge: 'Gastroenterology',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Gastroenterology',
+    careMode: 'Scheduled Specialist Calendar Slots',
+    pricingNote: 'Scheduled Gastroenterology Visit',
+    tagline:
+      'Get targeted evaluation for acid reflux, recurring stomach pain, H. pylori workups, IBS, bloating, and liver panel reviews with licensed gastroenterologists.',
+    summary:
+      'Gastroenterology specialists help patients get beyond temporary antacid relief—ordering appropriate stool or liver function labs, reviewing diagnostic results, aligning treatment with diet, and referring for endoscopy only when indicated.',
+    conditionsOrServices: [
+      'Acid reflux (GERD), heartburn & peptic ulcer evaluation',
+      'H. pylori test requisitions, stool panels & treatment review',
+      'Irritable Bowel Syndrome (IBS), chronic bloating & constipation care',
+      'Liver function test (LFT) & hepatitis lab follow-up guidance',
+      'Structured endoscopy & imaging referrals via partner hospitals',
+    ],
+    howItWorksForPatients: [
+      'Pass pre-booking safety screen (vomiting blood or severe acute abdomen directs to ER care).',
+      'Book an open slot with a verified Gastroenterologist.',
+      'Share symptom triggers, food patterns, medications, and prior lab PDFs.',
+      'Download signed e-prescriptions, lab orders, or endoscopy referrals via PAT-XXXX.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Gastroenterology specialist credentials.',
+      'Uploaded specialist certificates verified before listing.',
+      'Weekly scheduled slot availability and leave controls.',
+      'Verified Nigerian NUBAN account for biweekly payouts.',
+    ],
+    experienceContribution:
+      'Turns recurring stomach discomfort into structured diagnosis, lab-backed treatment, and clear dietary coordination.',
+    faqs: [
+      {
+        question: 'Can a gastroenterologist order H. pylori or liver function tests?',
+        answer:
+          'Yes. Scoped diagnostic requisitions can be fulfilled at any MLSCN-accredited partner lab using your PAT-XXXX.',
+      },
+      {
+        question: 'Can severe sudden abdominal pain or GI bleeding be seen remotely?',
+        answer:
+          'No. Vomiting blood, black tarry stools, or severe rigid abdominal pain require urgent emergency hospital care immediately.',
+      },
+      {
+        question: 'Can I coordinate digestive care alongside a registered dietitian?',
+        answer:
+          'Yes. Patients frequently pair Gastroenterology guidance with our Clinical Dietetics specialty for ulcer- or IBS-friendly meal plans.',
+      },
+    ],
+  },
+  {
+    slug: 'oncology',
+    category: 'clinician',
+    section: 'medical',
+    iconName: 'ribbon',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Compassionate oncology clinician holding a patient hand during supportive consultation',
+    clinicalFocusLabel: 'Second Opinions & Supportive Oncology',
+    title: 'Compassionate oncology second opinions, symptom guidance, and survivorship care.',
+    shortTitle: 'Oncology',
+    badge: 'Oncology Supportive & Second-Opinion Care',
+    regulatoryBody: 'Medical and Dental Council of Nigeria (MDCN) — Clinical Oncology',
+    careMode: 'Scheduled 45-Min Specialist Consultations',
+    pricingNote: 'Scheduled Oncology Consultation',
+    tagline:
+      'Consult experienced oncologists privately from home for pathology/imaging second opinions, treatment side-effect guidance, survivorship check-ins, and hospital care coordination.',
+    summary:
+      'Manga Healthcare oncologists provide unhurried remote support for patients and families navigating cancer diagnoses—explaining complex pathology or scan reports in plain language, managing mild treatment side effects between hospital cycles, and coordinating tertiary referrals.',
+    conditionsOrServices: [
+      'Specialist second-opinion reviews of pathology & imaging PDF reports',
+      'Plain-language treatment option & staging explanation for families',
+      'Outpatient symptom & chemotherapy/radiation side-effect guidance',
+      'Survivorship monitoring, follow-up lab ordering & preventive reviews',
+      'Structured tertiary oncology referral hospital handoff summaries',
+    ],
+    howItWorksForPatients: [
+      'Complete safety screening (acute neutropenic fever or severe distress routes to ER care).',
+      'Reserve an uninterrupted 45-minute appointment with a Clinical Oncologist.',
+      'Upload pathology, lab, or imaging PDF reports securely inside your room.',
+      'Receive written clinical summary notes & coordinated referral handoffs.',
+    ],
+    requirementsForProviders: [
+      'Active MDCN Practicing License with Clinical/Medical Oncology fellowship credentials.',
+      'Verified oncology specialist background and strict NDPR confidentiality.',
+      'Dedicated 45-minute scheduled slot blocks for unhurried patient support.',
+    ],
+    experienceContribution:
+      'Gives patients and families calm, authoritative clarity on complex cancer reports and day-to-day symptom care without exhausting cross-city travel.',
+    faqs: [
+      {
+        question: 'Can a family member join an oncology second-opinion call with me?',
+        answer:
+          'Yes. With patient consent, trusted family caregivers are welcome to listen in and take notes alongside you.',
+      },
+      {
+        question: 'Does online oncology replace in-hospital chemotherapy or radiation?',
+        answer:
+          'No. Active infusion and radiation therapies take place in accredited hospitals; our oncologists provide second opinions, report walkthroughs, symptom support, and care coordination.',
+      },
+      {
+        question: 'What if I experience high fever during active cancer treatment?',
+        answer:
+          'Fever during active chemotherapy is a medical emergency—proceed directly to your oncology emergency unit or call 112 / 767 immediately.',
+      },
+    ],
+  },
+];
+
+export const MENTAL_BEHAVIORAL_SPECIALTIES: SpecialtyCatalogItem[] =
+  CLINICIAN_SPECIALTIES.filter((s) => s.section === 'mental-behavioral');
+
+export const MEDICAL_SPECIALTIES: SpecialtyCatalogItem[] =
+  CLINICIAN_SPECIALTIES.filter((s) => s.section === 'medical');
+
+export const CLINICIAN_SPECIALTY_SECTIONS: SpecialtySectionGroup[] = [
+  {
+    key: 'mental-behavioral',
+    title: 'Mental & Behavioral Health',
+    subtitle:
+      'Confidential therapy, behavioural medicine, and focused specialist consultations delivered in protected scheduled windows.',
+    items: MENTAL_BEHAVIORAL_SPECIALTIES,
+  },
+  {
+    key: 'medical',
+    title: 'Medical',
+    subtitle:
+      'Comprehensive primary, preventive, and specialist medical care from MDCN-licensed physicians and accredited clinical specialists.',
+    items: MEDICAL_SPECIALTIES,
   },
 ];
 
@@ -1648,14 +2481,20 @@ export const PARTNER_SPECIALTIES: SpecialtyCatalogItem[] = [
   {
     slug: 'retail-pharmacy',
     category: 'partner',
-    title: 'Retail / Community Pharmacy',
+    section: 'partner-fulfillment',
+    iconName: 'pill',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Clean accredited retail pharmacy dispensary shelves ready for prescription fulfillment',
+    clinicalFocusLabel: 'PAT-XXXX E-Prescription Counter Lookup',
+    title: 'Fulfill clear, doctor-verified digital prescriptions with confidence.',
     shortTitle: 'Retail Pharmacy',
-    badge: 'PCN Registered Facility',
+    badge: 'Retail Pharmacy',
     regulatoryBody: 'Pharmacists Council of Nigeria (PCN)',
     careMode: '1-Input PAT-XXXX E-Prescription Counter Verification',
     pricingNote: '₦0 Beta Platform Fee • Direct Retail Counter Payment',
     tagline:
-      'Verify authentic MDCN-stamped digital prescriptions by Patient ID, eliminate handwriting guesswork, and record counter dispensations cleanly.',
+      'Eliminate illegible paper scripts and unverified requests. Enter a patient’s unique Manga Healthcare ID to view structured drug, dosage, frequency, and duration orders issued by MDCN-verified doctors.',
     summary:
       'Community and retail pharmacies use partner.mangahealthcare.com from any counter browser to look up active prescriptions by Patient ID (PAT-XXXX). Access stays strictly scoped to prescription rows and ordering clinician credentials.',
     conditionsOrServices: [
@@ -1669,6 +2508,7 @@ export const PARTNER_SPECIALTIES: SpecialtyCatalogItem[] = [
       'Receive your signed PDF E-Prescription and PAT-XXXX ID after consulting.',
       'Visit an accredited Manga partner pharmacy and present your PAT-XXXX.',
       'Pharmacist verifies authentic dosage instructions and dispenses medication directly.',
+      'Dispensing status updates cleanly with immutable NDPR audit protection.',
     ],
     requirementsForProviders: [
       'CAC Certificate of Incorporation / Business Name registration.',
@@ -1694,14 +2534,19 @@ export const PARTNER_SPECIALTIES: SpecialtyCatalogItem[] = [
   {
     slug: 'diagnostic-laboratory',
     category: 'partner',
-    title: 'Diagnostic Laboratory',
+    section: 'partner-fulfillment',
+    iconName: 'flask',
+    heroImageUrl: '/images/marketing/partner-portal-lab-tech.jpg',
+    heroImageAlt: 'Afro-African female laboratory scientist using a microscope to run diagnostic tests',
+    clinicalFocusLabel: 'Scoped Lab Orders & PDF Result Return',
+    title: 'Receive direct clinical lab requests and streamline patient sample intake.',
     shortTitle: 'Diagnostic Laboratory',
-    badge: 'MLSCN Accredited',
+    badge: 'Diagnostic Laboratory',
     regulatoryBody: 'Medical Laboratory Science Council of Nigeria (MLSCN)',
     careMode: 'Scoped Lab Requisition Lookup & Direct PDF Result Upload',
     pricingNote: '₦0 Beta Platform Fee • Direct Lab Counter Settlement',
     tagline:
-      'Fetch physician laboratory requests by Patient ID without phone tag, run panels cleanly, and upload completed PDF reports straight to doctor & patient.',
+      'Connect your diagnostic centre to a growing network of remote physicians and patients. Verify authorized laboratory orders instantly using a Patient ID and reduce walk-in delays.',
     summary:
       'MLSCN-accredited laboratories inspect physician test requisitions via PAT-XXXX, verify the ordering doctor’s MDCN number, collect fees directly from walk-in patients, and upload signed result PDFs into the clinical record.',
     conditionsOrServices: [
@@ -1714,7 +2559,8 @@ export const PARTNER_SPECIALTIES: SpecialtyCatalogItem[] = [
     howItWorksForPatients: [
       'When your clinician orders blood, urine, or stool tests, carry your PAT-XXXX to a partner lab.',
       'Lab staff verifies exact requested panels immediately without calling the doctor.',
-      'Completed PDF reports upload back into your Manga Health Records for follow-up review.',
+      'Samples are processed and completed PDF reports upload straight into Manga Health Records.',
+      'Both you and your ordering clinician are notified for rapid follow-up review.',
     ],
     requirementsForProviders: [
       'CAC Incorporation & Tax/Facility legal identification.',
@@ -1740,14 +2586,20 @@ export const PARTNER_SPECIALTIES: SpecialtyCatalogItem[] = [
   {
     slug: 'radiology-center',
     category: 'partner',
-    title: 'Radiology / Diagnostic Center',
+    section: 'partner-fulfillment',
+    iconName: 'scan',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Radiology physician inspecting diagnostic X-ray and scan films',
+    clinicalFocusLabel: 'Imaging Requisitions & Findings Upload',
+    title: 'Seamless digital referrals for diagnostic imaging and specialist scans.',
     shortTitle: 'Radiology Center',
-    badge: 'RRBN / State Imaging Cleared',
+    badge: 'Radiology Center',
     regulatoryBody: 'Radiographers Registration Board (RRBN) & State MoH Clearance',
     careMode: 'Scoped Imaging Requisition Lookup & Report Upload',
     pricingNote: '₦0 Beta Platform Fee • Direct Facility Counter Settlement',
     tagline:
-      'Access X-ray, ultrasound, CT, MRI, and cardiac diagnostic requisitions via PAT-XXXX and return signed radiology findings digitally.',
+      'Receive structured imaging requests from X-rays and ultrasounds to CT and MRI referrals, directly from verified clinicians via our secure Partner Portal.',
     summary:
       'Radiology and imaging centers authenticate via PRT-XXXX to view exact clinical scan indications ordered during remote consultations, eliminating unclear handwritten imaging slips and returning signed PDF findings digitally.',
     conditionsOrServices: [
@@ -1760,7 +2612,8 @@ export const PARTNER_SPECIALTIES: SpecialtyCatalogItem[] = [
     howItWorksForPatients: [
       'Receive an imaging order during your teleconsultation and visit an accredited Radiology partner.',
       'Reception enters your PAT-XXXX to verify exact modality and clinical view requested.',
-      'Signed imaging findings PDF uploads back to your record ahead of your review visit.',
+      'Scan is completed and signed findings PDF uploads back to your record.',
+      'Review findings with your specialist during your follow-up consultation.',
     ],
     requirementsForProviders: [
       'CAC Registration & Diagnostic Center Operating Permit.',
@@ -1786,14 +2639,20 @@ export const PARTNER_SPECIALTIES: SpecialtyCatalogItem[] = [
   {
     slug: 'referral-hospital',
     category: 'partner',
-    title: 'Referral Hospital / Clinic',
+    section: 'partner-fulfillment',
+    iconName: 'hospital',
+    heroImageUrl:
+      'https://images.unsplash.com/photo-1581056771107-24ca5f033842?auto=format&fit=crop&w=1200&q=80',
+    heroImageAlt: 'Hospital physician reviewing a chart while attending to an inpatient at bedside',
+    clinicalFocusLabel: 'Coordinated Outpatient & Hospital Handoff',
+    title: 'Coordinated in-person specialist care when patients need hands-on treatment.',
     shortTitle: 'Referral Hospital',
-    badge: 'HEFAMAA / State MoH Tier',
+    badge: 'Referral Hospital',
     regulatoryBody: 'State Ministry of Health / HEFAMAA Registration',
     careMode: 'Full Clinical Referral Continuity Summary (Therapy Notes Shielded)',
     pricingNote: '₦0 Beta Platform Fee • Standard Hospital Billing',
     tagline:
-      'The only partner tier authorized to view full clinical referral summaries, allergies, prescriptions, and labs for safe physical escalation.',
+      'Bridge remote triage and physical hospital care. Access authorized physician referral notes and relevant patient medical summaries via Patient ID so your team is prepared.',
     summary:
       'When remote clinicians determine physical palpation, specialist consultation, or admission is needed, patients are referred to accredited hospitals and clinics. Using PAT-XXXX, outpatient teams inspect complete referral continuity without repeating baseline intake.',
     conditionsOrServices: [
@@ -1807,6 +2666,7 @@ export const PARTNER_SPECIALTIES: SpecialtyCatalogItem[] = [
       'When physical evaluation is clinically necessary, your doctor issues a structured hospital referral.',
       'Present your PAT-XXXX ID at an accredited Referral Hospital or Specialist Clinic.',
       'Receiving doctors access your bio-data, allergies, labs, and referral summary cleanly.',
+      'Hands-on treatment continues smoothly without repeating intake paperwork.',
     ],
     requirementsForProviders: [
       'CAC Certificate & active State Ministry of Health / HEFAMAA registration.',

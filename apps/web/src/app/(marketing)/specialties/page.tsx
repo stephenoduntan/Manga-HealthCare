@@ -7,9 +7,9 @@ import { buildMarketingMetadata } from '@manga/portal-core/lib/seo';
 export const metadata: Metadata = buildMarketingMetadata({
   surface: 'marketing',
   path: '/specialties',
-  title: 'Clinical & Partner Specialties — Manga Healthcare Nigeria',
+  title: 'Clinical & Behavioral Specialties — Manga Healthcare Nigeria',
   description:
-    'Browse verified clinicians (General Practitioners, Psychiatrists, Counsellors, Clinical Psychologists) and accredited partner facilities (Pharmacies, Labs, Radiology, Referral Hospitals) on Manga Healthcare.',
+    'Explore licensed clinicians across Mental & Behavioral Health (Clinical Psychology, Counselling, Psychiatry, Cardiology, Pediatrics, ENT & Allergy) and Medical specialties (General Practice, Dentistry, Dietitian, Family Care, Neurology, Woman\'s Health, Pain Management, Urology, Dermatology, Gastroenterology, and Oncology).',
 });
 
 export default function PatientSpecialtiesPage() {

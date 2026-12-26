@@ -8,7 +8,7 @@ export const metadata: Metadata = buildMarketingMetadata({
   path: '/specialties',
   title: 'Clinical Specialties Eligible on Manga Healthcare — Doctors & Therapists',
   description:
-    'Explore clinical specialties you can offer on Manga Healthcare: General Practitioners (MDCN), Psychiatrists (MDCN), Counsellors (CPCN/CASSON), and Clinical Psychologists (NACP/NPA).',
+    'Explore all 17 Mental & Behavioral Health and Medical specialties you can practice on Manga Healthcare across Nigeria.',
 });
 
 export default function DoctorSpecialtiesPage() {

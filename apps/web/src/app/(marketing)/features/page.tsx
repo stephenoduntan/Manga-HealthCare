@@ -101,7 +101,7 @@ export default function PatientProductsPage() {
   return (
     <MarketingPageShell activeSurface="marketing">
       {/* 1. Soft Top Gradient Hero + Populated Patient Dashboard Preview */}
-      <section className="w-full bg-white pt-36 sm:pt-44 pb-16 sm:pb-20 px-4 md:px-8">
+      <section className="w-full bg-white pt-24 sm:pt-40 pb-16 sm:pb-20 px-4 md:px-8">
         <div className="max-w-7xl flex flex-col items-center mx-auto space-y-12 sm:space-y-16">
           <div className="max-w-4xl mx-auto text-center space-y-5">
             {/* <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">

@@ -15,16 +15,17 @@ export const metadata = buildMarketingMetadata({
 export default function MarketingAboutPage() {
   return (
     <MarketingPageShell activeSurface="marketing">
-      <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pt-32 sm:pt-36 pb-24 space-y-20 sm:space-y-24">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pt-32 sm:pt-48 pb-24 space-y-20 sm:space-y-24">
         {/* 1. Open Editorial Hero */}
-        <section className="max-w-4xl space-y-5">
-          <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
+        <section className="w-full flex flex-col items-center text-center space-y-8">
+          {/* <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17] bg-[#e1f4df] px-3.5 py-1.5 rounded-full border border-[#b1dbb8]">
             ABOUT MANGA HEALTHCARE
-          </span>
-          <h1 className="font-serif text-4xl sm:text-5xl lg:text-[58px] text-[#080331] font-normal leading-[1.04] tracking-[-0.03em]">
+          </span> */}
+
+          <h1 className="font-serif text-4xl sm:text-5xl lg:text-[58px] text-[#080331] font-normal leading-[1.04] tracking-[-0.03em] max-w-5xl">
             Making licensed, empathetic healthcare accessible without compromising clinical safety.
           </h1>
-          <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed max-w-2xl">
+          <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed max-w-3xl">
             Manga Healthcare connects patients across Nigeria with MDCN-verified physicians, psychiatrists, counsellors, clinical psychologists, and local pharmacy, diagnostic lab, and referral hospital partners under strict NDPA / NDPR governance.
           </p>
         </section>

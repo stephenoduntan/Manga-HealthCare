@@ -357,7 +357,7 @@ export function ComplianceFooter({
 
       {/* Band 2: Brand & Social Squares */}
       <div className="border-b border-solid border-b-[#d8d5ce] px-6 sm:px-8 lg:px-12 py-6">
-        <div className="max-w-[1380px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="max-w-[1380px] mx-auto flex lg:items-center justify-between gap-6">
           {/* Left Column: Logo & 2x2 Governance Trust Badges */}
           <div className="flex flex-col justify-between gap-10">
             <Link
@@ -367,7 +367,7 @@ export function ComplianceFooter({
               <div className="w-10 h-10 rounded-xl bg-[#0a3922] text-[#e1f4df] flex items-center justify-center font-serif text-xl group-hover:scale-105 transition">
                 M
               </div>
-              <div className="leading-tight">
+              <div className="hidden md:block leading-tight">
                 <span className="font-serif text-xl tracking-tight text-[#080331] block">
                   Manga Healthcare
                 </span>

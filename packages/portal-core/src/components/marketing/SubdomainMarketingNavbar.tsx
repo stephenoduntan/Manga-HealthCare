@@ -17,8 +17,7 @@ import {
 import { PortalSurface, resolvePortalHref } from '@manga/portal-core/lib/domains';
 import { trackMarketingEvent } from '@manga/portal-core/lib/analytics';
 import {
-  CLINICIAN_SPECIALTIES,
-  PARTNER_SPECIALTIES,
+  CLINICIAN_SPECIALTY_SECTIONS,
   RESOURCE_LINKS,
   getFeaturesForSurface,
   type MarketingFeatureSurface,
@@ -495,17 +494,14 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                     </button>
 
                     {openMenu === 'solution' && (
-                      <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[720px] xl:w-[800px] z-50">
+                      <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[780px] xl:w-[880px] z-50">
                         <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-6 grid grid-cols-12 gap-6">
-                          {/* Section 1 (Left): Products */}
-                          <div className="col-span-5 border-r border-[#efeeeb] pr-5 space-y-3">
+                          {/* Section 1 (Left): Platforms */}
+                          <div className="col-span-4 border-r border-[#efeeeb] pr-5 space-y-3">
                             <div className="space-y-0.5">
                               <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#4865ff] block">
                                 Platforms
                               </span>
-                              {/* <p className="text-[11px] text-[#747679]">
-                                Switch to dedicated provider &amp; facility portals.
-                              </p> */}
                             </div>
                             <div className="space-y-2.5">
                               {alternateProducts.map((prod) => {
@@ -540,63 +536,106 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                             </div>
                           </div>
 
-                          {/* Section 2 (Right): Specialty */}
-                          <div className="col-span-7 space-y-3">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
-                                  Specialties
-                                </span>
-                                {/* <p className="text-[11px] text-[#747679]">
-                                  Verified clinician &amp; partner specialties on Manga.
-                                </p> */}
-                              </div>
-                              <Link
-                                href="/specialties"
-                                onClick={() => setOpenMenu(null)}
-                                className="text-[11px] font-semibold text-[#4865ff] hover:underline"
-                              >
-                                View all →
-                              </Link>
+                          {/* Section 2 (Right): Specialties */}
+                          <div className="col-span-8 space-y-3">
+                            <div>
+                              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
+                                Specialties
+                              </span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
-                              <div className="space-y-1.5">
-                                {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2">
-                                  Clinician
+                            {/* Overview as first item on the Specialties side */}
+                            {/* <Link
+                              href="/specialties"
+                              onClick={() => setOpenMenu(null)}
+                              className={`block px-3 py-2.5 rounded-xl border transition ${
+                                pathname === '/specialties'
+                                  ? 'bg-[#e1f4df]/60 border-[#0f3e17]/30'
+                                  : 'bg-[#f8f3eb]/60 border-[#efeeeb] hover:bg-[#f8f3eb]'
+                              }`}
+                            >
+                              <strong className="text-xs font-semibold text-[#0e0f10] block">
+                                Overview
+                              </strong>
+                            </Link> */}
+
+                            <div className="gap-4 max-h-[380px] overflow-y-auto pr-1">
+                              {/* Mental & Behavioral Health (6 items) */}
+                              <div className="grid grid-cols-3 space-y-1.5 gap-x-2 gap-y-1">
+                                {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2 pb-0.5">
+                                  {CLINICIAN_SPECIALTY_SECTIONS[0]!.title}
                                 </span> */}
-                                {CLINICIAN_SPECIALTIES.map((spec) => (
+                                  <Link
+                                    href="/specialties"
+                                    onClick={() => setOpenMenu(null)}
+                                    className={`block px-2.5 py-1.5 rounded-xl border transition ${
+                                      pathname === '/specialties'
+                                        ? 'bg-[#e1f4df]/60 border-[#0f3e17]/30'
+                                        : 'bg-[#f8f3eb]/60 border-[#efeeeb] hover:bg-[#f8f3eb]'
+                                    }`}
+                                  >
+                                    <strong className="text-xs font-semibold text-[#0e0f10] block">
+                                      Overview
+                                    </strong>
+                                  </Link>
+                                {CLINICIAN_SPECIALTY_SECTIONS[0]!.items.map((spec) => (
                                   <Link
                                     key={spec.slug}
                                     href={`/specialties/${spec.slug}`}
                                     onClick={() => setOpenMenu(null)}
-                                    className="block px-2.5 py-2 rounded-lg hover:bg-[#f8f3eb] transition"
+                                    className={`block px-2.5 py-1.5 rounded-lg transition ${
+                                      pathname === `/specialties/${spec.slug}`
+                                        ? 'bg-[#e1f4df]/60 text-[#0f3e17]'
+                                        : 'hover:bg-[#f8f3eb] text-[#0e0f10]'
+                                    }`}
                                   >
-                                    <strong className="text-xs font-semibold text-[#0e0f10] block">
+                                    <strong className="text-xs font-semibold block">
                                       {spec.shortTitle}
                                     </strong>
-                                    {/* <span className="text-[10px] text-[#0f3e17]">{spec.badge}</span> */}
                                   </Link>
                                 ))}
+
+                                {CLINICIAN_SPECIALTY_SECTIONS[1]!.items.map((spec) => (
+                                    <Link
+                                      key={spec.slug}
+                                      href={`/specialties/${spec.slug}`}
+                                      onClick={() => setOpenMenu(null)}
+                                      className={`block px-2.5 py-1.5 rounded-lg transition ${
+                                        pathname === `/specialties/${spec.slug}`
+                                          ? 'bg-[#e1f4df]/60 text-[#0f3e17]'
+                                          : 'hover:bg-[#f8f3eb] text-[#0e0f10]'
+                                      }`}
+                                    >
+                                      <strong className="text-xs font-semibold block leading-snug">
+                                        {spec.shortTitle}
+                                      </strong>
+                                    </Link>
+                                  ))}
                               </div>
 
-                              <div className="space-y-1.5">
-                                {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2">
-                                  Partners
+                              {/* Medical (11 items) */}
+                              <div className="hidden col-span-8 space-y-1.5 pl-4">
+                                {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2 pb-0.5">
+                                  {CLINICIAN_SPECIALTY_SECTIONS[1]!.title}
                                 </span> */}
-                                {PARTNER_SPECIALTIES.map((spec) => (
-                                  <Link
-                                    key={spec.slug}
-                                    href={`/specialties/${spec.slug}`}
-                                    onClick={() => setOpenMenu(null)}
-                                    className="block px-2.5 py-2 rounded-lg hover:bg-[#f8f3eb] transition"
-                                  >
-                                    <strong className="text-xs font-semibold text-[#0e0f10] block">
-                                      {spec.shortTitle}
-                                    </strong>
-                                    {/* <span className="text-[10px] text-[#4865ff]">{spec.badge}</span> */}
-                                  </Link>
-                                ))}
+                                <div className="grid grid-cols-2 auto-rows-max gap-x-2 gap-y-1">
+                                  {CLINICIAN_SPECIALTY_SECTIONS[1]!.items.map((spec) => (
+                                    <Link
+                                      key={spec.slug}
+                                      href={`/specialties/${spec.slug}`}
+                                      onClick={() => setOpenMenu(null)}
+                                      className={`block px-2.5 py-1.5 rounded-lg transition ${
+                                        pathname === `/specialties/${spec.slug}`
+                                          ? 'bg-[#e1f4df]/60 text-[#0f3e17]'
+                                          : 'hover:bg-[#f8f3eb] text-[#0e0f10]'
+                                      }`}
+                                    >
+                                      <strong className="text-xs font-semibold block leading-snug">
+                                        {spec.shortTitle}
+                                      </strong>
+                                    </Link>
+                                  ))}
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -896,21 +935,34 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                             </Link>
                           ))}
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block">
                             Specialties
                           </span>
-                          <div className="grid grid-cols-1 gap-1">
-                            {[...CLINICIAN_SPECIALTIES, ...PARTNER_SPECIALTIES].map((spec) => (
-                              <Link
-                                key={spec.slug}
-                                href={`/specialties/${spec.slug}`}
-                                className="px-3 py-1.5 rounded-lg bg-[#f8f3eb]/70 text-xs font-medium text-[#080331]"
-                              >
-                                {spec.title}
-                              </Link>
-                            ))}
-                          </div>
+                          <Link
+                            href="/specialties"
+                            className="block px-3 py-2 rounded-xl bg-[#e1f4df]/60 text-xs font-semibold text-[#080331]"
+                          >
+                            Overview
+                          </Link>
+                          {CLINICIAN_SPECIALTY_SECTIONS.map((section) => (
+                            <div key={section.key} className="space-y-1 pt-1">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-1">
+                                {section.title}
+                              </span>
+                              <div className="grid grid-cols-1 gap-1">
+                                {section.items.map((spec) => (
+                                  <Link
+                                    key={spec.slug}
+                                    href={`/specialties/${spec.slug}`}
+                                    className="px-3 py-1.5 rounded-lg bg-[#f8f3eb]/70 text-xs font-medium text-[#080331]"
+                                  >
+                                    {spec.shortTitle}
+                                  </Link>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}

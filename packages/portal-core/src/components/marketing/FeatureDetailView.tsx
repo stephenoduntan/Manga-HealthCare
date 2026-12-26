@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   CheckCircle2,
+  Check,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -37,11 +38,11 @@ export function FeatureDetailView({
       : 'bg-[#ff643b] text-white hover:brightness-110';
 
   return (
-    <div className="w-full pt-36">
+    <div className="w-full pt-20 md:pt-32">
       {/* Hero Banner */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 flex flex-col items-center rounded-[32px] p-8 pt-24 sm:p-12 lg:p-14 space-y-10">
+      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 flex flex-col items-center rounded-[32px] p-8 sm:p-12 lg:p-14 space-y-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] px-4 py-2.5 rounded-full bg-white text-[#0f3e17] border border-[#e6e3dc]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] px-4 py-2.5 rounded-full bg-white text-[#0f3e17]">
             <ShieldCheck className="w-3.5 h-3.5" />
             {feature.badge}
           </span>
@@ -188,7 +189,7 @@ export function FeatureDetailView({
                 {feature.keyBenefits.map((benefit) => (
                   <li key={benefit} className="flex items-start gap-3">
                     <span className="w-7 h-7 rounded-lg bg-white border border-[#e6e3dc] flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-4 h-4 text-[#0a3922]" />
+                      <Check className="w-4 h-4 text-[#0a3922]" />
                     </span>
                     <span className="text-sm text-[#080331] font-medium leading-snug pt-0.5">
                       {benefit}
@@ -277,7 +278,7 @@ export function FeatureDetailView({
       </section>
 
       {/* FAQs */}
-      <section className="max-w-5xl py-16 md:py-24 mx-auto px-4 md:px-6 w-full">
+      <section className="max-w-5xl pt-8 pb-16 md:pt-12 md:pb-24 mx-auto px-4 md:px-6 w-full">
         <InteractiveFAQAccordion
           eyebrow="PRODUCT QUESTIONS"
           title={`Questions about ${feature.shortTitle}`}
