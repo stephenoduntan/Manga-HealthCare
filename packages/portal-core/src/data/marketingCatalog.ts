@@ -2114,7 +2114,7 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
     section: 'medical',
     iconName: 'flower',
     heroImageUrl:
-      'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1200&q=80',
+      '/images/specialties/clinical-psychologist.jpg',
     heroImageAlt: 'Warm female specialist physician consulting in women health and wellness care',
     clinicalFocusLabel: 'Discreet Hormonal & Reproductive Care',
     title: 'Private, compassionate healthcare designed around women’s everyday needs.',
@@ -2172,7 +2172,7 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
     section: 'medical',
     iconName: 'flame',
     heroImageUrl:
-      'https://images.unsplash.com/photo-1576765608866-5b51046452be?auto=format&fit=crop&w=1200&q=80',
+      '/images/specialties/pain-management.jpg',
     heroImageAlt: 'Clinician gently assessing a patient arm and shoulder discomfort during consultation',
     clinicalFocusLabel: 'Musculoskeletal & Chronic Pain Review',
     title: 'Structured, responsible pain relief plans to help you move comfortably again.',

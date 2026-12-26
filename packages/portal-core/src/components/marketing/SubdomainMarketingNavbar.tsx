@@ -612,31 +612,6 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                     </Link>
                                   ))}
                               </div>
-
-                              {/* Medical (11 items) */}
-                              <div className="hidden col-span-8 space-y-1.5 pl-4">
-                                {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-2 pb-0.5">
-                                  {CLINICIAN_SPECIALTY_SECTIONS[1]!.title}
-                                </span> */}
-                                <div className="grid grid-cols-2 auto-rows-max gap-x-2 gap-y-1">
-                                  {CLINICIAN_SPECIALTY_SECTIONS[1]!.items.map((spec) => (
-                                    <Link
-                                      key={spec.slug}
-                                      href={`/specialties/${spec.slug}`}
-                                      onClick={() => setOpenMenu(null)}
-                                      className={`block px-2.5 py-1.5 rounded-lg transition ${
-                                        pathname === `/specialties/${spec.slug}`
-                                          ? 'bg-[#e1f4df]/60 text-[#0f3e17]'
-                                          : 'hover:bg-[#f8f3eb] text-[#0e0f10]'
-                                      }`}
-                                    >
-                                      <strong className="text-xs font-semibold block leading-snug">
-                                        {spec.shortTitle}
-                                      </strong>
-                                    </Link>
-                                  ))}
-                                </div>
-                              </div>
                             </div>
                           </div>
                         </div>
@@ -714,7 +689,6 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       openMenu === 'resources' ||
                         pathname === '/how-it-works' ||
                         pathname === '/about' ||
-                        pathname === '/faq' ||
                         pathname === '/contact',
                     )}`}
                   >

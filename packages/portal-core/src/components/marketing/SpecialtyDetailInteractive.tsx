@@ -9,7 +9,6 @@ import {
   Camera,
   Check,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Clock,
   FileCheck2,
@@ -490,6 +489,7 @@ export function SpecialtyPatientProcessSection({
   viewerSurface: 'marketing' | 'doctor' | 'partner';
 }) {
   const [activeStep, setActiveStep] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
 
   const steps = specialty.howItWorksForPatients.map((desc, idx) => {
     const meta = PROCESS_META[idx % PROCESS_META.length]!;
@@ -503,15 +503,55 @@ export function SpecialtyPatientProcessSection({
     };
   });
 
+  useEffect(() => {
+    let rafId = 0;
+
+    const updateFromScroll = () => {
+      rafId = 0;
+      const trackEl = trackRef.current;
+      if (!trackEl) return;
+      const rect = trackEl.getBoundingClientRect();
+      const scrollable = trackEl.offsetHeight - window.innerHeight;
+      if (scrollable <= 0) return;
+      const scrolled = Math.min(Math.max(-rect.top, 0), scrollable);
+      const ratio = scrolled / scrollable;
+      const nextIdx = Math.min(steps.length - 1, Math.floor(ratio * steps.length));
+      setActiveStep((prev) => (prev === nextIdx ? prev : nextIdx));
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateFromScroll);
+    };
+
+    updateFromScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [steps.length]);
+
+  const scrollToStep = (idx: number) => {
+    setActiveStep(idx);
+    const trackEl = trackRef.current;
+    if (!trackEl) return;
+    const scrollable = trackEl.offsetHeight - window.innerHeight;
+    if (scrollable <= 0) return;
+    const trackTop = window.scrollY + trackEl.getBoundingClientRect().top;
+    const targetOffset = trackTop + ((idx + 0.15) / steps.length) * scrollable;
+    window.scrollTo({ top: targetOffset, behavior: 'smooth' });
+  };
+
   const current = steps[activeStep] || steps[0]!;
-  const CurrentIcon = current.icon;
 
   return (
     <section
       aria-labelledby="specialty-process-title"
-      className="w-full py-20 lg:py-24 px-4 sm:px-8"
+      className="w-full py-16 lg:py-20 px-4 sm:px-8"
     >
-      <div className="mx-auto w-full max-w-7xl flex flex-col gap-10 lg:gap-12">
+      <div className="mx-auto w-full max-w-7xl flex flex-col gap-6 lg:gap-8">
         <div className="flex flex-col gap-3 text-center lg:text-left">
           <p className="text-xs font-semibold uppercase tracking-[1.4px] text-[#7ed99a]">
             {viewerSurface === 'marketing'
@@ -526,207 +566,188 @@ export function SpecialtyPatientProcessSection({
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_minmax(0,460px)] items-center justify-between gap-10 lg:gap-16 xl:gap-28">
-          {/* Left Interactive Visual Stage */}
-          <div className="w-full max-w-[579px] mx-auto lg:mx-0">
-            <div className="relative overflow-hidden p-5 sm:p-8 min-h-[400px] sm:min-h-[400px] flex flex-col justify-between items-center gap-6">
-              {/* Tilted Background Card */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-10 right-8 top-12 bottom-24 -rotate-[6deg] rounded-[32px] bg-gradient-to-r from-[#0f3120]/80 to-[#143d28]/55 border border-white/5"
-              />
+        {/* On-scroll sticky progression track */}
+        <div
+          ref={trackRef}
+          className="relative"
+          style={{ minHeight: `${steps.length * 60}vh` }}
+        >
+          <div className="sticky top-20 sm:top-24 py-4 lg:py-8">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_minmax(0,460px)] items-center justify-between gap-8 lg:gap-16 xl:gap-28">
+              {/* Left Interactive Visual Stage */}
+              <div className="w-full max-w-[579px] mx-auto lg:mx-0">
+                <div className="relative overflow-hidden p-5 sm:p-8 min-h-[360px] sm:min-h-[400px] flex flex-col justify-between items-center gap-6">
+                  {/* Tilted Background Card */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-10 right-8 top-12 bottom-24 -rotate-[6deg] rounded-[32px] bg-gradient-to-r from-[#0f3120]/80 to-[#143d28]/55 border border-white/5"
+                  />
 
-              {/* Foreground Dynamic Clinical Preview Card */}
-              <div className="relative z-10 w-full mt-2 sm:mt-4 rounded-[24px] border border-white/15 bg-white text-[#080331] shadow-[0_30px_60px_-12px_rgba(0,0,0,0.45)] p-5 sm:p-7 space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-neutral-100">
-                  <span className="text-sm sm:text-base font-semibold text-[#080331]">
-                    {current.pill === 'Triage' && 'Safety Screening'}
-                    {current.pill === 'Book' && `${specialty.shortTitle} Schedule`}
-                    {current.pill === 'Consult' && 'Encrypted Care Room'}
-                    {current.pill === 'Continuity' && 'Signed Care Record'}
-                  </span>
-                  {/* <span className="font-mono text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#e1f4df] text-[#0a3922]">
-                    Step 0{activeStep + 1}
-                  </span> */}
-                </div>
+                  {/* Foreground Dynamic Clinical Preview Card */}
+                  <div
+                    key={`card-${activeStep}`}
+                    className="relative z-10 w-full mt-2 sm:mt-4 rounded-[24px] border border-white/15 bg-white text-[#080331] shadow-[0_30px_60px_-12px_rgba(0,0,0,0.45)] p-5 sm:p-7 space-y-4 transition-all duration-500 ease-out"
+                  >
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-neutral-100">
+                      <span className="text-sm sm:text-base font-semibold text-[#080331]">
+                        {current.pill === 'Triage' && 'Safety Screening'}
+                        {current.pill === 'Book' && `${specialty.shortTitle} Schedule`}
+                        {current.pill === 'Consult' && 'Encrypted Care Room'}
+                        {current.pill === 'Continuity' && 'Signed Care Record'}
+                      </span>
+                    </div>
 
-                {activeStep === 0 && (
-                  <div className="space-y-2.5 text-xs">
-                    <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-2.5 flex items-center justify-between">
-                      <span className="text-[#5a5c63]">Acute chest pain / stroke signs</span>
-                      <strong className="text-[#0f3e17]">Cleared</strong>
-                    </div>
-                    <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-2.5 flex items-center justify-between">
-                      <span className="text-[#5a5c63]">Breathing distress / bleeding</span>
-                      <strong className="text-[#0f3e17]">Cleared</strong>
-                    </div>
-                    <div className="rounded-xl bg-[#ffede8] border border-[#ff643b]/30 px-3.5 py-2.5 flex items-center gap-2 text-[#080331]">
-                      <AlertTriangle className="w-4 h-4 text-[#ff643b] shrink-0" />
-                      <span>Allergy note pinned before clinician handoff</span>
-                    </div>
+                    {activeStep === 0 && (
+                      <div className="space-y-2.5 text-xs">
+                        <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-2.5 flex items-center justify-between">
+                          <span className="text-[#5a5c63]">Acute chest pain / stroke signs</span>
+                          <strong className="text-[#0f3e17]">Cleared</strong>
+                        </div>
+                        <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-2.5 flex items-center justify-between">
+                          <span className="text-[#5a5c63]">Breathing distress / bleeding</span>
+                          <strong className="text-[#0f3e17]">Cleared</strong>
+                        </div>
+                        <div className="rounded-xl bg-[#ffede8] border border-[#ff643b]/30 px-3.5 py-2.5 flex items-center gap-2 text-[#080331]">
+                          <AlertTriangle className="w-4 h-4 text-[#ff643b] shrink-0" />
+                          <span>Allergy note pinned before clinician handoff</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeStep === 1 && (
+                      <div className="space-y-3 text-xs">
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679]">
+                            SELECTED SPECIALTY
+                          </span>
+                          <p className="rounded-xl bg-[#f6f6f8] px-3.5 py-2.5 text-sm font-medium text-[#080331]">
+                            {specialty.shortTitle}
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
+                          <span className="py-2 rounded-xl bg-[#f8f3eb] text-[#080331] text-center">
+                            Tue 10:00
+                          </span>
+                          <span className="py-2 rounded-xl bg-[#0a3922] text-white text-center">
+                            Wed 14:30
+                          </span>
+                          <span className="py-2 rounded-xl bg-[#f8f3eb] text-[#080331] text-center">
+                            Thu 11:00
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#5a5c63]">
+                          Automated 45-min &amp; 5-min reminders included.
+                        </p>
+                      </div>
+                    )}
+
+                    {activeStep === 2 && (
+                      <div className="space-y-3 text-xs">
+                        <div className="flex items-center gap-1.5 bg-[#f6f6f8] p-1 rounded-full">
+                          <span className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-full bg-[#0a3922] text-white font-semibold">
+                            <Video className="w-3.5 h-3.5" /> Video
+                          </span>
+                          <span className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-full text-[#5a5c63] font-semibold">
+                            <PhoneCall className="w-3.5 h-3.5" /> Audio
+                          </span>
+                          <span className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-full text-[#5a5c63] font-semibold">
+                            <MessageSquare className="w-3.5 h-3.5" /> 3G Chat
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-3 flex items-center gap-2.5">
+                          <Camera className="w-4 h-4 text-[#4865ff] shrink-0" />
+                          <div>
+                            <strong className="block text-[#080331]">In-session media &amp; lab upload</strong>
+                            <span className="text-[10px] text-[#747679]">
+                              Switch modes seamlessly without losing notes.
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeStep >= 3 && (
+                      <div className="space-y-2.5 text-xs">
+                        <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-2.5 flex items-center justify-between">
+                          <span className="inline-flex items-center gap-2 text-[#080331] font-semibold">
+                            <Pill className="w-4 h-4 text-[#0f3e17]" /> Signed PDF E-Prescription
+                          </span>
+                          <span className="font-mono text-[10px] font-bold text-[#0f3e17]">
+                            PAT-48291
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-2.5 flex items-center justify-between">
+                          <span className="inline-flex items-center gap-2 text-[#080331] font-semibold">
+                            <FileText className="w-4 h-4 text-[#4865ff]" /> SOAP Summary &amp; Referral
+                          </span>
+                          <span className="text-[10px] font-semibold text-[#0f3e17]">Saved</span>
+                        </div>
+                        <div className="rounded-xl bg-[#e1f4df]/70 px-3.5 py-2 flex items-center gap-2 text-[11px] text-[#0f3e17]">
+                          <ShieldCheck className="w-4 h-4 shrink-0" />
+                          <span>Therapy notes remain shielded under NDPR.</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
 
-                {activeStep === 1 && (
-                  <div className="space-y-3 text-xs">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679]">
-                        SELECTED SPECIALTY
-                      </span>
-                      <p className="rounded-xl bg-[#f6f6f8] px-3.5 py-2.5 text-sm font-medium text-[#080331]">
-                        {specialty.shortTitle}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
-                      <span className="py-2 rounded-xl bg-[#f8f3eb] text-[#080331] text-center">
-                        Tue 10:00
-                      </span>
-                      <span className="py-2 rounded-xl bg-[#0a3922] text-white text-center">
-                        Wed 14:30
-                      </span>
-                      <span className="py-2 rounded-xl bg-[#f8f3eb] text-[#080331] text-center">
-                        Thu 11:00
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[#5a5c63]">
-                      Automated 45-min &amp; 5-min reminders included.
+                  {/* Floating Pill Tab Dock */}
+                  <div className="relative z-10 flex flex-wrap sm:flex-nowrap items-center justify-center gap-1.5 sm:gap-2 rounded-[28px] sm:rounded-full bg-[#0d2418]/10 backdrop-blur-md border border-white/5 p-2 shadow-[0_14px_28px_-6px_rgba(0,0,0,0.45)] max-w-max">
+                    {steps.map((step, idx) => {
+                      const Icon = step.icon;
+                      const isActive = idx === activeStep;
+                      return (
+                        <button
+                          key={step.pill + idx}
+                          type="button"
+                          onClick={() => scrollToStep(idx)}
+                          className={`inline-flex items-center gap-1.5 rounded-full py-2 pl-3 pr-3.5 text-xs font-medium transition-all cursor-pointer select-none ${
+                            isActive
+                              ? 'bg-[#e1f4df] text-[#000a05] shadow-md scale-[1.03]'
+                              : 'bg-white/10 text-white/80 hover:bg-white/15'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{step.pill}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Step Narrative Column (No pagination arrows — advances on scroll) */}
+              <div
+                key={`narrative-${activeStep}`}
+                className="flex flex-col items-start gap-6 transition-all duration-500 ease-out"
+              >
+                <div className="flex w-full flex-col items-start gap-5">
+                  <div className="flex w-full flex-col gap-3">
+                    <p className="text-xs font-semibold tracking-[1.4px] text-[#7ed99a] uppercase">
+                      STEP 0{activeStep + 1}
+                    </p>
+                    <h3 className="font-serif text-2xl sm:text-3xl text-white font-normal leading-[1.15]">
+                      {current.title}
+                    </h3>
+                    <p className="text-sm sm:text-base text-[#b8c7bf] leading-relaxed">
+                      {current.description}
                     </p>
                   </div>
-                )}
+                </div>
 
-                {activeStep === 2 && (
-                  <div className="space-y-3 text-xs">
-                    <div className="flex items-center gap-1.5 bg-[#f6f6f8] p-1 rounded-full">
-                      <span className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-full bg-[#0a3922] text-white font-semibold">
-                        <Video className="w-3.5 h-3.5" /> Video
-                      </span>
-                      <span className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-full text-[#5a5c63] font-semibold">
-                        <PhoneCall className="w-3.5 h-3.5" /> Audio
-                      </span>
-                      <span className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-full text-[#5a5c63] font-semibold">
-                        <MessageSquare className="w-3.5 h-3.5" /> 3G Chat
-                      </span>
-                    </div>
-                    <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-3 flex items-center gap-2.5">
-                      <Camera className="w-4 h-4 text-[#4865ff] shrink-0" />
-                      <div>
-                        <strong className="block text-[#080331]">In-session media &amp; lab upload</strong>
-                        <span className="text-[10px] text-[#747679]">
-                          Switch modes seamlessly without losing notes.
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {activeStep >= 3 && (
-                  <div className="space-y-2.5 text-xs">
-                    <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-2.5 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-2 text-[#080331] font-semibold">
-                        <Pill className="w-4 h-4 text-[#0f3e17]" /> Signed PDF E-Prescription
-                      </span>
-                      <span className="font-mono text-[10px] font-bold text-[#0f3e17]">
-                        PAT-48291
-                      </span>
-                    </div>
-                    <div className="rounded-xl bg-[#f8f3eb] px-3.5 py-2.5 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-2 text-[#080331] font-semibold">
-                        <FileText className="w-4 h-4 text-[#4865ff]" /> SOAP Summary &amp; Referral
-                      </span>
-                      <span className="text-[10px] font-semibold text-[#0f3e17]">Saved</span>
-                    </div>
-                    <div className="rounded-xl bg-[#e1f4df]/70 px-3.5 py-2 flex items-center gap-2 text-[11px] text-[#0f3e17]">
-                      <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>Therapy notes remain shielded under NDPR.</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* <span className="w-full inline-flex items-center justify-center rounded-full bg-[#0a3922] text-white py-2.5 text-xs font-semibold">
-                  {activeStep < steps.length - 1 ? `Next: ${steps[activeStep + 1]!.pill}` : 'Complete Care Loop'}
-                </span> */}
-              </div>
-
-              {/* Floating Pill Tab Dock */}
-              <div className="relative z-10 flex flex-wrap sm:flex-nowrap items-center justify-center gap-1.5 sm:gap-2 rounded-[28px] sm:rounded-full bg-[#0d2418]/10 backdrop-blur-md border border-white/5 p-2 shadow-[0_14px_28px_-6px_rgba(0,0,0,0.45)] max-w-max">
-                {steps.map((step, idx) => {
-                  const Icon = step.icon;
-                  const isActive = idx === activeStep;
-                  return (
-                    <button
-                      key={step.pill + idx}
-                      type="button"
-                      onClick={() => setActiveStep(idx)}
-                      className={`inline-flex items-center gap-1.5 rounded-full py-2 pl-3 pr-3.5 text-xs font-medium transition-all cursor-pointer select-none ${
-                        isActive
-                          ? 'bg-[#e1f4df] text-[#000a05] shadow-md scale-[1.03]'
-                          : 'bg-white/10 text-white/80 hover:bg-white/15'
-                      }`}
+                <ul className="flex flex-col gap-3 w-full">
+                  {current.checks.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-center gap-3 text-sm sm:text-[15px] text-[#dce7e1]"
                     >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
-                      <span>{step.pill}</span>
-                    </button>
-                  );
-                })}
+                      <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#7ed99a]">
+                        <Check className="w-3 h-3" />
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-          </div>
-
-          {/* Right Step Narrative Column */}
-          <div className="flex flex-col items-start gap-6">
-            <div className="flex w-full flex-col items-start gap-5">
-              {/* <span className="flex size-[52px] items-center justify-center rounded-2xl bg-white/10 border border-white/10 text-[#b1dbb8]">
-                <CurrentIcon className="w-6 h-6" />
-              </span> */}
-              <div className="flex w-full flex-col gap-3">
-                <p className="text-xs font-semibold tracking-[1.4px] text-[#7ed99a] uppercase">
-                  STEP 0{activeStep + 1}
-                </p>
-                <h3 className="font-serif text-2xl sm:text-3xl text-white font-normal leading-[1.15]">
-                  {current.title}
-                </h3>
-                <p className="text-sm sm:text-base text-[#b8c7bf] leading-relaxed">
-                  {current.description}
-                </p>
-              </div>
-            </div>
-
-            <ul className="flex flex-col gap-3 w-full">
-              {current.checks.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-center gap-3 text-sm sm:text-[15px] text-[#dce7e1]"
-                >
-                  <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#7ed99a]">
-                    <Check className="w-3 h-3" />
-                  </span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex items-center gap-2 pt-2">
-              <button
-                type="button"
-                aria-label="Previous step"
-                disabled={activeStep === 0}
-                onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
-                className="w-9 h-9 rounded-full border border-white/15 bg-white/10 text-white flex items-center justify-center hover:bg-white/15 disabled:opacity-35 transition cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next step"
-                disabled={activeStep === steps.length - 1}
-                onClick={() => setActiveStep((s) => Math.min(steps.length - 1, s + 1))}
-                className="w-9 h-9 rounded-full border border-white/15 bg-white/10 text-white flex items-center justify-center hover:bg-white/15 disabled:opacity-35 transition cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-              <span className="text-xs text-[#8fa89b] ml-1 font-mono">
-                0{activeStep + 1} / 0{steps.length}
-              </span>
             </div>
           </div>
         </div>

@@ -39,7 +39,6 @@ const PUBLIC_PARTNER_ROUTES = new Set([
   '/specialties',
   '/requirements',
   '/earnings',
-  '/faq',
   '/compliance',
   '/about',
   '/careers',

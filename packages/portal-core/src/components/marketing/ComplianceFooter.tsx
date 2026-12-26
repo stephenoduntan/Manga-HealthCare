@@ -567,11 +567,6 @@ export function ComplianceFooter({
                   </Link>
                 </li>
                 <li>
-                  <Link href={resolveLink('marketing', '/faq')} className="hover:text-[#ff643b] transition-colors">
-                    FAQs
-                  </Link>
-                </li>
-                <li>
                   <Link href={resolveLink('marketing', '/careers')} className="hover:text-[#ff643b] transition-colors">
                     Careers
                   </Link>

@@ -38,7 +38,6 @@ const PUBLIC_DOCTOR_ROUTES = new Set([
   '/requirements',
   '/specialties',
   '/earnings',
-  '/faq',
   '/pricing',
   '/getting-started',
   '/about',
