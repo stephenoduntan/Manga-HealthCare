@@ -450,7 +450,7 @@ export function OhMdPatientBentoGrid() {
           DESIGNED AROUND REAL NIGERIAN CARE
         </span> */}
         <h2 className="font-serif text-3xl sm:text-4xl lg:text-[46px] text-[#080331] font-normal tracking-[-0.03em] leading-[1.08]">
-          Built for 3G networks, ongoing conditions, and local pharmacy handoff.
+          Built for 3G networks, ongoing conditions, <span className="text-[#747679]">and local pharmacy handoff.</span>
         </h2>
         {/* <p className="text-sm sm:text-[15px] text-[#646568] max-w-2xl leading-relaxed">
           Every workflow inside the Patient Portal—from queue triage and low-bandwidth rooms to your allergy vault and signed e-prescriptions—lives inside one calm browser experience.

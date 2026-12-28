@@ -108,7 +108,7 @@ export default function PatientProductsPage() {
               MANGA PATIENT PRODUCTS
             </span> */}
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-[58px] text-[#080331] font-normal leading-[1.05] tracking-[-0.03em]">
-              Built-in clinical tools for calm, safe care from any browser.
+              Built-in clinical tools for <br/> <span className="text-[#747679]">calm, safe care from any browser.</span>
             </h1>
             <p className="text-base sm:text-lg text-[#5a5c63] max-w-2xl mx-auto leading-relaxed">
               Everything you need from pre-payment emergency screening and low-data consultation rooms to your portable allergy vault and pharmacy-verifiable prescriptions works seamlessly inside one workspace.
@@ -130,7 +130,7 @@ export default function PatientProductsPage() {
             </span> */}
             <h2
               id="patient-products-heading"
-              className="font-serif text-3xl sm:text-4xl lg:text-[44px] text-[#080331] font-normal leading-[1.08] tracking-[-0.03em]"
+              className="font-serif text-3xl m-0 sm:text-4xl lg:text-[44px] text-[#080331] font-normal leading-[1.08] tracking-[-0.03em]"
             >
               Explore every tool built into your patient portal
             </h2>

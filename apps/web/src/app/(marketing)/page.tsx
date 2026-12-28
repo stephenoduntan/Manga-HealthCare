@@ -37,7 +37,7 @@ import {
 export const metadata = buildMarketingMetadata({
   surface: 'marketing',
   path: '/',
-  title: 'Manga Healthcare — Talk to Verified Nigerian Doctors & Therapists Online',
+  title: 'Manga Healthcare - Talk to Verified Nigerian Doctors & Therapists Online',
   description:
     'Browser-ready Nigerian telemedicine with zero app download. Mandatory 8-symptom emergency triage gate, instant lobby or scheduled therapy slots, Video/Audio/Chat, Paystack & USSD checkout, and PDF e-prescriptions.',
 });

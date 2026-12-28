@@ -65,7 +65,7 @@ export default function PatientHowItWorksPage() {
             How it Works
           </span>
           <h1 className="max-w-4xl font-serif text-4xl sm:text-5xl lg:text-[58px] text-[#080331] font-normal leading-[1.04] tracking-[-0.03em]">
-            From symptom check to prescription in a few calm steps.
+            From <span className="text-[#747679]">symptom check to prescription</span> in a few calm steps.
           </h1>
           <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed max-w-2xl">
             Built for everyday care without clinic waiting rooms supporting both instant consultations and mandatory scheduled slots for therapy.
@@ -103,7 +103,7 @@ export default function PatientHowItWorksPage() {
                   <div className="space-y-2.5 pt-1">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-[#080331]">Tunde Adebayo</span>
-                      <span className="font-mono text-[#0f3e17] bg-[#e1f4df] px-2 py-0.5 rounded-full font-semibold">
+                      <span className="font-mono text-[#0f3e17] font-semibold">
                         PAT-48291
                       </span>
                     </div>
@@ -326,10 +326,10 @@ export default function PatientHowItWorksPage() {
                     </span>
                   </div>
                   <h2 className="font-serif text-2xl sm:text-[28px] text-[#080331] font-normal leading-[1.15] tracking-[-0.02em]">
-                    60-second OTP sign-up &amp; one-time medical bio-data.
+                    60 second OTP sign-up &amp; one-time medical bio-data.
                   </h2>
                   <p className="text-sm sm:text-[15px] text-[#5e5e5e] leading-[1.5]">
-                    Verify your phone, email, or Patient ID with a 6-digit OTP—no password fatigue. Save your blood group, genotype, chronic conditions, and categorized allergies once so every clinician starts informed.
+                    Verify your phone, email, or Patient ID with a 6-digit OTP, no password fatigue. Save your blood group, genotype, chronic conditions, and categorized allergies once so every clinician starts informed.
                   </p>
                 </div>
 
@@ -485,7 +485,7 @@ export default function PatientHowItWorksPage() {
                     </li>
                     <li className="flex items-center gap-2.5 text-[14px] text-[#232323]">
                       <CheckCircle2 className="w-4 h-4 text-[#0f3e17] shrink-0" />
-                      <span>Seamless HD Video, Audio &amp; 3G Chat</span>
+                      <span>Seamless HD Video, Audio &amp; Chat</span>
                     </li>
                     <li className="flex items-center gap-2.5 text-[14px] text-[#232323]">
                       <CheckCircle2 className="w-4 h-4 text-[#0f3e17] shrink-0" />
@@ -527,7 +527,7 @@ export default function PatientHowItWorksPage() {
                       <PhoneCall className="w-3.5 h-3.5" /> Audio
                     </span>
                     <span className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-full text-white/75 font-semibold">
-                      <MessageSquare className="w-3.5 h-3.5" /> 3G Chat
+                      <MessageSquare className="w-3.5 h-3.5" /> Chat
                     </span>
                   </div>
                   <div className="bg-white/10 border border-white/15 rounded-2xl p-4 space-y-1.5">

@@ -379,10 +379,10 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           <nav
             ref={navZoneRef}
             aria-label="Primary Navigation"
-            className={`hidden lg:flex items-center justify-center gap-1 xl:gap-2 backdrop-blur-md border rounded-2xl py-2 px-2 transition-colors duration-200 ${
+            className={`hidden lg:flex items-center justify-center gap-1 xl:gap-2 backdrop-blur-sm border rounded-2xl py-2 px-2 transition-colors duration-200 ${
               zoneDark.nav
                 ? 'bg-white/10 border-white/20 shadow-[0_10px_30px_rgba(0,0,0,0.22)]'
-                : 'bg-white/35 border-[#e6e3dc] shadow-[0_10px_30px_rgba(75,68,57,0.08)]'
+                : 'bg-white/25 border-[#e6e3dc] shadow-[0_10px_30px_rgba(75,68,57,0.08)]'
             }`}
           >
             {isCorePortal ? (
@@ -777,10 +777,10 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           {/* Zone 3: Buttons (Login, Get started) */}
           <div
             ref={actionsZoneRef}
-            className={`flex items-center gap-2.5 shrink-0 backdrop-blur-md border rounded-2xl py-2 px-2 transition-colors duration-200 ${
+            className={`flex items-center gap-2.5 shrink-0 backdrop-blur-sm border rounded-2xl py-2 px-2 transition-colors duration-200 ${
               zoneDark.actions
                 ? 'bg-white/10 border-white/20'
-                : 'bg-white/35 border-[#e6e3dc]'
+                : 'bg-white/25 border-[#e6e3dc]'
             }`}
           >
             <Link

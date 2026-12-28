@@ -237,8 +237,8 @@ export function SupercutPricingView() {
               Pay-Per-Consultation • Nigerian Naira
             </span> */}
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-[56px] font-normal leading-[1.05] tracking-[-0.03em] text-[#080331]">
-              Clear, upfront consultation fees{' '}
-              <span className="text-[#747679]">that puts your safety before payment</span>
+              Clear, upfront consultation fees that{' '}
+              <span className="text-[#747679]">puts your safety before payment</span>
             </h1>
             {/* <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed max-w-2xl">
               No monthly subscriptions or hidden platform fees. Pay only for the consultation you need, with an optional 14-day follow-up add-on whenever you want continuity of care.

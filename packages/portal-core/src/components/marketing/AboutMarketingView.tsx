@@ -78,7 +78,7 @@ const ABOUT_COLLAGE_TILES: CollageTile[] = [
   {
     src: '/images/about/collage-10.jpg',
     alt: 'African male laboratory scientist running diagnostics on microscope',
-    span: 'col-span-2 row-span-1 sm:col-span-2 sm:row-span-1 lg:col-span-2 lg:row-span-1',
+    span: 'col-span-2 col-start-3 row-span-1 sm:col-span-2 sm:row-span-1 lg:col-span-2 lg:row-span-1',
     objectPos: 'object-top',
   },
   {
@@ -236,10 +236,10 @@ export function AboutMarketingView({
   return (
     <div className="w-full">
       {/* 1. Hero (Text + Description + Full-Width 16-Image Bento Collage) */}
-      <section className="w-full bg-[#f7f5f2] pt-32 sm:pt-48 pb-12 sm:pb-24">
+      <section className="w-full bg-[#f5f7f2] pt-32 sm:pt-48 pb-8 sm:pb-2.5">
         <div className="max-w-5xl mx-auto px-4 md:px-8 flex flex-col items-center text-center space-y-6 sm:space-y-12">
           <h1 className="font-serif text-4xl sm:text-5xl lg:text-[58px] text-[#080331] font-normal leading-[1.04] tracking-[-0.03em]">
-            Building safe, dignified healthcare access for every home in Nigeria.
+            Building safe, dignified healthcare <span className="text-[#747679]">access for every home in Nigeria</span>
           </h1>
           <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed max-w-2xl">
             Manga Healthcare was created to bridge the gap between Nigerians and trusted medical professionals, combining instant or scheduled remote consultations, structured medical records, and seamless local prescription fulfillment.
@@ -247,8 +247,9 @@ export function AboutMarketingView({
         </div>
 
         {/* Full-Width Bento Image Collage (16 verified light & dark skin African & Afro-Caribbean photos) */}
-        <div className="w-full px-2 sm:px-4 lg:px-6 mt-12 sm:mt-16">
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 auto-rows-[150px] sm:auto-rows-[180px] lg:auto-rows-[190px] gap-0.5 sm:gap-1.5">
+        <div className="w-full px-2 sm:px-4 lg:px-2.5 mt-12 sm:mt-16">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 auto-rows-[150px] sm:auto-rows-[180px] lg:auto-rows-[190px] gap-0.5 sm:gap-1.5"
+          >
             {ABOUT_COLLAGE_TILES.map((tile) => (
               <div
                 key={tile.src}
@@ -343,11 +344,11 @@ export function AboutMarketingView({
               return (
                 <article
                   key={val.badge}
-                  className={`sticky ${topOffsets[idx] ?? 'top-[120px]'} w-full rounded-2xl border border-[#e0ddd9] p-7 sm:p-10 flex flex-col items-start gap-7 sm:gap-9 shadow-[0_12px_30px_rgba(75,68,57,0.05)]`}
-                  style={{
-                    background:
-                      'linear-gradient(180deg, rgb(240, 237, 233) 0%, rgb(245, 243, 240) 100%)',
-                  }}
+                  className={`sticky ${topOffsets[idx] ?? 'top-[120px]'} bg-[#f7f7f7] w-full rounded-2xl border border-[#e0ddd9] p-7 sm:p-10 flex flex-col items-start gap-7 sm:gap-9 shadow-[0_12px_30px_rgba(75,68,57,0.05)]`}
+                  // style={{
+                  //   background:
+                  //     'linear-gradient(180deg, rgb(240, 237, 233) 0%, rgb(245, 243, 240) 100%)',
+                  // }}
                 >
                   {/* <span className="rounded-full bg-[#3a554a] text-white text-xs font-medium px-3.5 py-1.5">
                     {val.badge}

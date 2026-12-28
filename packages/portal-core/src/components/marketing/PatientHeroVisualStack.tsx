@@ -87,9 +87,9 @@ function ConsultationThreadCard({ className = '' }: { className?: string }) {
             <div className="flex items-center gap-1.5 font-medium text-[#4865ff]">
               <ImageIcon className="w-3 h-3 shrink-0" />
               <span className="font-mono text-[10px]">skin-rash-photo.jpg</span>
-              <span className="text-[9px] bg-white px-1.5 py-0.5 rounded-full text-[#0f3e17]">
+              {/* <span className="text-[9px] bg-white px-1.5 py-0.5 rounded-full text-[#0f3e17]">
                 Uploaded
-              </span>
+              </span> */}
             </div>
             <p className="text-[#222326]/90 leading-snug">
               Attached here, Doctor. Mild itching since Tuesday.

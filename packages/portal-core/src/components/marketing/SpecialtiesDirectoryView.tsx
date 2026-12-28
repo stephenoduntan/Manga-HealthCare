@@ -128,7 +128,7 @@ function SpecialtyDirectoryCard({ item }: { item: SpecialtyCatalogItem }) {
   return (
     <Link
       href={`/specialties/${item.slug}`}
-      className="group bg-white rounded-xl p-4 sm:p-5 border border-[#efeeeb] hover:border-[#0a3922]/30 shadow-[0_6px_20px_rgba(75,68,57,0.05)] hover:shadow-[0_14px_32px_rgba(75,68,57,0.10)] hover:-translate-y-0.5 transition-all duration-300 flex items-start gap-4"
+      className="group bg-white rounded-xl p-4 sm:p-5 border border-[#efeeeb] shadow-[0_6px_20px_rgba(75,68,57,0.05)] hover:shadow-[0_14px_32px_rgba(75,68,57,0.10)] hover:-translate-y-0.5 transition-all duration-300 flex items-start gap-4"
     >
       <div
         className={`w-16 h-16 rounded-lg shrink-0 flex items-center justify-center border transition-transform duration-300 group-hover:scale-105 ${iconMeta.tileBg}`}
@@ -187,13 +187,13 @@ export function SpecialtiesDirectoryView({
       </section>
 
       {/* 2. Doxy.me-Style Sectionalized Specialty Listings (No Pricing Outlined) */}
-      <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pb-24 space-y-10 sm:space-y-12">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pb-24 space-y-7">
         {!isPartner ? (
           CLINICIAN_SPECIALTY_SECTIONS.map((section) => (
             <section
               key={section.key}
               aria-labelledby={`specialty-section-${section.key}`}
-              className="space-y-10 sm:space-y-12"
+              className="space-y-10"
             >
               {/* <div className="flex flex-col md:flex-row md:justify-between md:items-end space-y-3 gap-6">
                 <h2
