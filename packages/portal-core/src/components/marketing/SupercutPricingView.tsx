@@ -230,32 +230,30 @@ export function SupercutPricingView() {
   return (
     <div className="w-full bg-[#f8f3eb]">
       {/* 1. Hero Text (Supercut architectural framed rail + two-tone heading) */}
-      <section className="w-full border-b border-[#e6e3dc] bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-32 sm:pt-40 pb-12 sm:pb-16 lg:border-x lg:border-[#e6e3dc]">
-          <div className="max-w-3xl space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#e1f4df] border border-[#b1dbb8] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17]">
+      <section className="w-full bg-[#f7f5f2]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-32 sm:pt-48">
+          <div className="max-w-4xl mx-auto space-y-8 text-center">
+            {/* <span className="inline-flex items-center gap-2 rounded-full bg-[#e1f4df] border border-[#b1dbb8] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17]">
               Pay-Per-Consultation • Nigerian Naira
-            </span>
+            </span> */}
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-[56px] font-normal leading-[1.05] tracking-[-0.03em] text-[#080331]">
-              Transparent per-visit pricing.{' '}
-              <span className="text-[#747679]">Safety triage comes before payment.</span>
+              Clear, upfront consultation fees{' '}
+              <span className="text-[#747679]">that puts your safety before payment</span>
             </h1>
-            <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed max-w-2xl">
+            {/* <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed max-w-2xl">
               No monthly subscriptions or hidden platform fees. Pay only for the consultation you need, with an optional 14-day follow-up add-on whenever you want continuity of care.
-            </p>
+            </p> */}
           </div>
         </div>
-      </section>
 
-      {/* 2. Separated Pricing Cards (General GP vs. Therapy, with Follow-Up Add-on Switch) */}
-      <section className="w-full border-b border-[#e6e3dc] bg-[#f8f3eb]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-12 sm:py-16 lg:border-x lg:border-[#e6e3dc]">
+        {/* 2. Separated Pricing Cards (General GP vs. Therapy, with Follow-Up Add-on Switch) */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-12 sm:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {/* Card 1: General GP */}
-            <article className="rounded-[24px] bg-white border border-[#e2dfd7] p-6 sm:p-8 shadow-[0_14px_34px_rgba(75,68,57,0.06)] flex flex-col justify-between gap-8">
+            <article className="rounded-2xl bg-white border border-[#e2dfd7] p-6 sm:p-8 shadow-[0_14px_34px_rgba(75,68,57,0.06)] flex flex-col justify-between gap-8">
               <div className="space-y-6">
                 {/* Top row: Plan pill + Follow-Up Add-on Switch */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#efeeeb]">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
                   <span className="inline-flex items-center rounded-full bg-[#e1f4df] text-[#0f3e17] px-3.5 py-1 text-xs font-semibold tracking-wide">
                     GENERAL GP
                   </span>
@@ -322,27 +320,27 @@ export function SupercutPricingView() {
               </div>
 
               {/* Bottom CTA */}
-              <div className="pt-4 border-t border-[#efeeeb] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="text-xs text-[#747679]">
+              <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                {/* <span className="text-xs text-[#747679]">
                   Paystack • Card, Transfer, USSD
-                </span>
+                </span> */}
                 <Link
                   href="/auth?flow=signup&intent=instant"
-                  className="bg-[#0a3922] text-white hover:bg-[#0f3e17] rounded-full px-6 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow-xs"
+                  className="bg-[#ff643b] text-white hover:bg-brightness-110 rounded-2xl px-6 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow-xs"
                 >
-                  <span>Book Consultation</span>
+                  <span>Schedule a Consultation</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </article>
 
             {/* Card 2: Therapy & Behavioural Health */}
-            <article className="rounded-[24px] bg-[#fcfdff] border-2 border-[#0a3922]/85 p-6 sm:p-8 shadow-[0_18px_40px_rgba(10,57,34,0.08)] flex flex-col justify-between gap-8">
+            <article className="rounded-2xl bg-[#fcfdff] border-2 border-[#0a3922]/85 p-6 sm:p-8 shadow-[0_18px_40px_rgba(10,57,34,0.08)] flex flex-col justify-between gap-8">
               <div className="space-y-6">
                 {/* Top row: Plan pill + Follow-Up Add-on Switch */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#e4ebf3]">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a3922] text-white px-3.5 py-1 text-xs font-semibold tracking-wide">
-                    <CalendarClock className="w-3.5 h-3.5" />
+                    {/* <CalendarClock className="w-3.5 h-3.5" /> */}
                     THERAPY
                   </span>
 
@@ -408,13 +406,13 @@ export function SupercutPricingView() {
               </div>
 
               {/* Bottom CTA */}
-              <div className="pt-4 border-t border-[#e4ebf3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="text-xs text-[#747679]">
+              <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                {/* <span className="text-xs text-[#747679]">
                   Scheduled only • Confidential
-                </span>
+                </span> */}
                 <Link
                   href="/auth?flow=signup&intent=schedule"
-                  className="bg-[#080331] text-white hover:bg-[#171154] rounded-full px-6 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow-xs"
+                  className="bg-[#080331] text-white hover:bg-[#171154] rounded-2xl px-6 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow-xs"
                 >
                   <span>Book Therapy Session</span>
                   <ArrowRight className="w-4 h-4" />
@@ -426,9 +424,9 @@ export function SupercutPricingView() {
       </section>
 
       {/* 3. What You Get Comparison Matrix (Supercut "Everything you need..." layout) */}
-      <section className="w-full border-b border-[#e6e3dc] bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-16 sm:py-24 lg:border-x lg:border-[#e6e3dc]">
-          <div className="max-w-xl mb-12 space-y-2">
+      <section className="w-full">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-16 sm:py-20 space-y-12">
+          <div className="max-w-4xl space-y-2">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
               What you get
             </span>
@@ -439,10 +437,10 @@ export function SupercutPricingView() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] table-fixed text-left border-collapse">
-              <thead className="sticky top-16 sm:top-20 z-20 bg-white/95 backdrop-blur-sm border-b border-[#e2dfd7]">
+            <table className="w-full min-w-[600px] table-fixed text-left border-collapse bg-white">
+              <thead className="z-20 bg-white/95 backdrop-blur-sm">
                 <tr>
-                  <th scope="col" className="w-[50%] py-4 pr-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#747679]">
+                  <th scope="col" className="w-[50%] py-4 px-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#747679]">
                     Included with your visit
                   </th>
                   <th scope="col" className="w-[25%] py-4 px-3 text-center">

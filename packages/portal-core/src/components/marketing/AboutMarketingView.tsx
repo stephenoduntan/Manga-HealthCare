@@ -236,8 +236,8 @@ export function AboutMarketingView({
   return (
     <div className="w-full">
       {/* 1. Hero (Text + Description + Full-Width 16-Image Bento Collage) */}
-      <section className="w-full bg-white pt-32 sm:pt-44 pb-12 sm:pb-16 border-b border-[#efeeeb]">
-        <div className="max-w-5xl mx-auto px-4 md:px-8 flex flex-col items-center text-center space-y-6 sm:space-y-8">
+      <section className="w-full bg-[#f7f5f2] pt-32 sm:pt-48 pb-12 sm:pb-24">
+        <div className="max-w-5xl mx-auto px-4 md:px-8 flex flex-col items-center text-center space-y-6 sm:space-y-12">
           <h1 className="font-serif text-4xl sm:text-5xl lg:text-[58px] text-[#080331] font-normal leading-[1.04] tracking-[-0.03em]">
             Building safe, dignified healthcare access for every home in Nigeria.
           </h1>
@@ -248,11 +248,11 @@ export function AboutMarketingView({
 
         {/* Full-Width Bento Image Collage (16 verified light & dark skin African & Afro-Caribbean photos) */}
         <div className="w-full px-2 sm:px-4 lg:px-6 mt-12 sm:mt-16">
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 auto-rows-[150px] sm:auto-rows-[180px] lg:auto-rows-[190px] gap-2.5 sm:gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 auto-rows-[150px] sm:auto-rows-[180px] lg:auto-rows-[190px] gap-0.5 sm:gap-1.5">
             {ABOUT_COLLAGE_TILES.map((tile) => (
               <div
                 key={tile.src}
-                className={`group relative overflow-hidden rounded-2xl bg-[#f1ede4] ${tile.span}`}
+                className={`group relative overflow-hidden rounded-lg bg-[#f1ede4] ${tile.span}`}
               >
                 <img
                   src={tile.src}
@@ -326,15 +326,11 @@ export function AboutMarketingView({
       </section>
 
       {/* 4. Values — OhMD About "Values" Sticky Vertical Card Stack */}
-      <section className="w-full bg-[#f7f5f2] py-20 sm:py-28 px-4 md:px-8 border-y border-[#e6e3dc]">
+      <section className="w-full bg-[#f7f5f2] py-20 sm:py-28 px-4 md:px-8">
         <div className="max-w-[720px] mx-auto flex flex-col items-center gap-10 sm:gap-12">
           <div className="flex flex-col items-center text-center gap-4">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white border border-[#e0ddd9] px-3.5 py-1.5 text-xs font-medium text-[#3a554a] shadow-2xs">
-              <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#3a554a]" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[#8ab39e]" />
-              </span>
-              <span>Values</span>
+            <span className="text-sm font-semibold uppercase text-[#0f3e17] block">
+              Values
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-[44px] text-[#061b12] font-normal leading-[1.08] tracking-[-0.025em]">
               Principles that guide every clinical and engineering decision
@@ -353,11 +349,11 @@ export function AboutMarketingView({
                       'linear-gradient(180deg, rgb(240, 237, 233) 0%, rgb(245, 243, 240) 100%)',
                   }}
                 >
-                  <span className="rounded-full bg-[#3a554a] text-white text-xs font-medium px-3.5 py-1.5">
+                  {/* <span className="rounded-full bg-[#3a554a] text-white text-xs font-medium px-3.5 py-1.5">
                     {val.badge}
-                  </span>
+                  </span> */}
 
-                  <div className="space-y-4 w-full">
+                  <div className="space-y-8 w-full">
                     <h3 className="font-serif text-2xl sm:text-[30px] text-[#061b12] font-normal leading-tight">
                       {val.title}
                     </h3>
@@ -375,14 +371,14 @@ export function AboutMarketingView({
       </section>
 
       {/* 5. What Makes Us Different — Braiding Palace Comparison Table */}
-      <section className="w-full bg-white py-20 lg:py-28 px-4 md:px-8">
+      <section className="w-full py-20 lg:py-28 px-4 md:px-8">
         <div className="max-w-7xl mx-auto flex flex-col items-start gap-10 lg:gap-12">
-          <div className="max-w-[840px] flex flex-col gap-3.5">
+          <div className="max-w-4xl mx-auto flex flex-col gap-3.5 text-center">
             <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0f3e17]">
               What Makes Us Different
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-[44px] text-[#080331] font-normal leading-[1.08] tracking-[-0.025em]">
-              Manga Healthcare vs. generic telehealth apps
+              Manga Healthcare vs generic telehealth apps
             </h2>
             <p className="text-base sm:text-lg text-[#5a5c63] leading-relaxed">
               Here is what actually changes when emergency triage, portable clinical records, and local pharmacy and lab verification work together.
@@ -462,10 +458,10 @@ export function AboutMarketingView({
       </section>
 
       {/* 6. Who Can Use Manga Healthcare — Refold AI "Our Values" Architectural Grid */}
-      <section className="w-full">
+      <section className="w-full bg-[#f7f5f2] pb-20">
         {/* Top framed header band */}
-        <div className="w-full px-4 sm:px-10 lg:px-20 border-t border-b border-[#e4e1d9] bg-[#fbfaf7]">
-          <div className="max-w-7xl mx-auto border-x border-[#e4e1d9] py-14 sm:py-20 px-6 flex flex-col items-center justify-center text-center gap-3">
+        <div className="w-full px-4 sm:px-10 lg:px-20">
+          <div className="max-w-7xl mx-auto border-[#e4e1d9] py-14 sm:py-20 px-6 flex flex-col items-center justify-center text-center gap-3">
             <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0f3e17]">
               Who Can Use Manga Healthcare
             </span>
@@ -476,23 +472,23 @@ export function AboutMarketingView({
         </div>
 
         {/* Middle framed 3-column architectural grid with Refold right-edge gradient bars */}
-        <div className="w-full px-4 sm:px-10 lg:px-20 border-b border-[#e4e1d9] bg-white mb-16 sm:mb-24 ">
-          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 border-x border-[#e4e1d9]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-10 lg:px-0 mb-16 sm:mb-24">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3">
             {AUDIENCE_COLUMNS.map((col) => {
               const Icon = col.icon;
               return (
                 <article
                   key={col.title}
-                  className="flex justify-between items-stretch border-b lg:border-b-0 lg:border-r last:border-b-0 lg:last:border-r-0 border-[#e4e1d9] min-h-[290px] sm:min-h-[320px]"
+                  className="flex justify-between items-stretch border-b lg:border-b-0 lg:border-r last:border-b-0 lg:last:border-r-0 border-[#e4e1d9] min-h-[290px] sm:min-h-[320px] bg-white"
                 >
                   <div className="flex flex-col justify-between gap-10 w-full py-8 pl-7 sm:pl-8 pr-5">
                     <span
-                      className={`w-11 h-11 rounded-xl border border-[#e4e1d9] bg-[#fbfaf7] flex items-center justify-center ${col.iconColor}`}
+                      className={`w-11 h-11 rounded-lg bg-[#fbfaf7] flex items-center justify-center ${col.iconColor}`}
                     >
                       <Icon className="w-5 h-5" />
                     </span>
 
-                    <div className="space-y-3">
+                    <div className="space-y-6">
                       <h3 className="text-xl font-semibold text-[#080331] leading-snug">
                         {col.title}
                       </h3>
@@ -530,7 +526,7 @@ export function AboutMarketingView({
       </section>
 
       {/* 7. CTA to Join Our Team (links to /careers) */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pb-24">
+      <section className="hidden max-w-7xl mx-auto px-4 md:px-8 xl:px-0 py-24">
         <div className="bg-white rounded-xl p-8 sm:p-14 border border-[#e6e3dc] shadow-[0_16px_40px_rgba(75,68,57,0.07)] flex flex-col lg:items-center justify-between gap-16">
           <div className="space-y-3 max-w-3xl text-center">
             <h2 className="font-serif text-3xl sm:text-4xl text-[#080331] font-normal leading-tight">
