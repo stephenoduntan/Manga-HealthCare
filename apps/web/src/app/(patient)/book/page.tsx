@@ -11,6 +11,7 @@ import {
 import { evaluateTriage, RedFlagCode } from '@manga/api-contract';
 import { authorizedApiFetch, getAuthSession } from '@manga/portal-core/lib/api-client';
 import {
+  CLINICIAN_SPECIALTY_GROUPS,
   CLINICIAN_SPECIALTY_OPTIONS,
   ClinicianSpecialtyOption,
   getSpecialtyMeta,
@@ -87,12 +88,16 @@ export default function PatientConsultationsPage() {
   // Specialty & Mode
   const [specialty, setSpecialty] =
     useState<ClinicianSpecialtyOption['value']>('General Practitioner');
+  const [specialtySearch, setSpecialtySearch] = useState('');
+  const [specialtySectionTab, setSpecialtySectionTab] = useState<'mental-behavioral' | 'medical'>('medical');
   const [consultationMode, setConsultationMode] = useState<'INSTANT' | 'SCHEDULED'>('INSTANT');
   const [selectedDoctorId, setSelectedDoctorId] = useState<string | undefined>(undefined);
   const [selectedSlotId, setSelectedSlotId] = useState<string | undefined>(undefined);
   const [isFollowUp, setIsFollowUp] = useState(false);
+  const [includeFollowUpAddon, setIncludeFollowUpAddon] = useState(false);
 
-  // Checkout / Paystack Modal State
+  // Checkout / Gateway Modal State
+  const [paymentProvider, setPaymentProvider] = useState<'PAYSTACK' | 'FLUTTERWAVE'>('PAYSTACK');
   const [paymentMethod, setPaymentMethod] = useState<'CARD' | 'TRANSFER' | 'USSD'>('CARD');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
@@ -188,15 +193,24 @@ export default function PatientConsultationsPage() {
       setIsFollowUp(true);
       setConsultationMode('SCHEDULED');
     }
+    if (params.get('followup_addon') === '1') {
+      setIncludeFollowUpAddon(true);
+    }
+    const intentParam = params.get('intent');
+    if (intentParam === 'schedule') {
+      setConsultationMode('SCHEDULED');
+    } else if (intentParam === 'instant') {
+      setConsultationMode('INSTANT');
+    }
     const specParam = params.get('specialty');
     if (specParam) {
-      const matchedSpec = CLINICIAN_SPECIALTY_OPTIONS.find(
-        (opt) =>
-          opt.value.toLowerCase() === specParam.trim().toLowerCase() ||
-          matchesClinicianSpecialty(specParam, opt.value),
-      );
-      if (matchedSpec) {
-        setSpecialty(matchedSpec.value);
+      const matchedMeta = getSpecialtyMeta(specParam);
+      if (matchedMeta) {
+        setSpecialty(matchedMeta.value);
+        setSpecialtySectionTab(matchedMeta.section);
+        if (!matchedMeta.supportsInstantQueue) {
+          setConsultationMode('SCHEDULED');
+        }
       }
     }
     const docParam = params.get('doctorId');
@@ -269,11 +283,26 @@ export default function PatientConsultationsPage() {
   const mentalFollowupFee = pricingConfig?.mental_health_followup_fee ?? 7500;
   const activeDiscountPercent = Number(patientProfileData?.active_discount_percent || 0);
 
+  const hasCompleted14DayVisit = useMemo(() => {
+    const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+    return Array.isArray(bookings)
+      ? bookings.some(
+          (b: any) =>
+            (b.effective_status || b.status) === 'COMPLETED' &&
+            new Date(b.created_at).getTime() >= cutoff,
+        )
+      : false;
+  }, [bookings]);
+
   const getBaseFee = () => {
-    if (isFollowUp) {
-      return selectedSpecialtyMeta.isMentalHealth ? mentalFollowupFee : generalFollowupFee;
+    const standardFee = selectedSpecialtyMeta.isMentalHealth ? mentalFee : generalFee;
+    const followupFee = selectedSpecialtyMeta.isMentalHealth
+      ? mentalFollowupFee
+      : generalFollowupFee;
+    if (isFollowUp && hasCompleted14DayVisit) {
+      return followupFee;
     }
-    return selectedSpecialtyMeta.isMentalHealth ? mentalFee : generalFee;
+    return standardFee + (includeFollowUpAddon ? followupFee : 0);
   };
 
   const getFee = () => {
@@ -300,7 +329,8 @@ export default function PatientConsultationsPage() {
     setBookingError(null);
     setIsEvaluatingTriage(true);
     try {
-      const activePatientId = getAuthSession()?.user?.public_id || patientId || 'PATIENT';
+      const session = getAuthSession();
+      const activePatientId = session?.user?.id || session?.user?.public_id || patientId || 'PATIENT';
       const payload = {
         patient_id: activePatientId,
         selected_red_flags: selectedCodes as RedFlagCode[],
@@ -342,10 +372,11 @@ export default function PatientConsultationsPage() {
   const handleSelectSpecialty = (nextValue: ClinicianSpecialtyOption['value']) => {
     const meta = getSpecialtyMeta(nextValue);
     setSpecialty(nextValue);
+    setSpecialtySectionTab(meta.section);
     setSelectedDoctorId(undefined);
     setSelectedSlotId(undefined);
     setCreatedBookingForCheckout(null);
-    if (meta.isMentalHealth) {
+    if (!meta.supportsInstantQueue) {
       setConsultationMode('SCHEDULED');
     }
   };
@@ -390,7 +421,7 @@ export default function PatientConsultationsPage() {
 
     const bookingType = selectedSpecialtyMeta.isMentalHealth
       ? 'THERAPY_MANDATORY_SLOT'
-      : consultationMode === 'INSTANT'
+      : selectedSpecialtyMeta.supportsInstantQueue && consultationMode === 'INSTANT'
       ? 'INSTANT_QUEUE'
       : 'SCHEDULED';
 
@@ -414,7 +445,8 @@ export default function PatientConsultationsPage() {
           doctor_id: bookingType !== 'INSTANT_QUEUE' ? selectedDoctorId : undefined,
           slot_id: bookingType !== 'INSTANT_QUEUE' ? selectedSlotId : undefined,
           consultation_mode: 'VIDEO',
-          is_followup: isFollowUp,
+          is_followup: isFollowUp && hasCompleted14DayVisit,
+          include_followup_addon: !isFollowUp && includeFollowUpAddon,
         }),
       });
 
@@ -433,9 +465,10 @@ export default function PatientConsultationsPage() {
       method: 'POST',
       body: JSON.stringify({
         booking_id: bookingId,
-        provider: 'PAYSTACK',
+        provider: paymentProvider,
         channel: paymentMethod === 'TRANSFER' ? 'BANK_TRANSFER' : paymentMethod,
-        is_followup: isFollowUp,
+        is_followup: isFollowUp && hasCompleted14DayVisit,
+        include_followup_addon: !isFollowUp && includeFollowUpAddon,
       }),
     });
 
@@ -452,7 +485,7 @@ export default function PatientConsultationsPage() {
   const canNavigateToStep2 = Boolean(triageClearanceToken) || step >= 2;
   const canNavigateToStep3 =
     Boolean(triageClearanceToken) &&
-    ((!selectedSpecialtyMeta.isMentalHealth && consultationMode === 'INSTANT') ||
+    ((selectedSpecialtyMeta.supportsInstantQueue && consultationMode === 'INSTANT') ||
       Boolean(selectedDoctorId && selectedSlotId));
 
   const onlineDoctorsCount = allVerifiedDoctors.filter(
@@ -904,20 +937,6 @@ export default function PatientConsultationsPage() {
                             </button>
                           )
                         )}
-                        {isNoAttendance && noAttRes && (
-                          <p className="text-xs text-[#7c2d12] bg-[#fff7ed] px-3 py-2 rounded-lg border border-[#fdba74] mt-2">
-                            <strong>No Attendance (+1h Grace Expired):</strong>{' '}
-                            {Number(noAttRes.refund_amount_ngn || 0) > 0
-                              ? `Refund ₦${Number(noAttRes.refund_amount_ngn).toLocaleString()}`
-                              : 'Closed'}
-                            {Number(noAttRes.patient_penalty_ngn || 0) > 0
-                              ? ` • 5% Penalty ₦${Number(noAttRes.patient_penalty_ngn).toLocaleString()}`
-                              : ''}
-                            {Number(noAttRes.patient_discount_percent_awarded || 0) > 0
-                              ? ' • +5% Next Consultation Discount Credited'
-                              : ''}
-                          </p>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -1051,6 +1070,23 @@ export default function PatientConsultationsPage() {
                 </form>
               )}
 
+              <div className="bg-white rounded-xl p-5 sm:p-6 border border-[#efeeeb] space-y-2.5">
+                <label
+                  htmlFor="booking-chief-complaint"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#080331]"
+                >
+                  Chief Complaint / Reason for Visit
+                </label>
+                <textarea
+                  id="booking-chief-complaint"
+                  rows={2}
+                  value={chiefComplaint}
+                  onChange={(e) => setChiefComplaint(e.target.value)}
+                  placeholder="Briefly describe your symptoms so your clinician can prepare (e.g. headache, fever, skin rash). Phrases like 'severe pain' trigger a clarifying safety prompt."
+                  className="w-full text-sm border border-neutral-200 rounded-xl p-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
+                />
+              </div>
+
               <PatientEmergencyScreening
                 isSubmitting={isEvaluatingTriage}
                 onTriagePass={() => void runEvaluation([])}
@@ -1110,49 +1146,127 @@ export default function PatientConsultationsPage() {
                 </div>
               )}
 
-              {/* All 4 Platform Clinical Specialties */}
-              <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-4">
-                <div>
-                  <h2 className="font-serif text-2xl text-[#080331] font-normal">
-                    Choose Clinical Specialty
-                  </h2>
-                  <p className="text-xs text-[#747679] mt-0.5">
-                    Select any verified medical or mental health discipline available on Manga Healthcare.
-                  </p>
+              {/* Pre-Loaded Bio-Data & Allergy Vault Summary */}
+              {patientProfileData?.patient_profile && (
+                <div className="bg-[#f8f3eb] p-4 rounded-xl border border-[#e6e3dc] flex flex-wrap items-center justify-between gap-3 text-xs text-[#080331]">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-semibold text-[#0a3922]">Pre-Loaded Health Vault:</span>
+                    <span>
+                      Blood Group:{' '}
+                      <strong>{patientProfileData.patient_profile.blood_group || 'Not set'}</strong>
+                    </span>
+                    <span>
+                      Genotype:{' '}
+                      <strong>{patientProfileData.patient_profile.genotype || 'Not set'}</strong>
+                    </span>
+                    <span>
+                      Allergies:{' '}
+                      <strong>
+                        {Array.isArray(patientProfileData.patient_profile.allergies) &&
+                        patientProfileData.patient_profile.allergies.length > 0
+                          ? patientProfileData.patient_profile.allergies.join(', ')
+                          : patientProfileData.patient_profile.no_known_allergies
+                          ? 'None known'
+                          : 'Unrecorded'}
+                      </strong>
+                    </span>
+                  </div>
+                  <a href="/profile" className="text-xs font-semibold text-[#4865ff] underline">
+                    Update Vault
+                  </a>
+                </div>
+              )}
+
+              {/* All 17 Platform Clinical Specialties (Grouped into 2 Marketing Sections) */}
+              <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div>
+                    <h2 className="font-serif text-2xl text-[#080331] font-normal">
+                      Choose Clinical Specialty
+                    </h2>
+                    <p className="text-xs text-[#747679] mt-0.5">
+                      Browse all 17 verified medical and mental health specialties available on Manga Healthcare.
+                    </p>
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-[#747679] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={specialtySearch}
+                      onChange={(e) => setSpecialtySearch(e.target.value)}
+                      placeholder="Filter specialties..."
+                      className="w-full text-xs border border-neutral-200 rounded-xl pl-8 pr-3 py-2 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#0a3922]"
+                    />
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {CLINICIAN_SPECIALTY_OPTIONS.map((opt) => {
+                {/* 2-Group Section Switcher (Matches Marketing Dropdown) */}
+                {!specialtySearch.trim() && (
+                  <div className="flex flex-wrap gap-2 bg-[#f8f3eb] p-1.5 rounded-2xl border border-neutral-200/80">
+                    {CLINICIAN_SPECIALTY_GROUPS.map((grp) => (
+                      <button
+                        key={grp.key}
+                        type="button"
+                        onClick={() => setSpecialtySectionTab(grp.key)}
+                        className={`flex-1 min-w-[180px] py-2.5 px-4 rounded-xl text-xs font-semibold transition ${
+                          specialtySectionTab === grp.key
+                            ? 'bg-[#0a3922] text-white shadow-xs'
+                            : 'text-[#5a5c63] hover:text-[#080331]'
+                        }`}
+                      >
+                        {grp.title} ({grp.options.length})
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {CLINICIAN_SPECIALTY_OPTIONS.filter((opt) => {
+                    const q = specialtySearch.trim().toLowerCase();
+                    if (q) {
+                      return (
+                        opt.value.toLowerCase().includes(q) ||
+                        opt.shortLabel.toLowerCase().includes(q) ||
+                        opt.regulatoryBody.toLowerCase().includes(q) ||
+                        (opt.aliases || []).some((a) => a.toLowerCase().includes(q))
+                      );
+                    }
+                    return opt.section === specialtySectionTab;
+                  }).map((opt) => {
                     const active = specialty === opt.value;
                     const price = opt.isMentalHealth ? mentalFee : generalFee;
                     return (
                       <button
-                        key={opt.value}
+                        key={opt.slug}
                         type="button"
                         onClick={() => handleSelectSpecialty(opt.value)}
-                        className={`p-5 rounded-xl text-left border transition ${
+                        className={`p-4 rounded-xl text-left border transition ${
                           active
                             ? 'border-[#0a3922] bg-[#e1f4df]/35 ring-2 ring-[#0a3922]/20'
                             : 'border-neutral-200 hover:bg-[#f8f3eb]/35'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
                           <span
-                            className={`text-[11px] font-bold uppercase ${
+                            className={`text-[10px] font-bold uppercase ${
                               opt.isMentalHealth ? 'text-[#4865ff]' : 'text-[#0f3e17]'
                             }`}
                           >
-                            {opt.regulatoryBody} Verified
+                            {opt.regulatoryBody}
                           </span>
                           <span className="font-mono text-xs font-bold text-[#080331]">
                             ₦{formatNgn(price)}
                           </span>
                         </div>
-                        <h3 className="font-serif text-lg text-[#080331]">{opt.value}</h3>
-                        <p className="text-xs text-[#747679] mt-1">
-                          {opt.isMentalHealth
-                            ? 'Protected scheduled calendar consultation slot required.'
-                            : 'Instant lobby queue or scheduled calendar appointment.'}
+                        <h3 className="font-serif text-lg text-[#080331] leading-snug">
+                          {opt.shortLabel}
+                        </h3>
+                        <p className="text-[11px] text-[#747679] mt-1 leading-snug">
+                          {opt.supportsInstantQueue
+                            ? 'Instant lobby queue or scheduled 30-min slot.'
+                            : opt.isMentalHealth
+                            ? 'Protected 45-min scheduled slot only.'
+                            : `Scheduled ${opt.defaultSlotMinutes}-min specialist slot.`}
                         </p>
                       </button>
                     );
@@ -1160,7 +1274,7 @@ export default function PatientConsultationsPage() {
                 </div>
               </div>
 
-              {!selectedSpecialtyMeta.isMentalHealth && (
+              {selectedSpecialtyMeta.supportsInstantQueue && (
                 <div className="flex items-center gap-4 bg-white p-2 rounded-2xl border border-neutral-200">
                   <button
                     type="button"
@@ -1185,7 +1299,7 @@ export default function PatientConsultationsPage() {
                 </div>
               )}
 
-              {!selectedSpecialtyMeta.isMentalHealth && consultationMode === 'INSTANT' ? (
+              {selectedSpecialtyMeta.supportsInstantQueue && consultationMode === 'INSTANT' ? (
                 <TalkToDoctorLobbyCard
                   queuePosition={(queueStatus?.queue_length || 0) + 1}
                   estimatedWaitMinutes={queueStatus?.estimated_wait_minutes ?? 0}
@@ -1194,6 +1308,7 @@ export default function PatientConsultationsPage() {
                       ? queueStatus.online_clinicians_count
                       : onlineDoctorsCount
                   }
+                  feeAmountNgn={getFee()}
                   onJoinQueue={() => setStep(3)}
                   onScheduleSlot={() => setConsultationMode('SCHEDULED')}
                 />
@@ -1294,30 +1409,96 @@ export default function PatientConsultationsPage() {
                 </div>
               </div>
 
-              <div className="bg-[#f8f3eb] p-4 rounded-lg border border-neutral-200 flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-semibold text-[#080331] block">
-                    14-Day Follow-Up Consultation?
-                  </span>
-                  <p className="text-[11px] text-[#747679]">
-                    Discounted follow-up rate: ₦
-                    {formatNgn(
-                      selectedSpecialtyMeta.isMentalHealth
-                        ? mentalFollowupFee
-                        : generalFollowupFee,
-                    )}
-                    .
-                  </p>
+              {hasCompleted14DayVisit && isFollowUp ? (
+                <div className="bg-[#ebf0f8] p-4 rounded-xl border border-[#4865ff]/30 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-semibold text-[#080331] block">
+                      Eligible 14-Day Returning Follow-Up Session
+                    </span>
+                    <p className="text-[11px] text-[#5a5c63]">
+                      Separate continuity follow-up fee: ₦
+                      {formatNgn(
+                        selectedSpecialtyMeta.isMentalHealth
+                          ? mentalFollowupFee
+                          : generalFollowupFee,
+                      )}{' '}
+                      (standard fee waived based on your recent completed visit).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsFollowUp(false)}
+                    className="text-xs font-semibold text-[#4865ff] underline"
+                  >
+                    Switch to Standard Visit
+                  </button>
                 </div>
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0a3922]">
-                  <input
-                    type="checkbox"
-                    checked={isFollowUp}
-                    onChange={(e) => setIsFollowUp(e.target.checked)}
-                    className="w-4 h-4 accent-[#0a3922]"
-                  />
-                  <span>Apply Follow-up</span>
-                </label>
+              ) : (
+                <div className="bg-[#f8f3eb] p-4 rounded-xl border border-neutral-200 flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-semibold text-[#080331] block">
+                      Optional 14-Day Follow-Up Add-on (+₦
+                      {formatNgn(
+                        selectedSpecialtyMeta.isMentalHealth
+                          ? mentalFollowupFee
+                          : generalFollowupFee,
+                      )}
+                      )
+                    </span>
+                    <p className="text-[11px] text-[#5a5c63]">
+                      Pre-add a follow-up continuity session within 14 days at the separate follow-up fee (₦
+                      {formatNgn(
+                        selectedSpecialtyMeta.isMentalHealth
+                          ? mentalFollowupFee
+                          : generalFollowupFee,
+                      )}
+                      ).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={includeFollowUpAddon}
+                    onClick={() => setIncludeFollowUpAddon((prev) => !prev)}
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-[#080331] cursor-pointer"
+                  >
+                    <span>{includeFollowUpAddon ? 'Added' : 'Add'}</span>
+                    <span
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                        includeFollowUpAddon ? 'bg-[#0a3922]' : 'bg-[#d6d2c9]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                          includeFollowUpAddon ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              {/* Payment Gateway Selector (Paystack & Flutterwave) */}
+              <div className="space-y-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#747679] block">
+                  Payment Gateway
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  {(['PAYSTACK', 'FLUTTERWAVE'] as const).map((gw) => (
+                    <button
+                      key={gw}
+                      type="button"
+                      onClick={() => setPaymentProvider(gw)}
+                      className={`p-3 rounded-xl border text-xs font-semibold transition ${
+                        paymentProvider === gw
+                          ? 'border-[#0a3922] bg-[#e1f4df]/60 text-[#0a3922]'
+                          : 'border-neutral-200 text-[#747679] hover:text-[#080331]'
+                      }`}
+                    >
+                      {gw === 'PAYSTACK' ? 'Paystack (Nigeria)' : 'Flutterwave (Cards / Transfer / USSD)'}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -1486,7 +1667,7 @@ export default function PatientConsultationsPage() {
                 type="button"
                 disabled={!rescheduleSlotId || rescheduleBooking.isPending}
                 onClick={() => void handleConfirmReschedule()}
-                className="px-5 py-2.5 rounded-full bg-[#ff643b] hover:bg-brightness-110 text-white text-xs font-semibold disabled:opacity-45"
+                className="px-5 py-2.5 rounded-full bg-[#ff643b] hover:brightness-110 text-white text-xs font-semibold disabled:opacity-45"
               >
                 {rescheduleBooking.isPending ? 'Saving...' : 'Confirm Reschedule'}
               </button>

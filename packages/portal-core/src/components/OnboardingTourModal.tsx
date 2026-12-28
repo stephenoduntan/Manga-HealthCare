@@ -43,7 +43,7 @@ const TOUR_STEPS: Record<'PATIENT' | 'DOCTOR' | 'PARTNER', TourStep[]> = {
       title: 'Instant Consultations & Signed PDF Prescriptions',
       description:
         'Pay securely via Paystack, consult over encrypted video/chat, and download digitally signed prescriptions in Medical Records.',
-      highlight: '14-day follow-up reviews qualify for 50% off.',
+      highlight: 'Optional 14-day Follow-Up continuity sessions are billed at ₦5,000 (Medical) and ₦7,500 (Therapy).',
     },
   ],
   DOCTOR: [

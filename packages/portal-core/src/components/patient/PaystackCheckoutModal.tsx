@@ -206,6 +206,10 @@ export function PaystackCheckoutModal({
 
       const hostedUrl = (paymentInit.authorization_url || paymentInit.checkout_url || '').trim();
       if (hostedUrl) {
+        if (paymentInit.provider === 'FLUTTERWAVE') {
+          window.location.href = hostedUrl;
+          return;
+        }
         setIframeFallbackUrl(hostedUrl);
         return;
       }

@@ -1505,7 +1505,6 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
       'Valid NACP / NPA registration number and clinical psychology graduate credentials.',
       'Dedicated weekly scheduled availability and vacation date-block management.',
       'Structured session note continuity while protecting therapy privacy.',
-      'Verified Nigerian bank account for automated biweekly settlement.',
     ],
     experienceContribution:
       'Connects patients anywhere in Nigeria with specialist clinical psychologists through predictable scheduled slots, multi-modal access, and NDPR privacy.',

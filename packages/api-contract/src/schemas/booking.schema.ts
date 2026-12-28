@@ -36,11 +36,15 @@ export const BookingSchema = z.object({
 export type Booking = z.infer<typeof BookingSchema>;
 
 export const CreateBookingDtoSchema = z.object({
-  patient_id: z.string().uuid(),
+  patient_id: z.string().uuid().optional(),
+  triage_clearance_token: z.string().min(1).optional(),
   doctor_id: z.string().uuid().optional(),
-  slot_id: z.string().uuid().optional(),
+  slot_id: z.string().min(1).optional(),
   booking_type: BookingTypeEnum,
+  specialty: z.string().optional(),
+  consultation_mode: z.enum(['VIDEO', 'AUDIO', 'CHAT']).optional(),
   is_followup: z.boolean().default(false),
+  include_followup_addon: z.boolean().default(false),
 }).refine(
   (data) => {
     // If therapy mandatory slot, slot_id must be provided

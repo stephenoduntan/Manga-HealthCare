@@ -476,10 +476,28 @@ const PROCESS_META = [
     checks: [
       'MDCN-stamped PDF e-prescription & SOAP notes',
       'Accepted at accredited partner pharmacies & labs',
-      '50%-off 14-day follow-up continuity window',
+      'Optional 14-day follow-up continuity add-on',
     ],
   },
 ];
+
+function computeEasedStepProgress(rawProgress: number, maxIndex: number): number {
+  const clamped = Math.min(Math.max(rawProgress, 0), maxIndex);
+  const floor = Math.floor(clamped);
+  const frac = clamped - floor;
+  if (floor >= maxIndex) return maxIndex;
+
+  // Hold each step comfortably in view during the middle ~40% of its scroll slice,
+  // then smoothly ease across the boundary into the adjacent step.
+  const holdStart = 0.25;
+  const holdEnd = 0.75;
+  if (frac <= holdStart) return floor;
+  if (frac >= holdEnd) return floor + 1;
+
+  const t = (frac - holdStart) / (holdEnd - holdStart);
+  const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  return floor + eased;
+}
 
 export function SpecialtyPatientProcessSection({
   specialty,
@@ -489,6 +507,7 @@ export function SpecialtyPatientProcessSection({
   viewerSurface: 'marketing' | 'doctor' | 'partner';
 }) {
   const [activeStep, setActiveStep] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
 
   const steps = specialty.howItWorksForPatients.map((desc, idx) => {
@@ -513,9 +532,13 @@ export function SpecialtyPatientProcessSection({
       const rect = trackEl.getBoundingClientRect();
       const scrollable = trackEl.offsetHeight - window.innerHeight;
       if (scrollable <= 0) return;
+      const maxIndex = Math.max(0, steps.length - 1);
       const scrolled = Math.min(Math.max(-rect.top, 0), scrollable);
       const ratio = scrolled / scrollable;
-      const nextIdx = Math.min(steps.length - 1, Math.floor(ratio * steps.length));
+      const rawProgress = ratio * maxIndex;
+      const easedProgress = computeEasedStepProgress(rawProgress, maxIndex);
+      const nextIdx = Math.min(maxIndex, Math.max(0, Math.round(easedProgress)));
+      setScrollProgress((prev) => (Math.abs(prev - easedProgress) < 0.002 ? prev : easedProgress));
       setActiveStep((prev) => (prev === nextIdx ? prev : nextIdx));
     };
 
@@ -535,12 +558,14 @@ export function SpecialtyPatientProcessSection({
 
   const scrollToStep = (idx: number) => {
     setActiveStep(idx);
+    setScrollProgress(idx);
     const trackEl = trackRef.current;
     if (!trackEl) return;
     const scrollable = trackEl.offsetHeight - window.innerHeight;
     if (scrollable <= 0) return;
+    const maxIndex = Math.max(1, steps.length - 1);
     const trackTop = window.scrollY + trackEl.getBoundingClientRect().top;
-    const targetOffset = trackTop + ((idx + 0.15) / steps.length) * scrollable;
+    const targetOffset = trackTop + (idx / maxIndex) * scrollable;
     window.scrollTo({ top: targetOffset, behavior: 'smooth' });
   };
 
@@ -570,9 +595,9 @@ export function SpecialtyPatientProcessSection({
         <div
           ref={trackRef}
           className="relative"
-          style={{ minHeight: `${steps.length * 60}vh` }}
+          style={{ minHeight: `${Math.max(3, steps.length) * 75}vh` }}
         >
-          <div className="sticky top-20 sm:top-24 py-4 lg:py-8">
+          <div className="sticky top-32 sm:top-56 py-4 lg:py-8">
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_minmax(0,460px)] items-center justify-between gap-8 lg:gap-16 xl:gap-28">
               {/* Left Interactive Visual Stage */}
               <div className="w-full max-w-[579px] mx-auto lg:mx-0">
@@ -715,38 +740,60 @@ export function SpecialtyPatientProcessSection({
                 </div>
               </div>
 
-              {/* Right Step Narrative Column (No pagination arrows — advances on scroll) */}
-              <div
-                key={`narrative-${activeStep}`}
-                className="flex flex-col items-start gap-6 transition-all duration-500 ease-out"
-              >
-                <div className="flex w-full flex-col items-start gap-5">
-                  <div className="flex w-full flex-col gap-3">
-                    <p className="text-xs font-semibold tracking-[1.4px] text-[#7ed99a] uppercase">
-                      STEP 0{activeStep + 1}
-                    </p>
-                    <h3 className="font-serif text-2xl sm:text-3xl text-white font-normal leading-[1.15]">
-                      {current.title}
-                    </h3>
-                    <p className="text-sm sm:text-base text-[#b8c7bf] leading-relaxed">
-                      {current.description}
-                    </p>
-                  </div>
-                </div>
+              {/* Right Step Narrative Column (Directional vertical scroll-in / scroll-out stack) */}
+              <div className="relative w-full min-h-[300px] sm:min-h-[320px] overflow-hidden flex items-center">
+                {steps.map((step, idx) => {
+                  const delta = idx - scrollProgress;
+                  const absDelta = Math.abs(delta);
+                  const isCurrent = idx === activeStep;
+                  const translateY = Math.max(-130, Math.min(130, delta * 115));
+                  const opacity = absDelta >= 1 ? 0 : Math.pow(1 - absDelta, 1.35);
+                  const scale = 1 - Math.min(absDelta, 1) * 0.035;
 
-                <ul className="flex flex-col gap-3 w-full">
-                  {current.checks.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-center gap-3 text-sm sm:text-[15px] text-[#dce7e1]"
+                  return (
+                    <div
+                      key={`narrative-${step.pill}-${idx}`}
+                      aria-hidden={!isCurrent}
+                      className={`absolute inset-x-0 flex flex-col items-start gap-6 will-change-transform ${
+                        isCurrent ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
+                      }`}
+                      style={{
+                        transform: `translate3d(0, ${translateY}%, 0) scale(${scale})`,
+                        opacity,
+                        transition:
+                          'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms linear',
+                      }}
                     >
-                      <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#7ed99a]">
-                        <Check className="w-3 h-3" />
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                      <div className="flex w-full flex-col items-start gap-5">
+                        <div className="flex w-full flex-col gap-3">
+                          <p className="text-xs font-semibold tracking-[1.4px] text-[#7ed99a] uppercase">
+                            STEP 0{idx + 1}
+                          </p>
+                          <h3 className="font-serif text-2xl sm:text-3xl text-white font-normal leading-[1.15]">
+                            {step.title}
+                          </h3>
+                          <p className="text-sm sm:text-base text-[#b8c7bf] leading-relaxed">
+                            {step.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <ul className="flex flex-col gap-3 w-full">
+                        {step.checks.map((item) => (
+                          <li
+                            key={item}
+                            className="flex items-center gap-3 text-sm sm:text-[15px] text-[#dce7e1]"
+                          >
+                            <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#7ed99a]">
+                              <Check className="w-3 h-3" />
+                            </span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

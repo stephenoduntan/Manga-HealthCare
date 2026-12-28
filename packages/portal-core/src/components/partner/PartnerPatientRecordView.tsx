@@ -12,7 +12,8 @@ import {
   Stethoscope,
   Upload,
 } from 'lucide-react';
-import { authorizedApiFetch } from '@manga/portal-core/lib/api-client';
+import { authorizedApiFetch, getApiBaseUrl, getAuthSession } from '@manga/portal-core/lib/api-client';
+import { normalizePartnerFacilityType } from '@manga/portal-core/lib/clinician-specialties';
 
 interface PartnerPatientRecordViewProps {
   result: any;
@@ -27,7 +28,7 @@ export function PartnerPatientRecordView({
   fulfillingRxId,
   onResultUploaded,
 }: PartnerPatientRecordViewProps) {
-  const facilityType = String(result?.facility_type || 'PHARMACY').toUpperCase();
+  const facilityType = normalizePartnerFacilityType(result?.facility_type);
   const isPharmacy = facilityType === 'PHARMACY';
   const isDiagnostics =
     facilityType === 'LABORATORY' || facilityType === 'DIAGNOSTIC_CENTER';
@@ -255,15 +256,32 @@ export function PartnerPatientRecordView({
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   {rx.download_pdf_url ? (
-                    <a
-                      href={rx.download_pdf_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-semibold text-[#4865ff] inline-flex items-center gap-1 hover:underline"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void (async () => {
+                          const raw = String(rx.download_pdf_url);
+                          if (/^https?:\/\//i.test(raw) && !raw.startsWith(getApiBaseUrl())) {
+                            window.open(raw, '_blank', 'noopener,noreferrer');
+                            return;
+                          }
+                          const url = raw.startsWith('http') ? raw : `${getApiBaseUrl()}${raw}`;
+                          const token = getAuthSession()?.access_token;
+                          const r = await fetch(url, {
+                            headers: token ? { Authorization: `Bearer ${token}` } : {},
+                          });
+                          if (r.ok) {
+                            const blobUrl = URL.createObjectURL(await r.blob());
+                            window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                            setTimeout(() => URL.revokeObjectURL(blobUrl), 30_000);
+                          }
+                        })();
+                      }}
+                      className="text-xs font-semibold text-[#4865ff] inline-flex items-center gap-1 hover:underline cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download Signed PDF</span>
-                    </a>
+                    </button>
                   ) : (
                     <span className="text-[11px] text-[#747679]">
                       Issued{' '}

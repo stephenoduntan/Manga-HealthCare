@@ -9,21 +9,21 @@ import {
 import { Type } from 'class-transformer';
 
 export class StructuredClinicalNoteDto {
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  chief_complaint: string;
+  chief_complaint?: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  history_of_present_illness: string;
+  history_of_present_illness?: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  assessment: string;
+  assessment?: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  plan: string;
+  plan?: string;
 }
 
 export class LabRequestItemDto {

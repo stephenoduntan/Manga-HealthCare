@@ -179,6 +179,7 @@ export function GroundcoverContactView({
                 <PortalLink
                   portal="help"
                   path="/"
+                  target="_blank"
                   className="inline-flex items-center gap-1.5 text-sm text-[#0f3e17] hover:underline"
                 >
                   <span>Visit Help Centre</span>
@@ -429,7 +430,7 @@ export function GroundcoverContactView({
 
                 <p className="text-xs text-[#5a5c63] leading-relaxed">
                   By submitting this form you agree to our{' '}
-                  <PortalLink portal="legal" path="/ndpr-privacy" className="underline text-[#080331]">
+                  <PortalLink portal="legal" path="/ndpr-privacy" target="_blank" className="underline text-[#080331]">
                     privacy policy
                   </PortalLink>
                   .

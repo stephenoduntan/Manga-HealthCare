@@ -78,16 +78,31 @@ export function DoctorScheduleSlotPicker({
   });
   const [selectedDate, setSelectedDate] = useState(() => toLocalDateStr(new Date()));
 
+  const normalizeLanguage = (lang?: string | null) => {
+    const raw = (lang || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (raw.includes('pidgin')) return 'pidgin';
+    return raw;
+  };
+
   const availableLanguages = useMemo(() => {
-    const set = new Set<string>();
+    const canonical = ['English', 'Yoruba', 'Hausa', 'Igbo', 'Pidgin'];
+    const map = new Map<string, string>();
+    for (const c of canonical) map.set(normalizeLanguage(c), c);
     for (const doc of doctors) {
       if (Array.isArray(doc?.languages)) {
         for (const l of doc.languages) {
-          if (typeof l === 'string' && l.trim()) set.add(l.trim());
+          if (typeof l === 'string' && l.trim()) {
+            const key = normalizeLanguage(l);
+            if (!map.has(key)) map.set(key, l.trim());
+          }
         }
       }
     }
-    return Array.from(set).sort();
+    return Array.from(map.values());
   }, [doctors]);
 
   const filteredDoctors = useMemo(() => {
@@ -98,7 +113,8 @@ export function DoctorScheduleSlotPicker({
       }
       if (languageFilter !== 'ALL') {
         const langs = Array.isArray(doc?.languages) ? doc.languages : [];
-        if (!langs.some((l: string) => l.toLowerCase() === languageFilter.toLowerCase())) {
+        const targetKey = normalizeLanguage(languageFilter);
+        if (!langs.some((l: string) => normalizeLanguage(l) === targetKey)) {
           return false;
         }
       }

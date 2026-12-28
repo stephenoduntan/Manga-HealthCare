@@ -19,6 +19,8 @@ export default function PatientAuthPage() {
   const [identifier, setIdentifier] = useState('');
   const [fullName, setFullName] = useState('');
   const [intent, setIntent] = useState<'instant' | 'schedule' | null>(null);
+  const [selectedSpecialtySlug, setSelectedSpecialtySlug] = useState<string | null>(null);
+  const [followUpAddonParam, setFollowUpAddonParam] = useState<boolean>(false);
 
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -32,9 +34,17 @@ export default function PatientAuthPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const qIntent = params.get('intent');
-    const qMode = params.get('mode');
+    const qMode = params.get('flow') || params.get('mode');
+    const qSpec = params.get('specialty');
+    const qAddon = params.get('followup_addon');
     if (qIntent === 'instant' || qIntent === 'schedule') {
       setIntent(qIntent);
+    }
+    if (qSpec) {
+      setSelectedSpecialtySlug(qSpec);
+    }
+    if (qAddon === '1') {
+      setFollowUpAddonParam(true);
     }
     if (qMode === 'signup' || qIntent === 'instant') {
       setFlow('SIGNUP');
@@ -191,12 +201,17 @@ export default function PatientAuthPage() {
         : `Welcome back (${assignedId})! Opening your Patient Dashboard...`,
     );
 
-    const target =
-      flow === 'SIGNUP'
-        ? '/home?tour=1'
-        : intent
-        ? `/triage?intent=${intent}`
-        : normalizePortalRoutePath(res.data?.next_route, '/home');
+    const bookingQs = new URLSearchParams({ new: '1' });
+    if (intent) bookingQs.set('intent', intent);
+    if (selectedSpecialtySlug) bookingQs.set('specialty', selectedSpecialtySlug);
+    if (followUpAddonParam) bookingQs.set('followup_addon', '1');
+    const hasBookingIntent = Boolean(intent || selectedSpecialtySlug || followUpAddonParam);
+
+    const target = hasBookingIntent
+      ? `/book?${bookingQs.toString()}`
+      : flow === 'SIGNUP'
+      ? '/home?tour=1'
+      : normalizePortalRoutePath(res.data?.next_route, '/home');
 
     setTimeout(() => {
       router.push(target);

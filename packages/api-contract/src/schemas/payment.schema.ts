@@ -33,6 +33,9 @@ export type Payment = z.infer<typeof PaymentSchema>;
 export const InitializePaymentDtoSchema = z.object({
   booking_id: z.string().uuid(),
   provider: PaymentProviderEnum,
+  channel: z.enum(['CARD', 'BANK_TRANSFER', 'TRANSFER', 'USSD']).optional(),
+  is_followup: z.boolean().optional(),
+  include_followup_addon: z.boolean().optional(),
   callback_url: z.string().url().optional(),
 });
 export type InitializePaymentDto = z.infer<typeof InitializePaymentDtoSchema>;

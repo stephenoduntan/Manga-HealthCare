@@ -788,19 +788,38 @@ export class AdminService {
       throw new NotFoundException(`Booking ${bookingId} not found`);
     }
 
-    const updated =
-      body.action === 'REFUND'
-        ? await this.prisma.booking.update({
-            where: { id: bookingId },
-            data: { status: BookingStatus.CANCELLED, payment_status: PaymentStatus.REFUNDED },
-          })
-        : await this.prisma.booking.update({
-            where: { id: bookingId },
-            data: {
-              doctor_id: body.new_doctor_id || booking.doctor_id,
-              status: BookingStatus.CONFIRMED,
-            },
-          });
+    let updated: any;
+    if (body.action === 'REFUND') {
+      updated = await this.prisma.$transaction(async (tx) => {
+        const b = await tx.booking.update({
+          where: { id: bookingId },
+          data: { status: BookingStatus.CANCELLED, payment_status: PaymentStatus.REFUNDED },
+        });
+        await tx.payment.updateMany({
+          where: { booking_id: bookingId },
+          data: {
+            status: 'REFUNDED',
+            doctor_accrued_fee: 0,
+            platform_commission: 0,
+          },
+        });
+        return b;
+      });
+    } else {
+      const targetDoctorId = body.new_doctor_id || booking.doctor_id;
+      if (!targetDoctorId) {
+        throw new BadRequestException(
+          'A target clinician (new_doctor_id) is required to reassign an unassigned booking.',
+        );
+      }
+      updated = await this.prisma.booking.update({
+        where: { id: bookingId },
+        data: {
+          doctor_id: targetDoctorId,
+          status: BookingStatus.CONFIRMED,
+        },
+      });
+    }
 
     await this.prisma.auditLog.create({
       data: {

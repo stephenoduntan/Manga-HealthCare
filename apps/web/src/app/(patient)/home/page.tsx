@@ -267,7 +267,7 @@ export default function PatientHomePage() {
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/book?new=1"
+              href="/book?new=1&intent=instant&specialty=general-practitioner"
               className="bg-[#ff643b] text-white px-7 py-4 rounded-full text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition shadow-[0_8px_20px_rgba(255,100,59,0.3)] inline-flex items-center gap-2 active:scale-95"
             >
               <PhoneCall className="w-4 h-4" />
@@ -291,7 +291,7 @@ export default function PatientHomePage() {
 
           <div className="space-y-3">
             <Link
-              href="/book?new=1"
+              href="/book?new=1&intent=schedule"
               className="w-full bg-[#f8f3eb] hover:bg-[#e1f4df]/60 text-[#080331] border border-[#080331]/20 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-wider transition flex items-center justify-center gap-2"
             >
               <Calendar className="w-4 h-4 text-[#0f3e17]" />
@@ -382,7 +382,19 @@ export default function PatientHomePage() {
                     </p>
                   </div>
                   <Link
-                    href="/book"
+                    href={`/book?new=1&followup=1${
+                      latestConsult.doctor_id || latestConsult.doctor?.id
+                        ? `&doctorId=${encodeURIComponent(
+                            latestConsult.doctor_id || latestConsult.doctor?.id,
+                          )}`
+                        : ''
+                    }${
+                      latestConsult.doctor?.doctor_profile?.specialty
+                        ? `&specialty=${encodeURIComponent(
+                            latestConsult.doctor.doctor_profile.specialty,
+                          )}`
+                        : ''
+                    }`}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0a3922] hover:underline"
                   >
                     <span>Book Follow-Up Visit</span>

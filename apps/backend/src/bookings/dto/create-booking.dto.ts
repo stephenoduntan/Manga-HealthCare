@@ -31,6 +31,10 @@ export class CreateBookingDto {
   is_followup?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  include_followup_addon?: boolean;
+
+  @IsOptional()
   @IsString()
   specialty?: string;
 }

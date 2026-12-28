@@ -299,7 +299,7 @@ export function AboutMarketingView({
       </section>
 
       {/* 3. Mission & Vision Statement */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pb-16 sm:pb-24">
+      <section className="max-w-7xl mx-auto px-4 md:px-8 xl:px-0 pb-16 sm:pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-stretch py-16 border-t border-[#222326]/25">
           <article className="text-[#080331] flex flex-col justify-between gap-10">
             <div className="flex items-center justify-between gap-3">
@@ -343,7 +343,7 @@ export function AboutMarketingView({
               return (
                 <article
                   key={val.badge}
-                  className={`sticky ${topOffsets[idx] ?? 'top-[120px]'} w-full rounded-[24px] border border-[#e0ddd9] p-7 sm:p-10 flex flex-col items-start gap-7 sm:gap-9 shadow-[0_12px_30px_rgba(75,68,57,0.05)]`}
+                  className={`sticky ${topOffsets[idx] ?? 'top-[120px]'} w-full rounded-2xl border border-[#e0ddd9] p-7 sm:p-10 flex flex-col items-start gap-7 sm:gap-9 shadow-[0_12px_30px_rgba(75,68,57,0.05)]`}
                   style={{
                     background:
                       'linear-gradient(180deg, rgb(240, 237, 233) 0%, rgb(245, 243, 240) 100%)',
@@ -353,7 +353,7 @@ export function AboutMarketingView({
                     {val.badge}
                   </span> */}
 
-                  <div className="space-y-8 w-full">
+                  <div className="space-y-12 w-full">
                     <h3 className="font-serif text-2xl sm:text-[30px] text-[#061b12] font-normal leading-tight">
                       {val.title}
                     </h3>

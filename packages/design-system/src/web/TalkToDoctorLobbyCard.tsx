@@ -6,6 +6,7 @@ export interface TalkToDoctorLobbyCardProps {
   queuePosition?: number;
   estimatedWaitMinutes?: number;
   doctorsOnline?: number;
+  feeAmountNgn?: number;
   onJoinQueue?: () => void;
   onScheduleSlot?: () => void;
 }
@@ -14,6 +15,7 @@ export function TalkToDoctorLobbyCard({
   queuePosition = 2,
   estimatedWaitMinutes = 4,
   doctorsOnline = 7,
+  feeAmountNgn = 10000,
   onJoinQueue,
   onScheduleSlot,
 }: TalkToDoctorLobbyCardProps) {
@@ -69,7 +71,7 @@ export function TalkToDoctorLobbyCard({
             onClick={onJoinQueue}
             className="w-full md:w-auto bg-[#ff643b] hover:bg-[#e0532c] text-white px-7 py-3.5 rounded-full text-sm font-semibold tracking-wide uppercase transition-all shadow-[0_12px_24px_rgba(255,100,59,0.35)] cursor-pointer text-center"
           >
-            Enter Queue (₦10,000)
+            Enter Queue (₦{feeAmountNgn.toLocaleString('en-NG')})
           </button>
 
           <button

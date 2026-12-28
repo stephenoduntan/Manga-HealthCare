@@ -410,7 +410,8 @@ export class PartnersService {
           take: 50,
         });
 
-        return fulfilled.map((rx) => ({
+        const rxRows = fulfilled.map((rx) => ({
+          entry_type: 'PRESCRIPTION',
           prescription_id: rx.id,
           consultation_id: rx.consultation_id,
           patient_public_id: rx.consultation?.booking?.patient?.public_id || 'PAT-XXXX',
@@ -421,6 +422,37 @@ export class PartnersService {
           fulfilled_at: rx.fulfilled_at?.toISOString() || rx.created_at.toISOString(),
           download_pdf_url: rx.generated_pdf_url,
         }));
+
+        const diagLogs = await this.prisma.auditLog
+          .findMany({
+            where: {
+              user_id: partnerUserId,
+              action: 'DIAGNOSTIC_RESULT_UPLOADED_PARTNER',
+            },
+            orderBy: { timestamp: 'desc' },
+            take: 50,
+          })
+          .catch(() => []);
+
+        const diagRows = diagLogs.map((log) => {
+          const consultId = String(log.target_record || '').replace(/^CONSULTATION:/i, '');
+          return {
+            entry_type: 'DIAGNOSTIC_RESULT',
+            prescription_id: `DIAG-${log.id.slice(0, 8).toUpperCase()}`,
+            consultation_id: consultId,
+            patient_public_id: 'DIAGNOSTIC',
+            patient_name: 'Diagnostic / Radiology Result Uploaded',
+            prescribing_doctor_name: 'Partner Diagnostics',
+            prescribing_doctor_id: 'RESULT',
+            items: [{ drug_name: 'Uploaded diagnostic PDF/image report', dosage: '', frequency: '', duration: '' }],
+            fulfilled_at: log.timestamp.toISOString(),
+            download_pdf_url: null,
+          };
+        });
+
+        return [...rxRows, ...diagRows].sort(
+          (a, b) => new Date(b.fulfilled_at).getTime() - new Date(a.fulfilled_at).getTime(),
+        );
       } catch (err: any) {
         this.logger.warn(`Failed loading partner fulfillment history: ${err?.message}`);
       }
@@ -469,9 +501,16 @@ export class PartnersService {
       );
     }
 
-    return {
-      facilityType: partnerUser.partner_profile.facility_type || 'PHARMACY',
-    };
+    const raw = String(partnerUser.partner_profile.facility_type || 'PHARMACY').toUpperCase();
+    const facilityType =
+      raw === 'DIAGNOSTIC_LAB' || raw === 'LAB'
+        ? 'LABORATORY'
+        : raw === 'RADIOLOGY_CENTER' || raw === 'RADIOLOGY' || raw === 'IMAGING'
+        ? 'DIAGNOSTIC_CENTER'
+        : raw === 'REFERRAL_CLINIC' || raw === 'REFERRAL_HOSPITAL' || raw === 'CLINIC'
+        ? 'HOSPITAL'
+        : raw;
+    return { facilityType };
   }
 
   /**
@@ -555,6 +594,14 @@ export class PartnersService {
     for (const b of bookings) {
       const consultation = b.consultation;
       if (!consultation) continue;
+
+      // NDPR: shield non-prescribing therapy/counselling encounters from all partner views
+      const clinicianSpec = String(b.doctor?.doctor_profile?.specialty || '').toLowerCase();
+      const isShieldedTherapy =
+        b.doctor?.role === Role.THERAPIST ||
+        clinicianSpec.includes('counsel') ||
+        clinicianSpec.includes('psycholog');
+      if (isShieldedTherapy) continue;
 
       if ((isPharmacy || isHospital) && consultation.prescriptions && consultation.prescriptions.length > 0) {
         for (const rx of consultation.prescriptions) {
@@ -718,7 +765,7 @@ export class PartnersService {
     ).replace(/[^a-zA-Z0-9._-]/g, '_');
     const keyName = `diag-${consultationId.slice(0, 8)}-${Date.now()}-${safeName}`;
 
-    let resultUrl = `/uploads/consultations/${keyName}`;
+    let resultUrl = `/api/v1/consultations/documents/local/consultations/${keyName}`;
     if (file && this.s3Adapter) {
       resultUrl = await this.s3Adapter.uploadEncryptedFile(
         'consultations',

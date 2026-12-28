@@ -10,9 +10,10 @@ import {
   X,
   Pill,
   CheckCircle2,
+  ShieldCheck,
 } from 'lucide-react';
 import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
-import { authorizedApiFetch, getApiBaseUrl } from '@manga/portal-core/lib/api-client';
+import { authorizedApiFetch, getApiBaseUrl, getAuthSession } from '@manga/portal-core/lib/api-client';
 import { usePatientRecords } from '@manga/portal-core/hooks/use-portal-queries';
 
 export default function PatientRecordsPage() {
@@ -30,6 +31,8 @@ export default function PatientRecordsPage() {
   const { data: historyData, isLoading, refetch } = usePatientRecords(1, 25, true);
   const bookingItems: any[] = Array.isArray(historyData?.items) ? historyData.items : [];
 
+  const sessionUser = getAuthSession()?.user;
+  const patientPublicId = sessionUser?.public_id || '';
   const consultations = bookingItems.filter((b) => b.consultation);
   const prescriptions = consultations.flatMap((b) =>
     (b.consultation?.prescriptions || []).map((rx: any) => ({
@@ -38,14 +41,39 @@ export default function PatientRecordsPage() {
       mdcnLicense: b.doctor?.doctor_profile?.mdcn_license_number || '',
     })),
   );
-  const uploadedDocs = consultations.flatMap((b) =>
-    (b.consultation?.uploaded_images || []).map((url: string, idx: number) => ({
-      id: `${b.consultation.id}-${idx}`,
-      url,
-      title: `Consultation Attachment (${b.consultation.id.slice(0, 8)})`,
-      uploadedAt: new Date(b.created_at).toLocaleString(),
-    })),
-  );
+  const uploadedDocs = consultations.flatMap((b) => {
+    const c = b.consultation;
+    const imgs = (c?.uploaded_images || []).map((url: string, idx: number) => ({
+      id: `${c.id}-img-${idx}`,
+      kind: 'ATTACHMENT' as const,
+      url: url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`,
+      title: `Consultation Photo (${c.id.slice(0, 8)})`,
+      subtitle: new Date(b.created_at).toLocaleString(),
+    }));
+    const rawLab = c?.lab_requests;
+    const labItems =
+      rawLab && typeof rawLab === 'object' && !Array.isArray(rawLab) && Array.isArray(rawLab.uploaded_results)
+        ? rawLab.uploaded_results.map((r: any, idx: number) => ({
+            id: `${c.id}-lab-${r.id || idx}`,
+            kind: 'LAB_RESULT' as const,
+            url: r.result_url?.startsWith('http') ? r.result_url : `${getApiBaseUrl()}${r.result_url || ''}`,
+            title: r.test_name || r.file_name || 'Diagnostic / Radiology Report',
+            subtitle: r.notes || `Uploaded ${r.uploaded_at ? new Date(r.uploaded_at).toLocaleString() : ''}`,
+          }))
+        : [];
+    const referralItem = c?.referral_note
+      ? [
+          {
+            id: `${c.id}-ref`,
+            kind: 'REFERRAL' as const,
+            url: '',
+            title: `Specialist / Hospital Referral (${c.id.slice(0, 8)})`,
+            subtitle: String(c.referral_note),
+          },
+        ]
+      : [];
+    return [...imgs, ...labItems, ...referralItem];
+  });
 
   const handleToggleReminders = async () => {
     const next = !followUpReminders;
@@ -84,10 +112,24 @@ export default function PatientRecordsPage() {
       `/api/v1/clinical-docs/prescriptions/${encodeURIComponent(rxId)}/download`,
     );
     if (res.ok && res.data?.download_url) {
-      const url = res.data.download_url.startsWith('http')
-        ? res.data.download_url
-        : `${getApiBaseUrl()}${res.data.download_url}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const rawUrl = String(res.data.download_url);
+      if (/^https?:\/\//i.test(rawUrl) && !rawUrl.startsWith(getApiBaseUrl())) {
+        window.open(rawUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${getApiBaseUrl()}${rawUrl}`;
+      const token = getAuthSession()?.access_token;
+      const pdfRes = await fetch(fullUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (pdfRes.ok) {
+        const blob = await pdfRes.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 30_000);
+      } else {
+        setStatusBanner('Unable to download signed prescription PDF right now.');
+      }
     } else {
       setStatusBanner('Prescription PDF is not available for download yet.');
     }
@@ -123,6 +165,20 @@ export default function PatientRecordsPage() {
         <div className="p-3.5 rounded-lg bg-[#e1f4df] border border-[#b1dbb8] text-xs font-semibold text-[#0f3e17] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#31ce01]" />
           <span>{statusBanner}</span>
+        </div>
+      )}
+
+      {patientPublicId && (
+        <div className="bg-[#f8f3eb] rounded-xl px-5 py-3.5 border border-[#e6e3dc] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="inline-flex items-center gap-2 text-[#080331]">
+            <ShieldCheck className="w-4 h-4 text-[#0a3922]" />
+            <span>
+              Present your Patient ID at accredited partner pharmacies, labs, or radiology centers to fulfill orders.
+            </span>
+          </span>
+          <span className="font-mono font-bold text-[#0a3922] bg-white px-3 py-1 rounded-full border border-[#b1dbb8]">
+            {patientPublicId}
+          </span>
         </div>
       )}
 
@@ -166,7 +222,7 @@ export default function PatientRecordsPage() {
             title="No consultations recorded yet"
             description="Your consultation notes, clinician assessments, and session summaries will appear here after your first visit."
             actionLabel="Book First Consultation"
-            actionHref="/triage"
+            actionHref="/book?new=1"
           />
         ) : (
           <div className="space-y-4">
@@ -183,6 +239,11 @@ export default function PatientRecordsPage() {
                       <span className="font-mono text-xs font-bold text-[#080331] block">
                         Encounter {c.id.slice(0, 8)} • {b.booking_type}
                       </span>
+                      {b.booking_type === 'THERAPY_MANDATORY_SLOT' && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4865ff] bg-[#ebf0f8] px-2.5 py-0.5 rounded-full mt-1">
+                          <ShieldCheck className="w-3 h-3" /> NDPR Shielded Therapy Record (Hidden from Pharmacies &amp; Labs)
+                        </span>
+                      )}
                       <span className="text-xs text-[#747679]">
                         {b.doctor?.name || 'Clinician'} ({b.doctor?.public_id || '—'}) •{' '}
                         {new Date(b.created_at).toLocaleString()}
@@ -290,17 +351,26 @@ export default function PatientRecordsPage() {
               className="bg-white rounded-xl p-5 border border-[#efeeeb] flex items-center justify-between gap-3"
             >
               <div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block mb-0.5">
+                  {doc.kind === 'LAB_RESULT'
+                    ? 'Partner Diagnostic Report'
+                    : doc.kind === 'REFERRAL'
+                    ? 'Clinical Referral'
+                    : 'Consultation Attachment'}
+                </span>
                 <strong className="text-sm text-[#080331] block">{doc.title}</strong>
-                <span className="text-xs text-[#747679]">{doc.uploadedAt}</span>
+                <span className="text-xs text-[#747679]">{doc.subtitle}</span>
               </div>
-              <a
-                href={doc.url}
-                target="_blank"
-                rel="noreferrer"
-                className="px-4 py-2 rounded-full bg-[#ebf0f8] text-[#4865ff] text-xs font-semibold"
-              >
-                Open
-              </a>
+              {doc.url && (
+                <a
+                  href={doc.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-4 py-2 rounded-full bg-[#ebf0f8] text-[#4865ff] text-xs font-semibold shrink-0"
+                >
+                  Open
+                </a>
+              )}
             </div>
           ))}
         </div>

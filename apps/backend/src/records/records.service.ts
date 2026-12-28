@@ -57,9 +57,15 @@ export class RecordsService {
       : undefined;
 
     const flattenedCategorized = [
-      ...(drugAllergies || []).map((a: any) => (typeof a === 'string' ? a : a?.allergen)).filter(Boolean),
-      ...(foodAllergies || []).map((a: any) => (typeof a === 'string' ? a : a?.allergen)).filter(Boolean),
-      ...(envAllergies || []).map((a: any) => (typeof a === 'string' ? a : a?.allergen)).filter(Boolean),
+      ...(drugAllergies || [])
+        .map((a: any) => (typeof a === 'string' ? a : a?.substance || a?.allergen))
+        .filter(Boolean),
+      ...(foodAllergies || [])
+        .map((a: any) => (typeof a === 'string' ? a : a?.substance || a?.allergen))
+        .filter(Boolean),
+      ...(envAllergies || [])
+        .map((a: any) => (typeof a === 'string' ? a : a?.substance || a?.allergen))
+        .filter(Boolean),
     ];
 
     const mergedAllergies =

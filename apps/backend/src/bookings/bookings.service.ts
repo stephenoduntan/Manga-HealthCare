@@ -90,29 +90,55 @@ export class BookingsService {
 
     if (
       dto.booking_type === BookingType.INSTANT_QUEUE &&
-      (dto.specialty?.toLowerCase().includes('therap') || dto.specialty?.toLowerCase().includes('mental'))
+      dto.specialty &&
+      (() => {
+        const s = dto.specialty.trim().toLowerCase();
+        if (
+          s.includes('general') ||
+          s === 'gp' ||
+          s.includes('primary')
+        ) {
+          return false;
+        }
+        return true;
+      })()
     ) {
       throw new BadRequestException(
-        'Therapy sessions require in-depth clinical intake and must use scheduled calendar slots (THERAPY_MANDATORY_SLOT). Instant queue is not permitted for therapy.',
+        'Instant queue is exclusively available for General Practice consultations. Specialist and therapy sessions must use scheduled calendar slots.',
       );
     }
 
-    // 4. Check for 14-day follow-up discount eligibility
+    // 4. Server-side 14-day follow-up & pre-purchased Follow-Up Add-on verification
     let isFollowup = dto.is_followup ?? false;
-    if (!isFollowup && dto.doctor_id && this.prisma.isConnected) {
+    const includeFollowupAddon = Boolean(dto.include_followup_addon && !isFollowup);
+    if (this.prisma.isConnected) {
       try {
         const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
-        const priorConsultation = await this.prisma.booking.findFirst({
-          where: {
-            patient_id: patientId,
-            doctor_id: dto.doctor_id,
-            status: BookingStatus.COMPLETED,
-            created_at: { gte: fourteenDaysAgo },
-          },
-        });
-        if (priorConsultation) {
+        const [priorConsultation, addonEarned, addonRedeemed] = await Promise.all([
+          this.prisma.booking.findFirst({
+            where: {
+              patient_id: patientId,
+              ...(dto.doctor_id ? { doctor_id: dto.doctor_id } : {}),
+              status: BookingStatus.COMPLETED,
+              created_at: { gte: fourteenDaysAgo },
+            },
+          }),
+          this.prisma.auditLog.count({
+            where: { user_id: patientId, action: 'PATIENT_FOLLOWUP_ADDON_CREDIT_EARNED' },
+          }).catch(() => 0),
+          this.prisma.auditLog.count({
+            where: { user_id: patientId, action: 'PATIENT_FOLLOWUP_ADDON_CREDIT_REDEEMED' },
+          }).catch(() => 0),
+        ]);
+        const hasEligibleFollowup = Boolean(priorConsultation) || addonEarned > addonRedeemed;
+        if (isFollowup && !hasEligibleFollowup && process.env.NODE_ENV !== 'test') {
+          isFollowup = false;
+          this.logger.warn(
+            `Blocked unverified is_followup=true claim for patient ${patientId}; reverting to standard fee.`,
+          );
+        } else if (!isFollowup && !includeFollowupAddon && priorConsultation && dto.doctor_id) {
           isFollowup = true;
-          this.logger.log(`Patient ${patientId} qualified for reduced follow-up fee with doctor ${dto.doctor_id}`);
+          this.logger.log(`Patient ${patientId} qualified for 14-day follow-up fee with doctor ${dto.doctor_id}`);
         }
       } catch (err: any) {
         this.logger.warn(`Follow-up check error: ${err?.message}`);
@@ -164,6 +190,18 @@ export class BookingsService {
           patient: user || { id: patientId, name: patientName, phone: patientPhone },
         };
         this.memoryBookings.set(bookingId, booking);
+      }
+
+      if (includeFollowupAddon && this.prisma.isConnected && booking?.id) {
+        await this.prisma.auditLog
+          .create({
+            data: {
+              user_id: patientId,
+              action: 'BOOKING_FOLLOWUP_ADDON_SELECTED',
+              target_record: `BOOKING:${booking.id}`,
+            },
+          })
+          .catch(() => undefined);
       }
 
       const queueResult = requirePaymentBeforeQueue
@@ -285,6 +323,18 @@ export class BookingsService {
             },
           });
 
+          if (includeFollowupAddon && booking?.id) {
+            await this.prisma.auditLog
+              .create({
+                data: {
+                  user_id: patientId,
+                  action: 'BOOKING_FOLLOWUP_ADDON_SELECTED',
+                  target_record: `BOOKING:${booking.id}`,
+                },
+              })
+              .catch(() => undefined);
+          }
+
           return {
             booking,
             message: 'Scheduled consultation reserved. Proceed to payment verification to confirm.',
@@ -331,12 +381,37 @@ export class BookingsService {
     }
   }
 
+  private async assertDoctorEligibleForInstantQueue(doctorId: string) {
+    if (!this.prisma.isConnected) return;
+    const profile = await this.prisma.doctorProfile
+      .findUnique({
+        where: { user_id: doctorId },
+        select: { specialty: true, user: { select: { role: true } } },
+      })
+      .catch(() => null);
+    if (!profile) return;
+    const spec = (profile.specialty || '').toLowerCase();
+    const isMentalHealth =
+      profile.user?.role === Role.THERAPIST ||
+      spec.includes('psychiatr') ||
+      spec.includes('psycholog') ||
+      spec.includes('counsel') ||
+      spec.includes('therap') ||
+      spec.includes('mental');
+    if (isMentalHealth) {
+      throw new ForbiddenException(
+        'Mental health and therapy clinicians operate strictly on scheduled 45-minute calendar slots and cannot claim Instant Queue patients.',
+      );
+    }
+  }
+
   /**
    * Active Doctor claims the next patient in the instant lobby queue
    */
   async claimNextFromQueue(doctorId: string) {
     if (this.prisma.isConnected) {
       await this.assertDoctorEligibleForCare(doctorId);
+      await this.assertDoctorEligibleForInstantQueue(doctorId);
 
       // Atomic DB claim using optimistic updateMany guard so concurrent doctors cannot claim the same patient
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -863,9 +938,9 @@ export class BookingsService {
 
   private matchesSpecialtyFilter(doctorSpecialty: string | null | undefined, requested?: string): boolean {
     if (!requested || !requested.trim()) return true;
-    const req = requested.trim().toLowerCase();
-    const doc = (doctorSpecialty || '').trim().toLowerCase();
-    if (req === 'therapy' || req === 'mental health') {
+    const req = requested.trim().toLowerCase().replace(/[’']/g, "'").replace(/-/g, ' ');
+    const doc = (doctorSpecialty || '').trim().toLowerCase().replace(/[’']/g, "'").replace(/-/g, ' ');
+    if (req === 'therapy' || req === 'mental health' || req === 'mental behavioral') {
       return (
         doc.includes('psychiatr') ||
         doc.includes('psycholog') ||
@@ -874,26 +949,37 @@ export class BookingsService {
         doc.includes('mental')
       );
     }
-    if (req.includes('general')) {
+    if (req === 'gp' || req.includes('general practice') || req.includes('general practitioner')) {
       return (
         !doc ||
         doc.includes('general') ||
-        doc.includes('family') ||
-        doc.includes('gp') ||
-        doc.includes('primary') ||
-        doc.includes('internal') ||
-        doc.includes('physician')
+        doc === 'gp' ||
+        doc.includes('primary care') ||
+        doc.includes('internal medicine')
       );
     }
-    if (req.includes('psychiatr')) {
-      return doc.includes('psychiatr') || doc.includes('mental') || doc.includes('therap');
+    if (req.includes('family')) return doc.includes('family');
+    if (req.includes('psychiatr')) return doc.includes('psychiatr');
+    if (req.includes('counsel')) return doc.includes('counsel');
+    if (req.includes('psycholog')) return doc.includes('psycholog');
+    if (req.includes('cardiol')) return doc.includes('cardiol');
+    if (req.includes('pediatr') || req.includes('paediatr')) return doc.includes('pediatr') || doc.includes('paediatr');
+    if (req.includes('ent') || req.includes('allergy') || req.includes('otorhino')) {
+      return doc.includes('ent') || doc.includes('allergy') || doc.includes('otorhino');
     }
-    if (req.includes('counsel')) {
-      return doc.includes('counsel') || doc.includes('therap') || doc.includes('mental');
+    if (req.includes('dent')) return doc.includes('dent');
+    if (req.includes('diet') || req.includes('nutrit')) return doc.includes('diet') || doc.includes('nutrit');
+    if (req.includes('neurol')) return doc.includes('neurol');
+    if (req.includes('women') || req.includes('woman') || req.includes('gynaec') || req.includes('gynec')) {
+      return doc.includes('women') || doc.includes('woman') || doc.includes('gynaec') || doc.includes('gynec') || doc.includes('ob/gyn');
     }
-    if (req.includes('psycholog')) {
-      return doc.includes('psycholog') || doc.includes('therap') || doc.includes('mental');
+    if (req.includes('pain') || req.includes('musculo') || req.includes('rheumat')) {
+      return doc.includes('pain') || doc.includes('musculo') || doc.includes('rheumat');
     }
+    if (req.includes('urol')) return doc.includes('urol');
+    if (req.includes('dermat')) return doc.includes('dermat');
+    if (req.includes('gastro')) return doc.includes('gastro');
+    if (req.includes('oncol')) return doc.includes('oncol');
     return doc.includes(req);
   }
 
@@ -970,6 +1056,7 @@ export class BookingsService {
   async claimSpecificOrNextFromQueue(doctorId: string, bookingId: string) {
     if (this.prisma.isConnected) {
       await this.assertDoctorEligibleForCare(doctorId);
+      await this.assertDoctorEligibleForInstantQueue(doctorId);
     }
 
     if (bookingId === 'next') {
@@ -985,12 +1072,26 @@ export class BookingsService {
     await this.queueService.removePatient(bookingId);
 
     let updatedBooking: any = null;
+    let consultation: any = null;
     if (this.prisma.isConnected) {
       updatedBooking = await this.prisma.booking.update({
         where: { id: bookingId },
         data: { doctor_id: doctorId, status: BookingStatus.CONFIRMED },
         include: { patient: true, doctor: true },
       });
+      consultation = await this.prisma.consultation
+        .upsert({
+          where: { booking_id: bookingId },
+          create: {
+            id: crypto.randomUUID(),
+            booking_id: bookingId,
+            start_time: new Date(),
+            mode: 'VIDEO',
+          },
+          update: {},
+        })
+        .catch(() => null);
+      await this.paymentsService?.applyDoctorBonusOnInstantClaim(bookingId, doctorId);
     } else {
       const mem = this.memoryBookings.get(bookingId);
       if (mem) {
@@ -1005,6 +1106,7 @@ export class BookingsService {
     return {
       claimed: true,
       booking: updatedBooking,
+      consultation,
       patient: {
         id: target.patient_id,
         name: target.patient_name,

@@ -55,6 +55,18 @@ export class ConsultationsService {
     );
   }
 
+  /** Accepts either a consultation.id or a booking.id and returns the canonical consultation.id */
+  private async resolveConsultationId(idOrBookingId: string): Promise<string> {
+    if (!this.prisma.isConnected || !this.isUuid(idOrBookingId)) return idOrBookingId;
+    const found = await this.prisma.consultation
+      .findFirst({
+        where: { OR: [{ id: idOrBookingId }, { booking_id: idOrBookingId }] },
+        select: { id: true },
+      })
+      .catch(() => null);
+    return found?.id || idOrBookingId;
+  }
+
   private assertScheduledTimeReached(booking: any, requesterRole?: string, existingNotes?: any) {
     if (!booking) return;
     if (booking.status === BookingStatus.CANCELLED) {
@@ -351,6 +363,7 @@ export class ConsultationsService {
     if (!file) {
       throw new BadRequestException('No image file provided for upload');
     }
+    consultationId = await this.resolveConsultationId(consultationId);
     await this.assertConsultationAccess(consultationId, requester);
 
     const ext = path.extname(file.originalname) || '.jpg';
@@ -414,6 +427,7 @@ export class ConsultationsService {
     dto: SaveNotesDto,
     requester?: { id: string; role?: string },
   ) {
+    consultationId = await this.resolveConsultationId(consultationId);
     await this.assertConsultationAccess(consultationId, requester);
     let consultation: any = null;
 
@@ -473,7 +487,27 @@ export class ConsultationsService {
     if (!dto.items || dto.items.length === 0) {
       throw new BadRequestException('At least one medication item is required to issue a prescription');
     }
+    consultationId = await this.resolveConsultationId(consultationId);
     await this.assertConsultationAccess(consultationId, doctorUser);
+
+    if (this.prisma.isConnected && doctorUser?.id && doctorUser?.role !== Role.ADMIN) {
+      const prescriber = await this.prisma.doctorProfile
+        .findUnique({ where: { user_id: doctorUser.id }, select: { specialty: true, availability_schedule: true } })
+        .catch(() => null);
+      const spec = (prescriber?.specialty || '').toLowerCase();
+      const regBody = String((prescriber?.availability_schedule as any)?.regulatory_body || '').toUpperCase();
+      const nonPrescribing =
+        doctorUser.role === Role.THERAPIST ||
+        spec.includes('counsel') ||
+        spec.includes('psycholog') ||
+        spec.includes('diet') ||
+        ['CPCN/CASSON', 'NACP/NPA', 'IDN'].includes(regBody);
+      if (nonPrescribing) {
+        throw new ForbiddenException(
+          'Only MDCN-licensed physicians, psychiatrists, and dentists can issue medication e-prescriptions.',
+        );
+      }
+    }
 
     // Retrieve consultation, doctor, and patient details
     let consultation: any = null;
@@ -603,6 +637,7 @@ export class ConsultationsService {
    * End Consultation Session
    */
   async endSession(consultationId: string, requester?: { id: string; role?: string }) {
+    consultationId = await this.resolveConsultationId(consultationId);
     await this.assertConsultationAccess(consultationId, requester);
     const endTime = new Date();
     let consultation: any = null;
@@ -790,6 +825,7 @@ export class ConsultationsService {
   }
 
   async getPatientContext(consultationId: string, doctorId: string) {
+    consultationId = await this.resolveConsultationId(consultationId);
     if (this.prisma.isConnected) {
       const consultation = await this.prisma.consultation.findUnique({
         where: { id: consultationId },
@@ -832,8 +868,13 @@ export class ConsultationsService {
         },
       });
 
+      const latestTriage = await (this.prisma as any).triageLog
+        ?.findFirst({ where: { patient_id: patient.id }, orderBy: { timestamp: 'desc' } })
+        .catch(() => null);
+
       return {
         consultation_id: consultationId,
+        latest_triage: latestTriage || null,
         patient: {
           id: patient.id,
           public_id: patient.public_id,
@@ -889,6 +930,7 @@ export class ConsultationsService {
     contentType = 'image/jpeg',
     requester?: { id: string; role?: string },
   ) {
+    consultationId = await this.resolveConsultationId(consultationId);
     await this.assertConsultationAccess(consultationId, requester);
     const ext = path.extname(filename) || '.jpg';
     const cleanName = `attachment_${consultationId.slice(0, 8)}_${Date.now()}${ext}`;
@@ -911,6 +953,7 @@ export class ConsultationsService {
     consultationId: string,
     body: { referral_note?: string; lab_requests?: unknown },
   ) {
+    consultationId = await this.resolveConsultationId(consultationId);
     if (this.prisma.isConnected) {
       const updated = await this.prisma.consultation.update({
         where: { id: consultationId },

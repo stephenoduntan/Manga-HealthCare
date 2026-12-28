@@ -152,7 +152,7 @@ export function InteractiveFAQAccordion({
           className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition ${
             isDark
               ? 'border border-white/25 bg-white/10 text-white hover:bg-white/20'
-              : 'border border-[#080331]/20 bg-white text-[#080331] hover:bg-[#f8f3eb]'
+              : 'border border-[#080331]/20 bg-white text-[#080331] hover:bg-[#f7f7f7]'
           }`}
         >
           <span>Visit our Help Centre</span>

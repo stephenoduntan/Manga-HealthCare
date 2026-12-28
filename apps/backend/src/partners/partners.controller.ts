@@ -125,7 +125,7 @@ export class PartnersController {
   @Post('diagnostics/:consultationId/result')
   @Roles('PARTNER', 'ADMIN')
   @AuditTarget('consultations')
-  @UseInterceptors(FileInterceptor('result'))
+  @UseInterceptors(FileInterceptor('result', CLINICAL_UPLOAD_MULTER_OPTIONS))
   @HttpCode(HttpStatus.OK)
   async uploadDiagnosticResult(
     @Param('consultationId') consultationId: string,

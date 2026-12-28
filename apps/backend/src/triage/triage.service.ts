@@ -76,7 +76,13 @@ export class TriageService {
    * Evaluates patient red flags and symptoms
    */
   async evaluate(dto: EvaluateTriageDto, currentUserId?: string) {
-    const patientId = dto.patient_id || currentUserId || 'ANONYMOUS_PATIENT';
+    const isUuid = (val?: string | null) =>
+      Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+    const patientId =
+      (isUuid(currentUserId) ? currentUserId : undefined) ||
+      dto.patient_id ||
+      currentUserId ||
+      'ANONYMOUS_PATIENT';
 
     const triageInput: TriageEvaluationInput = {
       patient_id: patientId,
@@ -89,8 +95,24 @@ export class TriageService {
 
     if (evaluation.status === 'HALT_AND_REDIRECT') {
       // 1. Log immutable record to emergency_redirect_log
+      let resolvedPatientUuid: string | undefined = isUuid(currentUserId)
+        ? currentUserId
+        : isUuid(patientId)
+        ? patientId
+        : undefined;
+      if (!resolvedPatientUuid && this.prisma.isConnected && patientId.toUpperCase().startsWith('PAT-')) {
+        try {
+          const foundUser = await this.prisma.user.findUnique({
+            where: { public_id: patientId.toUpperCase() },
+            select: { id: true },
+          });
+          if (foundUser?.id) resolvedPatientUuid = foundUser.id;
+        } catch {
+          // ignore lookup failure
+        }
+      }
       const logData = {
-        patient_id: patientId.includes('-') && patientId.length === 36 ? patientId : undefined,
+        patient_id: resolvedPatientUuid,
         symptoms_flagged: evaluation.symptoms_flagged,
         ambiguous_input: dto.chief_complaint,
         clarification_response: dto.clarification_response || null,

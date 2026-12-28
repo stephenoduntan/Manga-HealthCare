@@ -33,9 +33,13 @@ export default function DoctorLedgerPage() {
   }, []);
 
   const ledgerEntries: any[] = Array.isArray(ledgerData?.entries) ? ledgerData.entries : [];
-  const filtered = ledgerEntries.filter(
-    (entry) => statusFilter === 'ALL' || entry.payout_cycle_status === statusFilter,
-  );
+  const filtered = ledgerEntries.filter((entry) => {
+    if (statusFilter === 'ALL') return true;
+    if (statusFilter === 'PAID') {
+      return entry.payout_cycle_status === 'PAID_BIWEEKLY' || entry.payout_cycle_status === 'PAID';
+    }
+    return entry.payout_cycle_status === statusFilter;
+  });
 
   return (
     <div className="w-full space-y-8">
@@ -60,7 +64,7 @@ export default function DoctorLedgerPage() {
             providerId={providerId || 'DOC-PENDING'}
             totalPatientsSeen={ledgerData?.completed_consultations ?? ledgerEntries.length}
             accruedFeesNgn={ledgerData?.total_accrued_ngn ?? 0}
-            daysUntilBiweeklyPayout={3}
+            daysUntilBiweeklyPayout={ledgerData?.settlement_schedule?.countdown?.days ?? 3}
             verificationStatus={verStatus}
           />
           {(Number(ledgerData?.active_bonus_percent || 0) > 0 ||

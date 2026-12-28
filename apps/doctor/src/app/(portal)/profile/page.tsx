@@ -28,6 +28,7 @@ import {
   saveAuthSession,
 } from '@manga/portal-core/lib/api-client';
 import {
+  CLINICIAN_SPECIALTY_GROUPS,
   CLINICIAN_SPECIALTY_OPTIONS,
   ClinicianSpecialtyOption,
   getSpecialtyMeta,
@@ -485,10 +486,14 @@ export default function DoctorProfileDetailsPage() {
                         : 'border-neutral-200 bg-white'
                     }`}
                   >
-                    {CLINICIAN_SPECIALTY_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
+                    {CLINICIAN_SPECIALTY_GROUPS.map((grp) => (
+                      <optgroup key={grp.key} label={grp.title}>
+                        {grp.options.map((opt) => (
+                          <option key={opt.slug} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                   {/* <span className="text-[10px] text-[#747679] block mt-1">

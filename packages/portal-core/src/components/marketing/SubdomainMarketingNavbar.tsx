@@ -350,7 +350,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
   return (
     <header ref={headerRef} className="fixed top-3 right-0 left-0 sm:top-4 z-50 px-4 sm:px-6 lg:px-8">
       <div ref={navContainerRef} className="max-w-7xl mx-auto">
-        {/* OhMD-Aligned 3-Zone Floating Bar: Logo || Nav Items || Login + Get started */}
+        {/*Logo || Nav Items || Login + Get started */}
         <div className="h-16 sm:h-[68px] flex items-center justify-between gap-4">
           {/* Zone 1: Logo */}
           <Link ref={logoZoneRef} href={homeHref} className="flex items-center gap-2.5 shrink-0 group w-max md:w-[233.638px]">
@@ -518,6 +518,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                                         placement: 'solution_mega_menu',
                                       });
                                     }}
+                                    target="_blank"
                                     className="block p-3.5 rounded-lg bg-[#f8f3eb]/75 hover:bg-[#e1f4df]/70 border border-[#efeeeb] transition group"
                                   >
                                     <div className="flex items-center justify-between gap-2">
@@ -905,6 +906,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                               <Link
                                 key={prod.surface}
                                 href={resolvePortalHref(prod.surface, '/', activeSurface, mounted)}
+                                target="_blank"
                                 className="flex px-3 py-2 gap-2.5 rounded-xl bg-[#f8f3eb] text-xs font-semibold text-[#080331]"
                               >
                                 <Icon className="w-3.5 h-3.5 text-[#0f3e17] shrink-0" />

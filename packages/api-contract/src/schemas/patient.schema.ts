@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const BiologicalSexEnum = z.enum(['MALE', 'FEMALE', 'INTERSEX']);
+export const BiologicalSexEnum = z.enum(['MALE', 'FEMALE', 'INTERSEX', 'PREFER_NOT_TO_SAY']);
 export type BiologicalSex = z.infer<typeof BiologicalSexEnum>;
 
 export const BloodGroupEnum = z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'UNKNOWN']);
@@ -9,7 +9,7 @@ export type BloodGroup = z.infer<typeof BloodGroupEnum>;
 export const GenotypeEnum = z.enum(['AA', 'AS', 'SS', 'AC', 'SC', 'UNKNOWN']);
 export type Genotype = z.infer<typeof GenotypeEnum>;
 
-export const AllergySeverityEnum = z.enum(['MILD', 'MODERATE', 'SEVERE']);
+export const AllergySeverityEnum = z.enum(['MILD', 'MODERATE', 'SEVERE', 'SEVERE_ANAPHYLAXIS']);
 export type AllergySeverity = z.infer<typeof AllergySeverityEnum>;
 
 export const MedicalHistoryItemSchema = z.object({
@@ -19,7 +19,8 @@ export const MedicalHistoryItemSchema = z.object({
 });
 
 export const AllergyItemSchema = z.object({
-  allergen: z.string(),
+  allergen: z.string().optional(),
+  substance: z.string().optional(),
   reaction: z.string().optional(),
   severity: AllergySeverityEnum.optional(),
 });

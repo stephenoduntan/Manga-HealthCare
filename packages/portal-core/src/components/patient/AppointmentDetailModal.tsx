@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -15,7 +15,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { authorizedApiFetch, getApiBaseUrl } from '@manga/portal-core/lib/api-client';
+import { authorizedApiFetch, getApiBaseUrl, getAuthSession } from '@manga/portal-core/lib/api-client';
 import { useConsultationMessages } from '@manga/portal-core/hooks/use-portal-queries';
 
 export interface AppointmentDetailModalProps {
@@ -46,6 +46,12 @@ export function AppointmentDetailModal({
   const [submittingRating, setSubmittingRating] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    setSelectedRating(consultation?.rating || 5);
+    setFeedbackNote(consultation?.feedback || '');
+    setActionNotice(null);
+  }, [booking?.id, consultation?.rating, consultation?.feedback]);
+
   if (!booking) return null;
 
   const notes = consultation?.notes || {};
@@ -73,10 +79,24 @@ export function AppointmentDetailModal({
       `/api/v1/clinical-docs/prescriptions/${encodeURIComponent(rxId)}/download`,
     );
     if (res.ok && res.data?.download_url) {
-      const url = res.data.download_url.startsWith('http')
-        ? res.data.download_url
-        : `${getApiBaseUrl()}${res.data.download_url}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const rawUrl = String(res.data.download_url);
+      if (/^https?:\/\//i.test(rawUrl) && !rawUrl.startsWith(getApiBaseUrl())) {
+        window.open(rawUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${getApiBaseUrl()}${rawUrl}`;
+      const token = getAuthSession()?.access_token;
+      const pdfRes = await fetch(fullUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (pdfRes.ok) {
+        const blob = await pdfRes.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 30_000);
+      } else {
+        setActionNotice('Unable to download signed prescription PDF right now.');
+      }
     } else {
       setActionNotice('Signed prescription PDF is not available yet.');
     }
@@ -341,12 +361,38 @@ export function AppointmentDetailModal({
                   </p>
                 )}
                 {labRequests && (
-                  <p className="text-[#080331]">
+                  <div className="text-[#080331] space-y-1">
                     <strong>Diagnostic Requests:</strong>{' '}
-                    {typeof labRequests === 'string'
-                      ? labRequests
-                      : JSON.stringify(labRequests)}
-                  </p>
+                    {typeof labRequests === 'string' ? (
+                      <span>{labRequests}</span>
+                    ) : Array.isArray(labRequests) ? (
+                      <span>{labRequests.map((x: any) => (typeof x === 'string' ? x : x.test_name)).filter(Boolean).join(', ')}</span>
+                    ) : (
+                      <span>
+                        {Array.isArray(labRequests.tests)
+                          ? labRequests.tests.join(', ')
+                          : typeof labRequests.requested_tests === 'string'
+                          ? labRequests.requested_tests
+                          : 'Diagnostic orders attached'}
+                      </span>
+                    )}
+                    {Array.isArray(labRequests?.uploaded_results) && labRequests.uploaded_results.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1.5">
+                        {labRequests.uploaded_results.map((r: any, idx: number) => (
+                          <a
+                            key={r.id || idx}
+                            href={r.result_url?.startsWith('http') ? r.result_url : `${getApiBaseUrl()}${r.result_url || ''}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-[#4865ff] text-[11px] font-semibold border border-[#4865ff]/25"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>{r.test_name || r.file_name || `Result #${idx + 1}`}</span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}

@@ -168,13 +168,25 @@ export class PaymentsService {
       specialtyText.includes('therapy') ||
       specialtyText.includes('mental');
 
-    const baseFee = isFollowup
-      ? isMentalHealth
-        ? pricingConfig.mental_health_followup_fee
-        : pricingConfig.general_followup_fee
-      : isMentalHealth
-      ? pricingConfig.mental_health_consultation_fee
-      : pricingConfig.general_consultation_fee;
+    const followupAddonFee = isMentalHealth
+      ? pricingConfig.mental_health_followup_fee
+      : pricingConfig.general_followup_fee;
+    let includeFollowupAddon = false;
+    if (!isFollowup && booking?.id) {
+      const addonMarker = await this.prisma.auditLog
+        .findFirst({
+          where: { action: 'BOOKING_FOLLOWUP_ADDON_SELECTED', target_record: `BOOKING:${booking.id}` },
+        })
+        .catch(() => null);
+      includeFollowupAddon = Boolean(addonMarker);
+    }
+
+    const baseFee =
+      (isFollowup
+        ? followupAddonFee
+        : isMentalHealth
+        ? pricingConfig.mental_health_consultation_fee
+        : pricingConfig.general_consultation_fee) + (includeFollowupAddon ? followupAddonFee : 0);
 
     const [patientDiscountPercent, doctorBonusPercent] = await Promise.all([
       this.getActivePatientDiscountPercent(booking?.patient_id),
@@ -204,6 +216,8 @@ export class PaymentsService {
       doctor_id: booking?.doctor_id || null,
       patient_email: booking?.patient?.email || null,
       is_followup: isFollowup,
+      include_followup_addon: includeFollowupAddon,
+      followup_addon_fee: includeFollowupAddon ? followupAddonFee : 0,
       base_fee: baseFee,
       patient_discount_percent: patientDiscountPercent,
       doctor_bonus_percent: doctorBonusPercent,
@@ -434,6 +448,34 @@ export class PaymentsService {
                 },
               })
               .catch(() => undefined);
+          }
+          if (updatedBooking.patient_id && (baseSplit as any)?.include_followup_addon) {
+            await this.prisma.auditLog
+              .create({
+                data: {
+                  user_id: updatedBooking.patient_id,
+                  action: 'PATIENT_FOLLOWUP_ADDON_CREDIT_EARNED',
+                  target_record: JSON.stringify({ booking_id: updatedBooking.id }),
+                },
+              })
+              .catch(() => undefined);
+          }
+          if (updatedBooking.patient_id && updatedBooking.is_followup) {
+            const [earned, redeemed] = await Promise.all([
+              this.prisma.auditLog.count({ where: { user_id: updatedBooking.patient_id, action: 'PATIENT_FOLLOWUP_ADDON_CREDIT_EARNED' } }),
+              this.prisma.auditLog.count({ where: { user_id: updatedBooking.patient_id, action: 'PATIENT_FOLLOWUP_ADDON_CREDIT_REDEEMED' } }),
+            ]).catch(() => [0, 0]);
+            if (earned > redeemed) {
+              await this.prisma.auditLog
+                .create({
+                  data: {
+                    user_id: updatedBooking.patient_id,
+                    action: 'PATIENT_FOLLOWUP_ADDON_CREDIT_REDEEMED',
+                    target_record: JSON.stringify({ booking_id: updatedBooking.id }),
+                  },
+                })
+                .catch(() => undefined);
+            }
           }
           if (
             payment.doctor_id &&

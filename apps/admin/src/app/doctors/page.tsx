@@ -17,6 +17,7 @@ import {
   X,
   ExternalLink,
 } from 'lucide-react';
+import { getSpecialtyMeta } from '@manga/portal-core/lib/clinician-specialties';
 import { adminApiFetch } from '@/lib/api-client';
 import {
   useAdminVerifications,
@@ -389,6 +390,14 @@ export default function AdminDoctorVettingPage() {
                           {doc.publicId}
                         </span>
                       )}
+                      {doc.isLocum && (
+                        <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-[#ebf0f8] text-[#4865ff]">
+                          LOCUM
+                        </span>
+                      )}
+                      <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-white border border-neutral-200 text-[#0f3e17]">
+                        {getSpecialtyMeta(doc.specialty).regulatoryBody}
+                      </span>
                     </div>
 
                     <p className="text-xs text-[#222326]">
@@ -427,7 +436,7 @@ export default function AdminDoctorVettingPage() {
                           onClick={() => handleApproveDoctor(doc.id)}
                           className="bg-[#0a3922] text-white px-5 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5"
                         >
-                          <UserCheck className="w-3.5 h-3.5 text-[#31ce01]" /> Approve MDCN
+                          <UserCheck className="w-3.5 h-3.5 text-[#31ce01]" /> Approve {getSpecialtyMeta(doc.specialty).regulatoryBody}
                         </button>
                       </>
                     )}

@@ -30,7 +30,7 @@ import {
   Lock,
   Calendar,
 } from 'lucide-react';
-import { authorizedApiFetch, getAuthSession } from '@manga/portal-core/lib/api-client';
+import { authorizedApiFetch, getApiBaseUrl, getAuthSession } from '@manga/portal-core/lib/api-client';
 import { useConsultationDetail, useDoctorProfile } from '@manga/portal-core/hooks/use-portal-queries';
 import { useConsultationRealtime } from '@manga/portal-core/hooks/use-consultation-realtime';
 import { ConsultationClosingAlert } from '@manga/portal-core/components/ConsultationClosingAlert';
@@ -136,12 +136,14 @@ export default function DoctorConsultationWorkspace() {
     };
   }, [consultation?.id, encounterId, loadingConsult, consultation, isTimeLocked, isCancelledBooking, roomLockMessage]);
 
+  const activeConsultationId = consultation?.id || encounterId;
+
   const { data: patientContext, isLoading: loadingContext } = useQuery({
-    queryKey: ['consultation', encounterId, 'patient-context'],
-    enabled: Boolean(encounterId),
+    queryKey: ['consultation', activeConsultationId, 'patient-context'],
+    enabled: Boolean(activeConsultationId),
     queryFn: async () => {
       const res = await authorizedApiFetch(
-        `/api/v1/consultations/${encodeURIComponent(encounterId)}/patient-context`,
+        `/api/v1/consultations/${encodeURIComponent(activeConsultationId)}/patient-context`,
       );
       if (!res.ok) return null;
       return res.data;
@@ -166,7 +168,12 @@ export default function DoctorConsultationWorkspace() {
   const patientProfile = patient?.patient_profile || patient;
   const triageLog = consultation?.booking?.triage_log;
   const doctorName = doctorProfile?.name || session?.user?.name || 'Attending Clinician';
-  const mdcnNumber = doctorProfile?.mdcn_license_number || doctorProfile?.public_id || session?.user?.public_id || '';
+  const mdcnNumber =
+    doctorProfile?.doctor_profile?.mdcn_license_number ||
+    doctorProfile?.mdcn_license_number ||
+    doctorProfile?.public_id ||
+    session?.user?.public_id ||
+    '';
 
   const severeAndAllAllergies = useMemo(() => {
     const drug = Array.isArray(patientProfile?.drug_allergies) ? patientProfile.drug_allergies : [];
@@ -767,27 +774,35 @@ export default function DoctorConsultationWorkspace() {
           </div>
 
           {/* Patient Attachments */}
-          {Array.isArray(consultation.attachments) && consultation.attachments.length > 0 && (
-            <div className="bg-white rounded-xl p-4 border border-[#efeeeb] space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#080331]">
-                <ImageIcon className="w-4 h-4 text-[#4865ff]" />
-                <span>Uploaded Clinical Attachments ({consultation.attachments.length})</span>
+          {(() => {
+            const atts: string[] = Array.isArray(consultation?.uploaded_images)
+              ? consultation.uploaded_images
+              : Array.isArray(consultation?.attachments)
+              ? consultation.attachments
+              : [];
+            if (atts.length === 0) return null;
+            return (
+              <div className="bg-white rounded-xl p-4 border border-[#efeeeb] space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#080331]">
+                  <ImageIcon className="w-4 h-4 text-[#4865ff]" />
+                  <span>Uploaded Clinical Attachments ({atts.length})</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {atts.map((att: string, idx: number) => (
+                    <a
+                      key={`${att}-${idx}`}
+                      href={att.startsWith('http') ? att : `${getApiBaseUrl()}${att}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-[#4865ff] underline bg-[#ebf0f8] px-3 py-1.5 rounded-xl"
+                    >
+                      Attachment #{idx + 1}
+                    </a>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {consultation.attachments.map((att: string, idx: number) => (
-                  <a
-                    key={`${att}-${idx}`}
-                    href={att}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-[#4865ff] underline bg-[#ebf0f8] px-3 py-1.5 rounded-xl"
-                  >
-                    Attachment #{idx + 1}
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Clinical Dialogue Notes */}
           <div className="bg-white rounded-xl border border-[#efeeeb] flex flex-col h-[260px] overflow-hidden">

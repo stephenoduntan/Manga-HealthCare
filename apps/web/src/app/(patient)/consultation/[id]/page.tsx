@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { EmptyStateCard, WarmSkeleton } from '@manga/design-system';
-import { authorizedApiFetch } from '@manga/portal-core/lib/api-client';
+import { authorizedApiFetch, getApiBaseUrl } from '@manga/portal-core/lib/api-client';
 import { useConsultationDetail } from '@manga/portal-core/hooks/use-portal-queries';
 import { useConsultationRealtime } from '@manga/portal-core/hooks/use-consultation-realtime';
 import { ConsultationClosingAlert } from '@manga/portal-core/components/ConsultationClosingAlert';
@@ -78,6 +78,7 @@ export default function PatientConsultationRoomPage() {
 
   const [isMicOn, setIsMicOn] = useState(true);
   const [isVideoOn, setIsVideoOn] = useState(true);
+  const [roomMode, setRoomMode] = useState<'VIDEO' | 'AUDIO' | 'CHAT'>('VIDEO');
   const [callDuration, setCallDuration] = useState(0);
   const [isCallActive, setIsCallActive] = useState(true);
   const [showFollowUpPrompt, setShowFollowUpPrompt] = useState(false);
@@ -195,26 +196,17 @@ export default function PatientConsultationRoomPage() {
 
   const handlePhotoUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!encounterId) return;
+    const activeId = consultation?.id || encounterId;
+    if (!activeId || !selectedFile) return;
     setIsUploading(true);
-    if (selectedFile) {
-      const formData = new FormData();
-      formData.append('image', selectedFile);
-      await authorizedApiFetch(
-        `/api/v1/consultations/${encodeURIComponent(encounterId)}/attachments`,
-        { method: 'POST', body: formData },
-      );
-    } else {
-      await authorizedApiFetch(
-        `/api/v1/consultations/${encodeURIComponent(encounterId)}/attachments`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            filename: `symptom-${Date.now()}.jpg`,
-            content_type: 'image/jpeg',
-          }),
-        },
-      );
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+    const uploadRes = await authorizedApiFetch(
+      `/api/v1/consultations/${encodeURIComponent(activeId)}/attachments`,
+      { method: 'POST', body: formData },
+    );
+    if (uploadRes.ok && photoCaption.trim()) {
+      await sendMessage(`[Attachment note] ${photoCaption.trim()}`);
     }
     setPhotoCaption('');
     setSelectedFile(null);
@@ -280,7 +272,7 @@ export default function PatientConsultationRoomPage() {
             </h1>
             <p className="text-sm text-[#747679] max-w-md mx-auto">
               {isNoAttendanceBooking
-                ? 'The 1-hour grace window after the scheduled end time has elapsed. View the Past Consultations tab for automatic refund or discount details.'
+                ? 'The 1-hour grace window after the scheduled end time has elapsed. View the Past Consultations tab for automatic refund or goodwill credit details.'
                 : isCancelledBooking
                 ? 'This booking was cancelled and the consultation room is closed.'
                 : roomLockMessage ||
@@ -380,48 +372,81 @@ export default function PatientConsultationRoomPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-[#080331] text-white rounded-xl p-6 min-h-[340px] flex flex-col justify-between">
-            <div className="flex items-center justify-between text-xs text-white/75">
+          <div className="bg-[#080331] text-white rounded-xl p-6 min-h-[340px] flex flex-col justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#31ce01]" /> End-to-End Encrypted WebRTC
               </span>
-              <span className="font-mono">{isVideoOn ? 'Camera On' : 'Audio Only'}</span>
+              <div className="inline-flex items-center gap-1 bg-white/10 p-1 rounded-full">
+                {(['VIDEO', 'AUDIO', 'CHAT'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setRoomMode(m);
+                      setIsVideoOn(m === 'VIDEO');
+                    }}
+                    className={`px-3 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer ${
+                      roomMode === m
+                        ? 'bg-[#e1f4df] text-[#0a3922]'
+                        : 'text-white/75 hover:text-white'
+                    }`}
+                  >
+                    {m === 'VIDEO' ? 'HD Video' : m === 'AUDIO' ? 'Audio Only' : '3G Chat'}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {liveVideo && authenticatedRoomUrl && isVideoOn ? (
-              <iframe
-                src={authenticatedRoomUrl}
-                title="Manga Healthcare Live Consultation Video"
-                allow="camera; microphone; fullscreen; display-capture; autoplay"
-                className="w-full h-[320px] my-3 rounded-xl border-0 bg-black"
-              />
+            {liveVideo && authenticatedRoomUrl && roomMode !== 'CHAT' ? (
+              <div className="relative">
+                <iframe
+                  src={authenticatedRoomUrl}
+                  title="Manga Healthcare Live Consultation Video"
+                  allow="camera; microphone; fullscreen; display-capture; autoplay"
+                  className={`w-full rounded-xl border-0 bg-black transition-all ${
+                    roomMode === 'AUDIO' ? 'h-[64px] opacity-85' : 'h-[320px] my-1'
+                  }`}
+                />
+                {roomMode === 'AUDIO' && (
+                  <p className="text-center text-xs text-[#d2f2e3] pt-3">
+                    Low-bandwidth Audio Only active — voice stays connected while camera streaming is minimized.
+                  </p>
+                )}
+              </div>
             ) : (
               <div className="text-center py-8 space-y-2">
-                <p className="font-serif text-2xl">
+                <p className="font-serif text-2xl font-normal">
                   {attendingDoctor
                     ? `Connected with ${attendingDoctor.name}`
                     : 'Waiting in Lobby for Clinician Claim'}
                 </p>
                 <p className="text-xs text-white/70">
-                  {roomUrl && liveVideo
-                    ? 'Camera paused locally — re-enable Camera On or open Daily room above.'
+                  {roomMode === 'CHAT'
+                    ? '3G Low-Bandwidth Chat mode active — continue messaging and uploading photos cleanly.'
                     : 'Your structured bio-data and severe allergy alerts are shared securely under NDPR rules.'}
                 </p>
               </div>
             )}
 
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => setIsMicOn((v) => !v)}
                 className="p-3 rounded-full bg-white/15 hover:bg-white/25 transition"
+                title={isMicOn ? 'Mute mic' : 'Unmute mic'}
               >
                 {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5 text-[#ff643b]" />}
               </button>
               <button
                 type="button"
-                onClick={() => setIsVideoOn((v) => !v)}
+                onClick={() => {
+                  const next = !isVideoOn;
+                  setIsVideoOn(next);
+                  setRoomMode(next ? 'VIDEO' : 'AUDIO');
+                }}
                 className="p-3 rounded-full bg-white/15 hover:bg-white/25 transition"
+                title={isVideoOn ? 'Switch to Audio Only' : 'Turn Camera On'}
               >
                 {isVideoOn ? (
                   <VideoIcon className="w-5 h-5" />
@@ -429,6 +454,17 @@ export default function PatientConsultationRoomPage() {
                   <VideoOff className="w-5 h-5 text-[#ff643b]" />
                 )}
               </button>
+              {authenticatedRoomUrl && (
+                <a
+                  href={authenticatedRoomUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Full Room</span>
+                </a>
+              )}
               <button
                 type="button"
                 onClick={handleLeaveRoom}
@@ -467,8 +503,8 @@ export default function PatientConsultationRoomPage() {
 
             <button
               type="submit"
-              disabled={isUploading}
-              className="px-5 py-2 rounded-full bg-[#0a3922] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              disabled={isUploading || !selectedFile}
+              className="px-5 py-2 rounded-full bg-[#0a3922] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>{isUploading ? 'Uploading...' : 'Attach Image'}</span>
@@ -481,7 +517,7 @@ export default function PatientConsultationRoomPage() {
                 {uploadedPhotos.map((url, idx) => (
                   <a
                     key={idx}
-                    href={url}
+                    href={url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`}
                     target="_blank"
                     rel="noreferrer"
                     className="text-xs font-mono px-3 py-1.5 rounded-full bg-[#ebf0f8] text-[#4865ff]"
@@ -581,8 +617,8 @@ export default function PatientConsultationRoomPage() {
 
               <button
                 type="button"
-                onClick= {() => setShowFollowUpPrompt(false)}
-                aria-label="Close patient verification modal"
+                onClick={() => setShowFollowUpPrompt(false)}
+                aria-label="Close follow-up session prompt"
                 className="p-2 rounded-full bg-white border border-neutral-200 text-[#080331] hover:bg-neutral-100 shrink-0"
               >
                 <X className="w-4 h-4" />
@@ -599,7 +635,7 @@ export default function PatientConsultationRoomPage() {
               <strong className="text-[#080331]">
                 {attendingDoctor?.name || 'your attending clinician'}
               </strong>{' '}
-              (eligible for Manga Healthcare&apos;s discounted 14-day follow-up rate)?
+              using Manga Healthcare&apos;s optional 14-day Follow-Up continuity fee (₦5,000 Medical / ₦7,500 Therapy)?
             </p>
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-1">

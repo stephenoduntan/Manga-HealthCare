@@ -234,7 +234,7 @@ export default function DoctorWorkspacePage() {
         providerId={providerId || 'DOC-PENDING'}
         totalPatientsSeen={ledgerData?.completed_consultations ?? completedEncounters.length}
         accruedFeesNgn={ledgerData?.total_accrued_ngn ?? 0}
-        daysUntilBiweeklyPayout={3}
+        daysUntilBiweeklyPayout={ledgerData?.settlement_schedule?.countdown?.days ?? 3}
         verificationStatus={verificationStatus}
       />
 

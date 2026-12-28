@@ -187,7 +187,7 @@ export default function PartnerAuthPage() {
           </h1>
           <p className="text-xs text-[#747679]">
             {flow === 'SIGNUP'
-              ? 'Verify your facility email, then complete your 3-step accreditation setup.'
+              ? 'Verify your facility email, then complete your 4-step accreditation setup.'
               : 'Sign in with your verified Partner ID (PRT-XXXX) or  facility email.'}
           </p>
         </div>

@@ -86,6 +86,7 @@ export const TriageEvaluationResultSchema = z.object({
   status: TriageStatusEnum,
   symptoms_flagged: z.array(RedFlagCodeEnum),
   message: z.string(),
+  triage_clearance_token: z.string().nullable().optional(),
   clarifying_question: z.string().optional(),
   emergency_contacts: z
     .object({

@@ -224,7 +224,7 @@ export default function PartnerLookupDashboard() {
                   setIncompleteDismissed(true);
                   setShowIncompleteModal(false);
                 }}
-                className="px-5 py-2.5 rounded-full border border-neutral-200 text-xs font-semibold text-[#f7f7f7] hover:bg-[#f8f3eb] transition"
+                className="px-5 py-2.5 rounded-full border border-neutral-200 text-xs font-semibold text-[#080331] hover:bg-[#f8f3eb] transition"
               >
                 Complete Later
               </button>

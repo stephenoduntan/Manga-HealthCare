@@ -22,7 +22,8 @@ export default function PatientTriageInterceptorPage() {
   const runEvaluation = async (selectedCodes: string[]) => {
     setIsEvaluating(true);
     try {
-      const activePatientId = getAuthSession()?.user?.public_id || 'PATIENT';
+      const session = getAuthSession();
+      const activePatientId = session?.user?.id || session?.user?.public_id || 'PATIENT';
       const payload = {
         patient_id: activePatientId,
         selected_red_flags: selectedCodes as RedFlagCode[],
@@ -48,7 +49,15 @@ export default function PatientTriageInterceptorPage() {
         if (result.triage_clearance_token && typeof window !== 'undefined') {
           window.sessionStorage.setItem('manga_triage_clearance_token', result.triage_clearance_token);
         }
-        router.push('/book?triage=cleared');
+        const nextQs = new URLSearchParams({ triage: 'cleared' });
+        if (typeof window !== 'undefined') {
+          const curParams = new URLSearchParams(window.location.search);
+          for (const key of ['intent', 'specialty', 'followup', 'followup_addon', 'doctorId']) {
+            const val = curParams.get(key);
+            if (val) nextQs.set(key, val);
+          }
+        }
+        router.push(`/book?${nextQs.toString()}`);
       }
     } finally {
       setIsEvaluating(false);
@@ -66,18 +75,22 @@ export default function PatientTriageInterceptorPage() {
         </p>
       </div>
 
-      {/* <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
-        <label className="block text-xs font-semibold uppercase tracking-wider text-[#080331]">
-          Chief Complaint / Symptom Note <span className="text-[#ff3b3b]">*</span>
+      <div className="bg-white rounded-xl p-6 sm:p-8 border border-[#efeeeb] space-y-3">
+        <label
+          htmlFor="triage-chief-complaint"
+          className="block text-xs font-semibold uppercase tracking-wider text-[#080331]"
+        >
+          Chief Complaint / Symptom Note
         </label>
         <textarea
+          id="triage-chief-complaint"
           rows={2}
           value={chiefComplaint}
           onChange={(e) => setChiefComplaint(e.target.value)}
-          placeholder="Describe your symptoms (e.g. headache, cough, skin rash). Note: vague terms like 'severe pain' will prompt a clarifying question."
+          placeholder="Briefly describe your symptoms (e.g. headache, cough, skin rash). Phrases like 'severe pain' will trigger a clarifying safety question."
           className="w-full text-sm border border-neutral-200 rounded-xl p-3 bg-[#f8f3eb]/20 focus:outline-none focus:border-[#4865ff]"
         />
-      </div> */}
+      </div>
 
       {clarificationQuestion && (
         <form

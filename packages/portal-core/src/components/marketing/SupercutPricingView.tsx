@@ -102,7 +102,7 @@ const COMPARISON_GROUPS: MatrixGroup[] = [
         therapy: '45 min',
       },
       {
-        label: 'Browser-based HD Video, Audio & 3G Chat',
+        label: 'Browser-based HD Video, Audio & Chat',
         sublabel: 'Zero app downloads; smooth low-bandwidth fallback',
         gp: true,
         therapy: true,
@@ -231,7 +231,7 @@ export function SupercutPricingView() {
     <div className="w-full bg-[#f8f3eb]">
       {/* 1. Hero Text (Supercut architectural framed rail + two-tone heading) */}
       <section className="w-full bg-[#f7f5f2]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-32 sm:pt-48">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-0 pt-32 sm:pt-48">
           <div className="max-w-4xl mx-auto space-y-8 text-center">
             {/* <span className="inline-flex items-center gap-2 rounded-full bg-[#e1f4df] border border-[#b1dbb8] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0f3e17]">
               Pay-Per-Consultation • Nigerian Naira
@@ -247,10 +247,10 @@ export function SupercutPricingView() {
         </div>
 
         {/* 2. Separated Pricing Cards (General GP vs. Therapy, with Follow-Up Add-on Switch) */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-20 py-12 sm:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {/* Card 1: General GP */}
-            <article className="rounded-2xl bg-white border border-[#e2dfd7] p-6 sm:p-8 shadow-[0_14px_34px_rgba(75,68,57,0.06)] flex flex-col justify-between gap-8">
+            <article className="rounded-2xl bg-white border border-[#e2dfd7] p-8 sm:p-10 shadow-[0_14px_34px_rgba(75,68,57,0.06)] flex flex-col justify-between gap-8">
               <div className="space-y-6">
                 {/* Top row: Plan pill + Follow-Up Add-on Switch */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
@@ -303,7 +303,7 @@ export function SupercutPricingView() {
                 <ul className="space-y-3 text-sm text-[#222326] pt-1">
                   {[
                     '“Talk to Doctor Now” instant lobby or scheduled 30-min GP slot',
-                    'Mandatory 8-point emergency triage before payment (₦0 halt)',
+                    'Mandatory 8-point emergency triage before payment',
                     'Low-bandwidth HD Video, Audio, or 3G Chat + rash/lab photos',
                     'Structured SOAP summary & MDCN-stamped PDF E-Prescription',
                     'Verifiable PAT-XXXX counter pass for pharmacies & labs',
@@ -320,13 +320,17 @@ export function SupercutPricingView() {
               </div>
 
               {/* Bottom CTA */}
-              <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-end gap-3">
                 {/* <span className="text-xs text-[#747679]">
                   Paystack • Card, Transfer, USSD
                 </span> */}
                 <Link
-                  href="/auth?flow=signup&intent=instant"
-                  className="bg-[#ff643b] text-white hover:bg-brightness-110 rounded-2xl px-6 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow-xs"
+                  href={
+                    gpFollowUp
+                      ? '/auth?flow=signup&intent=instant&specialty=general-practitioner&followup_addon=1'
+                      : '/auth?flow=signup&intent=instant&specialty=general-practitioner'
+                  }
+                  className="bg-[#ff643b] text-white hover:brightness-110 rounded-full px-6 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow-xs"
                 >
                   <span>Schedule a Consultation</span>
                   <ArrowRight className="w-4 h-4" />
@@ -335,11 +339,11 @@ export function SupercutPricingView() {
             </article>
 
             {/* Card 2: Therapy & Behavioural Health */}
-            <article className="rounded-2xl bg-[#fcfdff] border-2 border-[#0a3922]/85 p-6 sm:p-8 shadow-[0_18px_40px_rgba(10,57,34,0.08)] flex flex-col justify-between gap-8">
+            <article className="rounded-2xl bg-[#fcfdff] border border-[#e2dfd7] p-8 sm:p-10 shadow-[0_18px_40px_rgba(10,57,34,0.08)] flex flex-col justify-between gap-8">
               <div className="space-y-6">
                 {/* Top row: Plan pill + Follow-Up Add-on Switch */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a3922] text-white px-3.5 py-1 text-xs font-semibold tracking-wide">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4865ff]/20 text-[#4865ff] px-3.5 py-1 text-xs font-semibold tracking-wide">
                     {/* <CalendarClock className="w-3.5 h-3.5" /> */}
                     THERAPY
                   </span>
@@ -375,13 +379,13 @@ export function SupercutPricingView() {
                       {formatNaira(therapyTotal)}
                     </span>
                     <span className="text-sm text-[#747679]">
-                      {therapyFollowUp ? '/ session + 14-day follow-up' : '/ 45-min session'}
+                      {therapyFollowUp ? '/ session + 14-day follow-up' : '/ session'}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-[#5a5c63] leading-relaxed">
                     {therapyFollowUp
                       ? 'Includes ₦15,000 scheduled therapy session + ₦7,500 optional 14-day follow-up add-on for care continuity.'
-                      : 'Protected 45-minute therapy session (₦15,000). Toggle on a 14-day follow-up add-on for a separate ₦7,500 fee.'}
+                      : 'Protected therapy session up to 45-minute, with optional follow-up session billed at separate ₦7,500 fee.'}
                   </p>
                 </div>
 
@@ -406,13 +410,17 @@ export function SupercutPricingView() {
               </div>
 
               {/* Bottom CTA */}
-              <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-end gap-3">
                 {/* <span className="text-xs text-[#747679]">
                   Scheduled only • Confidential
                 </span> */}
                 <Link
-                  href="/auth?flow=signup&intent=schedule"
-                  className="bg-[#080331] text-white hover:bg-[#171154] rounded-2xl px-6 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow-xs"
+                  href={
+                    therapyFollowUp
+                      ? '/auth?flow=signup&intent=schedule&specialty=clinical-psychologist&followup_addon=1'
+                      : '/auth?flow=signup&intent=schedule&specialty=clinical-psychologist'
+                  }
+                  className="bg-[#080331]/5 text-[#080331] hover:bg-white border border-[#080331]/20 rounded-full px-6 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow-xs"
                 >
                   <span>Book Therapy Session</span>
                   <ArrowRight className="w-4 h-4" />
@@ -425,7 +433,7 @@ export function SupercutPricingView() {
 
       {/* 3. What You Get Comparison Matrix (Supercut "Everything you need..." layout) */}
       <section className="w-full">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-16 sm:py-20 space-y-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-0 py-16 sm:py-20 space-y-12">
           <div className="max-w-4xl space-y-2">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0f3e17] block">
               What you get

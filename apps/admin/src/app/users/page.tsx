@@ -22,6 +22,13 @@ import {
   Star,
 } from 'lucide-react';
 import {
+  CLINICIAN_SPECIALTY_GROUPS,
+  PARTNER_FACILITY_TYPE_OPTIONS,
+  getPartnerFacilityMeta,
+  getSpecialtyMeta,
+  type CanonicalPartnerFacilityType,
+} from '@manga/portal-core/lib/clinician-specialties';
+import {
   useAdminUsers,
   useAdminOnboardUser,
   useAdminUpdateUserStatus,
@@ -79,7 +86,7 @@ export default function AdminUsersDirectoryPage() {
 
   // Partner fields
   const [facilityName, setFacilityName] = useState('');
-  const [facilityType, setFacilityType] = useState<'PHARMACY' | 'DIAGNOSTIC_LAB' | 'REFERRAL_CLINIC'>('PHARMACY');
+  const [facilityType, setFacilityType] = useState<CanonicalPartnerFacilityType>('PHARMACY');
   const [partnerLicense, setPartnerLicense] = useState('');
   const [facilityAddress, setFacilityAddress] = useState('');
 
@@ -550,7 +557,7 @@ export default function AdminUsersDirectoryPage() {
                   Account Portal Role
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {(['PATIENT', 'DOCTOR', 'THERAPIST', 'PARTNER'] as const).map((r) => (
+                  {(['PATIENT', 'DOCTOR', 'THERAPIST', 'LOCUM', 'PARTNER'] as const).map((r) => (
                     <button
                       key={r}
                       type="button"
@@ -685,22 +692,32 @@ export default function AdminUsersDirectoryPage() {
                 onboardRole === 'THERAPIST' ||
                 onboardRole === 'LOCUM') && (
                 <div className="p-4 rounded-lg bg-[#f8f3eb]/70 border border-[#efeeeb] space-y-3">
-                  <strong className="text-[#080331] block">Clinician MDCN &amp; Billing Setup</strong>
+                  <strong className="text-[#080331] block">
+                    Clinician {getSpecialtyMeta(specialty).regulatoryBody} &amp; Billing Setup
+                  </strong>
                   <div className="grid grid-cols-2 gap-3">
                     <input
                       type="text"
                       value={mdcnLicense}
                       onChange={(e) => setMdcnLicense(e.target.value)}
-                      placeholder="MDCN Folio Number"
+                      placeholder={`${getSpecialtyMeta(specialty).regulatoryBody} License / Reg No.`}
                       className="border border-neutral-200 rounded-xl px-3 py-2 bg-white"
                     />
-                    <input
-                      type="text"
+                    <select
                       value={specialty}
                       onChange={(e) => setSpecialty(e.target.value)}
-                      placeholder="Specialty"
                       className="border border-neutral-200 rounded-xl px-3 py-2 bg-white"
-                    />
+                    >
+                      {CLINICIAN_SPECIALTY_GROUPS.map((grp) => (
+                        <optgroup key={grp.key} label={grp.title}>
+                          {grp.options.map((opt) => (
+                            <option key={opt.slug} value={opt.value}>
+                              {opt.shortLabel} ({opt.regulatoryBody})
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
                     <input
                       type="text"
                       value={degreeDetails}
@@ -757,21 +774,21 @@ export default function AdminUsersDirectoryPage() {
                     <select
                       value={facilityType}
                       onChange={(e) =>
-                        setFacilityType(
-                          e.target.value as 'PHARMACY' | 'DIAGNOSTIC_LAB' | 'REFERRAL_CLINIC',
-                        )
+                        setFacilityType(e.target.value as CanonicalPartnerFacilityType)
                       }
                       className="border border-neutral-200 rounded-xl px-3 py-2 bg-white"
                     >
-                      <option value="PHARMACY">Pharmacy</option>
-                      <option value="DIAGNOSTIC_LAB">Diagnostic Lab</option>
-                      <option value="REFERRAL_CLINIC">Referral Clinic</option>
+                      {PARTNER_FACILITY_TYPE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                     <input
                       type="text"
                       value={partnerLicense}
                       onChange={(e) => setPartnerLicense(e.target.value)}
-                      placeholder="PCN / MLSCN License No."
+                      placeholder={getPartnerFacilityMeta(facilityType).licensePlaceholder}
                       className="border border-neutral-200 rounded-xl px-3 py-2 bg-white"
                     />
                   </div>
@@ -878,7 +895,7 @@ export default function AdminUsersDirectoryPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {['DOCTOR', 'THERAPIST', 'PARTNER'].includes(userDetails.user.role) &&
+                    {['DOCTOR', 'THERAPIST', 'LOCUM'].includes(userDetails.user.role) &&
                       userDetails.user.doctor_profile?.verification_status === 'PENDING' && (
                         <button
                           type="button"
@@ -958,7 +975,7 @@ export default function AdminUsersDirectoryPage() {
                       </strong>
                     </div>
                   </div>
-                ) : ['DOCTOR', 'THERAPIST', 'PARTNER'].includes(userDetails.user.role) ? (
+                ) : ['DOCTOR', 'THERAPIST', 'LOCUM'].includes(userDetails.user.role) ? (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="p-3.5 rounded-lg bg-[#e1f4df]/50 border border-[#b1dbb8]">
                       <span className="text-[10px] uppercase font-semibold text-[#0f3e17] block">

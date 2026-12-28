@@ -198,7 +198,7 @@ export default function DoctorAuthPage() {
         </h1>
         <p className="text-xs sm:text-sm text-[#747679]">
           {flow === 'SIGNUP'
-            ? 'Verify your clinical email via OTP, then complete your 3-step MDCN registration.'
+            ? 'Verify your clinical email via OTP, then complete your 5-step clinical credentialing.'
             : 'Sign in with your Email or Doctor ID (DOC-XXXX)'}
         </p>
       </div>

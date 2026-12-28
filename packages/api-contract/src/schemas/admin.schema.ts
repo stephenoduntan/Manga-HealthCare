@@ -4,6 +4,7 @@ export const AdminOnboardRoleEnum = z.enum([
   'PATIENT',
   'DOCTOR',
   'THERAPIST',
+  'LOCUM',
   'PARTNER',
 ]);
 export type AdminOnboardRole = z.infer<typeof AdminOnboardRoleEnum>;
@@ -26,7 +27,16 @@ export const AdminOnboardUserDtoSchema = z.object({
   pre_verify: z.boolean().default(false),
   // Partner fields
   facility_name: z.string().optional(),
-  facility_type: z.enum(['PHARMACY', 'DIAGNOSTIC_LAB', 'REFERRAL_CLINIC']).optional(),
+  facility_type: z
+    .enum([
+      'PHARMACY',
+      'LABORATORY',
+      'DIAGNOSTIC_CENTER',
+      'HOSPITAL',
+      'DIAGNOSTIC_LAB',
+      'REFERRAL_CLINIC',
+    ])
+    .optional(),
   license_number: z.string().optional(),
   address: z.string().optional(),
   contact_person: z.string().optional(),

@@ -132,7 +132,7 @@ export default function MarketingPage() {
                 href="/how-it-works"
                 eventName="cta_click"
                 eventProps={{ surface: 'marketing', action: 'how_it_works', placement: 'hero' }}
-                className="bg-white/15 hover:bg-white border border-white/25 px-5 py-4 rounded-full text-xs sm:text-sm text-white hover:text-[#080331] font-semibold transition inline-flex items-center gap-2 backdrop-blur-sm"
+                className="bg-white/7 hover:bg-white border border-white/25 px-5 py-4 rounded-full text-xs sm:text-sm text-white hover:text-[#080331] font-semibold transition inline-flex items-center gap-2 backdrop-blur-xs"
               >
                 <span>Explore How It Works</span>
               </TrackedLink>

@@ -25,6 +25,7 @@ import {
   usePlatformPricing,
 } from '@manga/portal-core/hooks/use-portal-queries';
 import {
+  CLINICIAN_SPECIALTY_GROUPS,
   CLINICIAN_SPECIALTY_OPTIONS,
   ClinicianSpecialtyOption,
   getSpecialtyMeta,
@@ -70,6 +71,7 @@ export default function DoctorOnboardingPage() {
   const [email, setEmail] = useState('');
   const [primarySpecialty, setPrimarySpecialty] =
     useState<ClinicianSpecialtyOption['value']>('General Practitioner');
+  const [practiceAsLocum, setPracticeAsLocum] = useState(false);
   const [licenseNumber, setLicenseNumber] = useState('');
   const [licenseFileName, setLicenseFileName] = useState<string | null>(null);
   const [licenseDocumentUrl, setLicenseDocumentUrl] = useState<string | null>(null);
@@ -394,6 +396,7 @@ export default function DoctorOnboardingPage() {
           medical_degree_details: qualifications.trim(),
           years_experience: Number(yearsExperience) || 1,
           specialty: primarySpecialty,
+          is_locum: practiceAsLocum,
           regulatory_body: specialtyMeta.regulatoryBody,
           bio: bio.trim() || undefined,
           languages: selectedLanguages,
@@ -667,12 +670,25 @@ export default function DoctorOnboardingPage() {
                     }
                     className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white font-medium text-[#080331]"
                   >
-                    {CLINICIAN_SPECIALTY_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
+                    {CLINICIAN_SPECIALTY_GROUPS.map((grp) => (
+                      <optgroup key={grp.key} label={grp.title}>
+                        {grp.options.map((opt) => (
+                          <option key={opt.slug} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
+                  <label className="inline-flex items-center gap-2 mt-2 text-[11px] font-medium text-[#0f3e17] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={practiceAsLocum}
+                      onChange={(e) => setPracticeAsLocum(e.target.checked)}
+                      className="accent-[#0a3922]"
+                    />
+                    <span>Apply as On-Demand Locum Clinician (LOC-XXXX surge shifts)</span>
+                  </label>
                 </div>
 
                 <div>
@@ -1052,8 +1068,8 @@ export default function DoctorOnboardingPage() {
                           ? 'Looking up account holder name...'
                           : 'Auto-filled via bank lookup or enter name'
                       }
-                      disabled
-                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 pr-8"
+                      disabled={resolvingBank}
+                      className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 pr-8 disabled:bg-neutral-50"
                     />
                     {resolvingBank && (
                       <Loader2 className="w-4 h-4 animate-spin text-[#4865ff] absolute right-3 top-3" />

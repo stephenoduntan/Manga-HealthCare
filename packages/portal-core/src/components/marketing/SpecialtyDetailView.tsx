@@ -43,7 +43,7 @@ export function SpecialtyDetailView({
     viewerSurface === 'doctor'
       ? {
           label: `Apply under ${specialty.shortTitle}`,
-          href: '/auth?mode=apply',
+          href: `/auth?mode=apply&specialty=${encodeURIComponent(specialty.slug)}`,
         }
       : viewerSurface === 'partner'
       ? {
@@ -58,8 +58,8 @@ export function SpecialtyDetailView({
               : `Book ${specialty.shortTitle}`,
           href:
             specialty.slug === 'general-practitioner'
-              ? '/auth?flow=signup&intent=instant'
-              : '/auth?flow=signup&intent=schedule',
+              ? `/auth?flow=signup&intent=instant&specialty=${encodeURIComponent(specialty.slug)}`
+              : `/auth?flow=signup&intent=schedule&specialty=${encodeURIComponent(specialty.slug)}`,
         }
       : {
           label: 'Use Your Patient ID (PAT-XXXX)',

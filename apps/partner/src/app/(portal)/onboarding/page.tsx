@@ -23,6 +23,7 @@ import {
 } from '@manga/portal-core/lib/api-client';
 import { usePartnerProfile, useServiceLocations } from '@manga/portal-core/hooks/use-portal-queries';
 import { normalizePortalRoutePath } from '@manga/portal-core/lib/domains';
+import { getPartnerFacilityMeta, PARTNER_FACILITY_TYPE_OPTIONS } from '@manga/portal-core/lib/clinician-specialties';
 
 type PartnerOnboardingSection = 'facility' | 'license' | 'schedule' | 'consent';
 
@@ -452,10 +453,11 @@ export default function PartnerOnboardingPage() {
                       onChange={(e) => setFacilityType(e.target.value)}
                       className="w-full border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-white"
                     >
-                      <option value="PHARMACY">Retail / Community Pharmacy</option>
-                      <option value="LABORATORY">Diagnostic Laboratory</option>
-                      <option value="DIAGNOSTIC_CENTER">Radiology / Diagnostic Center</option>
-                      <option value="HOSPITAL">Referral Hospital / Clinic</option>
+                      {PARTNER_FACILITY_TYPE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -563,13 +565,13 @@ export default function PartnerOnboardingPage() {
                 <div className="space-y-4 text-xs">
                   <div>
                     <label className="block font-semibold text-[#080331] mb-1">
-                      PCN / MLSCN / HEFAMAA License Number <span className="text-[#ff3b3b]">*</span>
+                      {getPartnerFacilityMeta(facilityType).licenseLabel}
                     </label>
                     <input
                       type="text"
                       value={licenseNumber}
                       onChange={(e) => setLicenseNumber(e.target.value)}
-                      placeholder="e.g., PCN-LAG-88412"
+                      placeholder={getPartnerFacilityMeta(facilityType).licensePlaceholder}
                       className="w-full font-mono border border-neutral-200 rounded-xl px-3.5 py-2.5 bg-[#f8f3eb]/20"
                     />
                   </div>

@@ -434,7 +434,7 @@ export function ComplianceFooter({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${label} (opens in new tab)`}
-                className="w-9 h-9 border border-[#d8d5ce] rounded-full flex items-center justify-center text-[#222326]/85 hover:bg-[#0a3922] hover:border-[#0a3922] hover:text-white transition"
+                className="w-9 h-9 border border-[#d8d5ce] rounded-full flex items-center justify-center text-[#222326]/85 hover:bg-[#ff643b] hover:border-[#ff643b] hover:text-white transition"
               >
                 <Icon className="w-4 h-4" />
               </a>
@@ -464,12 +464,12 @@ export function ComplianceFooter({
                   </Link>
                 </li> */}
                 <li>
-                  <Link href={resolveLink('doctor', '/')} className="hover:text-[#ff643b] transition-colors">
+                  <Link href={resolveLink('doctor', '/')} target="_blank" className="hover:text-[#ff643b] transition-colors">
                     For Doctors
                   </Link>
                 </li>
                 <li>
-                  <Link href={resolveLink('partner', '/')} className="hover:text-[#ff643b] transition-colors">
+                  <Link href={resolveLink('partner', '/')} target="_blank" className="hover:text-[#ff643b] transition-colors">
                     For Partner Network
                   </Link>
                 </li>
@@ -557,13 +557,13 @@ export function ComplianceFooter({
                   </Link>
                 </li>
                 <li>
-                  <Link href={resolveLink('help', '/')} className="hover:text-[#ff643b] transition-colors">
+                  <Link href={resolveLink('help', '/')} target="_blank" className="hover:text-[#ff643b] transition-colors">
                     Help Centre
                   </Link>
                 </li>
                 <li>
-                  <Link href={resolveLink('blog', '/')} className="hover:text-[#ff643b] transition-colors">
-                    Clinical Blog
+                  <Link href={resolveLink('blog', '/')} target="_blank" className="hover:text-[#ff643b] transition-colors">
+                    Blog
                   </Link>
                 </li>
                 <li>
@@ -587,27 +587,27 @@ export function ComplianceFooter({
               </strong>
               <ul className="space-y-3 text-[#080331]/85">
                 <li>
-                  <Link href={resolveLink('legal', '/terms')} className="hover:text-[#ff643b] transition-colors">
+                  <Link href={resolveLink('legal', '/terms')} target="_blank" className="hover:text-[#ff643b] transition-colors">
                     Terms of Service
                   </Link>
                 </li>
                 <li>
-                  <Link href={resolveLink('legal', '/ndpr-privacy')} className="hover:text-[#ff643b] transition-colors">
-                    NDPA / NDPR Privacy
+                  <Link href={resolveLink('legal', '/ndpr-privacy')} target="_blank" className="hover:text-[#ff643b] transition-colors">
+                    Privacy Policy
                   </Link>
                 </li>
                 <li>
-                  <Link href={resolveLink('legal', '/telemedicine-consent')} className="hover:text-[#ff643b] transition-colors">
+                  <Link href={resolveLink('legal', '/telemedicine-consent')} target="_blank" className="hover:text-[#ff643b] transition-colors">
                     Telemedicine Consent
                   </Link>
                 </li>
                 <li>
-                  <Link href={resolveLink('legal', '/emergency-disclaimer')} className="hover:text-[#ff643b] transition-colors">
+                  <Link href={resolveLink('legal', '/emergency-disclaimer')} target="_blank" className="hover:text-[#ff643b] transition-colors">
                     Emergency Disclaimer
                   </Link>
                 </li>
                 <li>
-                  <Link href={resolveLink('legal', '/clinician-compliance')} className="hover:text-[#ff643b] transition-colors">
+                  <Link href={resolveLink('legal', '/clinician-compliance')} target="_blank" className="hover:text-[#ff643b] transition-colors">
                     MDCN Compliance
                   </Link>
                 </li>
@@ -726,25 +726,25 @@ export function ComplianceFooter({
           <div>© {new Date().getFullYear()} Manga Healthcare. All rights reserved.</div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link
-              href={resolveLink('legal', '/ndpr-privacy')}
+              href={resolveLink('legal', '/ndpr-privacy')} target="_blank"
               className="hover:text-[#ff643b] transition-colors"
             >
-              NDPA Privacy Policy
+              Privacy Policy
             </Link>
             <Link
-              href={resolveLink('legal', '/terms')}
+              href={resolveLink('legal', '/terms')} target="_blank"
               className="hover:text-[#ff643b] transition-colors"
             >
               Terms of Service
             </Link>
             <Link
-              href={resolveLink('legal', '/telemedicine-consent')}
+              href={resolveLink('legal', '/telemedicine-consent')} target="_blank"
               className="hover:text-[#ff643b] transition-colors"
             >
               Telemedicine Consent
             </Link>
             <Link
-              href={resolveLink('legal', '/emergency-disclaimer')}
+              href={resolveLink('legal', '/emergency-disclaimer')} target="_blank"
               className="hover:text-[#ff643b] transition-colors"
             >
               Emergency Disclaimer
