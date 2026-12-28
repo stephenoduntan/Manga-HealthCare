@@ -3,7 +3,6 @@ import type { PortalSurface } from '@manga/portal-core/lib/domains';
 import {
   Compass,
   Headset,
-  HelpCircle,
   Info,
   MessageCircle,
   Newspaper,
@@ -237,7 +236,7 @@ export const PATIENT_FEATURES: FeatureCatalogItem[] = [
       },
     ],
     cta: {
-      primaryLabel: 'Talk to a Doctor Now',
+      primaryLabel: 'Talk to a Doctor now',
       primaryHref: '/auth?flow=signup&intent=instant',
       secondaryLabel: 'Browse Available Specialties',
       secondaryHref: '/specialties',
@@ -1794,7 +1793,6 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
       'Active MDCN Practicing License with ENT / Otorhinolaryngology or Allergy credentials.',
       'Credential verification completed prior to patient-facing listing.',
       'Weekly scheduled slot availability and holiday date-block controls.',
-      'Verified Nigerian NUBAN account for biweekly payouts.',
     ],
     experienceContribution:
       'Helps patients manage chronic harmattan allergies, sinus flare-ups, and recurring ENT issues quickly with specialist-guided plans backed by persistent allergy alerts.',
@@ -2086,7 +2084,6 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
       'Active MDCN Practicing License with Neurology specialist credential.',
       'Uploaded specialist documentation verified by Clinical Compliance.',
       'Scheduled weekly consultation availability for specialist reviews.',
-      'Verified Nigerian NUBAN account for biweekly payouts.',
     ],
     experienceContribution:
       'Expands access to scarce Nigerian neurology specialists nationwide—eliminating long interstate travel for chronic headache reviews and imaging walkthroughs.',
@@ -2144,7 +2141,6 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
       'Active MDCN Practicing License with Obstetrics/Gynaecology or Women’s Health credentials.',
       'Strict NDPR confidentiality and respectful patient-consent alignment.',
       'Weekly scheduled slot availability and holiday date blocking.',
-      'Verified Nigerian NUBAN account for biweekly payouts.',
     ],
     experienceContribution:
       'Delivers private, convenient women’s specialist care without stigma or crowded waiting rooms, backed by discreet encrypted browser consultations.',
@@ -2373,7 +2369,6 @@ export const CLINICIAN_SPECIALTIES: SpecialtyCatalogItem[] = [
       'Active MDCN Practicing License with Gastroenterology specialist credentials.',
       'Uploaded specialist certificates verified before listing.',
       'Weekly scheduled slot availability and leave controls.',
-      'Verified Nigerian NUBAN account for biweekly payouts.',
     ],
     experienceContribution:
       'Turns recurring stomach discomfort into structured diagnosis, lab-backed treatment, and clear dietary coordination.',
@@ -2749,14 +2744,6 @@ export const RESOURCE_LINKS: ResourceLinkItem[] = [
     surface: 'help',
     subPath: '/',
     icon: MessageCircle,
-  },
-  {
-    key: 'faq',
-    label: 'FAQs',
-    desc: 'Clear answers tailored to patients, doctors, locums, and partner facilities.',
-    kind: 'local',
-    subPath: '/faq',
-    icon: HelpCircle,
   },
   {
     key: 'contact',

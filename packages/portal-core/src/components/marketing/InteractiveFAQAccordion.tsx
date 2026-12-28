@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { trackMarketingEvent } from '@manga/portal-core/lib/analytics';
+import { PortalLink } from '../ecosystem/PortalLink';
 
 export interface FAQItem {
   question: string;
@@ -135,6 +136,27 @@ export function InteractiveFAQAccordion({
             </div>
           );
         })}
+      </div>
+
+      <div className="pt-6 sm:pt-8 flex flex-col items-center text-center gap-3.5">
+        <h3
+          className={`font-sans text-sm sm:text-base font-medium ${
+            isDark ? 'text-white/85' : 'text-[#080331]'
+          }`}
+        >
+          Still have questions?
+        </h3>
+        <PortalLink
+          portal="help"
+          path="/"
+          className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition ${
+            isDark
+              ? 'border border-white/25 bg-white/10 text-white hover:bg-white/20'
+              : 'border border-[#080331]/20 bg-white text-[#080331] hover:bg-[#f8f3eb]'
+          }`}
+        >
+          <span>Visit our Help Centre</span>
+        </PortalLink>
       </div>
     </div>
   );

@@ -313,7 +313,7 @@ export default function PatientHowItWorksPage() {
           </div>
 
           <div className="flex flex-col gap-8 w-full">
-            {/* Act 01: OTP Sign-Up & Portable Bio-Data Vault */}
+            {/* Step 01: OTP Sign-Up & Portable Bio-Data Vault */}
             <article className="bg-white rounded-xl border border-[#e8e5de] shadow-[0_14px_36px_rgba(75,68,57,0.06)] px-4 py-6 sm:px-6 sm:py-8 flex flex-col lg:flex-row items-stretch gap-6 lg:gap-8 w-full lg:sticky lg:top-24">
               <div className="lg:w-[38%] p-3 sm:p-6 flex flex-col justify-between gap-6 text-left">
                 <div className="space-y-3.5">
@@ -322,7 +322,7 @@ export default function PatientHowItWorksPage() {
                       <UserCheck className="w-5 h-5" />
                     </span> */}
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#747679]">
-                      Act 01 • Intake
+                      Step 1 • Intake
                     </span>
                   </div>
                   <h2 className="font-serif text-2xl sm:text-[28px] text-[#080331] font-normal leading-[1.15] tracking-[-0.02em]">
@@ -410,7 +410,7 @@ export default function PatientHowItWorksPage() {
               </div>
             </article>
 
-            {/* Act 02: Emergency Safety Gate (₦0 Halt) */}
+            {/* Step 2: Emergency Safety Gate (₦0 Halt) */}
             <article className="bg-white rounded-xl border border-[#e8e5de] shadow-[0_14px_36px_rgba(75,68,57,0.06)] px-4 py-6 sm:px-6 sm:py-8 flex flex-col lg:flex-row items-stretch gap-6 lg:gap-8 w-full lg:sticky lg:top-28">
               <div className="lg:w-[38%] p-3 sm:p-6 flex flex-col justify-between gap-6 text-left">
                 <div className="space-y-3.5">
@@ -419,7 +419,7 @@ export default function PatientHowItWorksPage() {
                       <ShieldAlert className="w-5 h-5" />
                     </span> */}
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#747679]">
-                      Act 02 • Safety Gate
+                      Step 2 • Safety Gate
                     </span>
                   </div>
                   <h2 className="font-serif text-2xl sm:text-[28px] text-[#080331] font-normal leading-[1.15] tracking-[-0.02em]">
@@ -457,7 +457,7 @@ export default function PatientHowItWorksPage() {
               </div>
             </article>
 
-            {/* Act 03: Checkout & Low-Bandwidth Multi-Modal Consultation Room */}
+            {/* Step 3: Checkout & Low-Bandwidth Multi-Modal Consultation Room */}
             <article className="bg-white rounded-xl border border-[#e8e5de] shadow-[0_14px_36px_rgba(75,68,57,0.06)] px-4 py-6 sm:px-6 sm:py-8 flex flex-col lg:flex-row items-stretch gap-6 lg:gap-8 w-full lg:sticky lg:top-32">
               <div className="lg:w-[38%] p-3 sm:p-6 flex flex-col justify-between gap-6 text-left">
                 <div className="space-y-3.5">
@@ -466,7 +466,7 @@ export default function PatientHowItWorksPage() {
                       <CreditCard className="w-5 h-5" />
                     </span> */}
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#747679]">
-                      Act 03 • Checkout &amp; Consult
+                      Step 3 • Checkout &amp; Consult
                     </span>
                   </div>
                   <h2 className="font-serif text-2xl sm:text-[28px] text-[#080331] font-normal leading-[1.15] tracking-[-0.02em]">
@@ -542,7 +542,7 @@ export default function PatientHowItWorksPage() {
               </div>
             </article>
 
-            {/* Act 04: Signed PDF E-Prescription & PAT-XXXX Fulfillment */}
+            {/* Step 4: Signed PDF E-Prescription & PAT-XXXX Fulfillment */}
             <article className="bg-white rounded-xl border border-[#e8e5de] shadow-[0_14px_36px_rgba(75,68,57,0.06)] px-4 py-6 sm:px-6 py-8 flex flex-col lg:flex-row items-stretch gap-6 lg:gap-8 w-full lg:sticky lg:top-36">
               <div className="lg:w-[38%] p-3 sm:p-6 flex flex-col justify-between gap-6 text-left">
                 <div className="space-y-3.5">
@@ -551,7 +551,7 @@ export default function PatientHowItWorksPage() {
                       <FileText className="w-5 h-5" />
                     </span> */}
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#747679]">
-                      Act 04 • Continuity &amp; Fulfillment
+                      Step 4 • Continuity &amp; Fulfillment
                     </span>
                   </div>
                   <h2 className="font-serif text-2xl sm:text-[28px] text-[#080331] font-normal leading-[1.15] tracking-[-0.02em]">

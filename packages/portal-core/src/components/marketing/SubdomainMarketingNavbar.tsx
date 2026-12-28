@@ -387,7 +387,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
           >
             {isCorePortal ? (
               <>
-                {/* 1. Features Dropdown (Domain-Scoped Only) */}
+                {/* 1. Products (fka Features) Dropdown (Domain-Scoped Only) */}
                 <div
                   className="relative"
                   onMouseEnter={() => setOpenMenu('features')}
@@ -703,7 +703,7 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                   {openMenu === 'resources' && (
                     <div className="absolute right-0 top-full pt-3 w-[340px] z-50">
                       <div className="bg-white rounded-2xl border border-[#e6e3dc] shadow-[0_20px_48px_rgba(75,68,57,0.14)] p-4 space-y-1">
-                        {RESOURCE_LINKS.map((item) => {
+                        {RESOURCE_LINKS.filter((item) => item.key !== 'faq').map((item) => {
                           const Icon = item.icon;
                           return (
                             <Link
@@ -899,15 +899,19 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4865ff] block">
                             Platforms
                           </span>
-                          {alternateProducts.map((prod) => (
-                            <Link
-                              key={prod.surface}
-                              href={resolvePortalHref(prod.surface, '/', activeSurface, mounted)}
-                              className="block px-3 py-2 rounded-xl bg-[#f8f3eb] text-xs font-semibold text-[#080331]"
-                            >
-                              {prod.title}
-                            </Link>
-                          ))}
+                          {alternateProducts.map((prod) => {
+                            const Icon = prod.icon;
+                            return (
+                              <Link
+                                key={prod.surface}
+                                href={resolvePortalHref(prod.surface, '/', activeSurface, mounted)}
+                                className="flex px-3 py-2 gap-2.5 rounded-xl bg-[#f8f3eb] text-xs font-semibold text-[#080331]"
+                              >
+                                <Icon className="w-3.5 h-3.5 text-[#0f3e17] shrink-0" />
+                                {prod.title}
+                              </Link>
+                          )}
+                        )}
                         </div>
                         <div className="space-y-2">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0f3e17] block">
@@ -919,11 +923,13 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                           >
                             Overview
                           </Link>
+
                           {CLINICIAN_SPECIALTY_SECTIONS.map((section) => (
-                            <div key={section.key} className="space-y-1 pt-1">
-                              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-1">
+                            <div key={section.key}>
+                              {/* <span className="text-[10px] font-semibold uppercase tracking-wider text-[#747679] block px-1">
                                 {section.title}
-                              </span>
+                              </span> */}
+
                               <div className="grid grid-cols-1 gap-1">
                                 {section.items.map((spec) => (
                                   <Link
@@ -999,9 +1005,9 @@ export function SubdomainMarketingNavbar({ activeSurface }: { activeSurface: Mar
                       }`}
                     />
                   </button>
-                    {mobileExpanded === 'resources' && (
+                  {mobileExpanded === 'resources' && (
                     <div className="grid grid-cols-1 gap-1.5 pt-2 pb-2">
-                      {RESOURCE_LINKS.map((item) => {
+                      {RESOURCE_LINKS.filter((item) => item.key !== 'faq').map((item) => {
                         const Icon = item.icon;
                         return (
                           <Link

@@ -126,7 +126,7 @@ export default function MarketingPage() {
                 eventProps={{ surface: 'marketing', intent: 'instant', placement: 'hero' }}
                 className="bg-[#ff643b] text-white px-5 py-4 rounded-full text-xs sm:text-sm font-semibold tracking-wide hover:brightness-110 transition shadow-[0_12px_24px_rgba(75,68,57,0.12)] inline-flex items-center gap-2"
               >
-                <span>Talk to a Doctor Now</span>
+                <span>Talk to a Doctor now</span>
               </TrackedLink>
               <TrackedLink
                 href="/how-it-works"

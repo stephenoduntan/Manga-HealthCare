@@ -49,7 +49,7 @@ const SURFACE_CTAS: Record<MarketingSurface, FooterCtaConfig> = {
     heading: 'Speak with a licensed Nigerian clinician today.',
     subtext:
       'Sign up in under a minute, clear the mandatory 8-point safety check, and consult via Video, Audio, or Chat from your anywhere.',
-    primaryLabel: 'Talk to a Doctor Now',
+    primaryLabel: 'Talk to a Doctor now',
     primarySurface: 'patient',
     primaryPath: '/auth?flow=signup&intent=instant',
     primaryAction: 'talk_to_doctor_footer',
@@ -101,7 +101,7 @@ const SURFACE_CTAS: Record<MarketingSurface, FooterCtaConfig> = {
     heading: 'Put clinical insight into calm, licensed care.',
     subtext:
       'Connect directly with MDCN-verified doctors, psychiatrists, counsellors, and clinical psychologists in your browser—no app download required.',
-    primaryLabel: 'Talk to a Doctor Now',
+    primaryLabel: 'Talk to a Doctor now',
     primarySurface: 'patient',
     primaryPath: '/auth?flow=signup&intent=instant',
     primaryAction: 'blog_talk_to_doctor_footer',
